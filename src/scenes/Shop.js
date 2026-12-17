@@ -1,5 +1,11 @@
 // Shop screen (SCREENS team): RR.openScreen('Shop', {shopId}). Stock from RR.SHOPS (src/data/shops.js).
 // Click a ware to buy it; click an item in your satchel to sell it (rare and better ask first). Esc closes (HUD).
+// Prices: the shop's price, never below the item's base value (RR.ShopPrice). Legendaries are never sold here.
+// A blacksmith shop (npc 'blacksmith') also has a Reforge page: +1..+5 on weapons and armor for gold.
+RR.ShopPrice = (entry) => {
+  const it = RR.ITEMS?.[entry.id];
+  return Math.max(entry.price || 0, it?.price || 0);
+};
 RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
   constructor() { super('Shop'); }
 
@@ -12,7 +18,11 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     const shop = this.shop = RR.SHOPS?.[data.shopId];
     if (!shop) { this.time.delayedCall(0, () => RR.closeScreen('Shop')); return; }
     const npc = RR.NPCS?.[shop.npc] || {};
-    this.stock = (shop.stock || []).filter((s) => RR.ITEMS?.[s.id]);
+    this.wares = (shop.stock || []).filter((s) => { const it = RR.ITEMS?.[s.id]; return it && !it.legendary && it.rarity !== 'legendary'; })
+      .map((s) => ({ ...s, price: RR.ShopPrice(s) }));
+    this.stock = this.wares;
+    this.mode = 'buy';
+    this.canReforge = shop.npc === 'blacksmith' || data.shopId === 'blacksmith' || !!shop.reforge;
     this.scroll = 0;
     this.ROWS = 9;
 
@@ -31,8 +41,11 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     K.nine(this, 34, 60, 412, 5, 'ui/rule');
 
     // wares (left)
-    K.text(this, 36, 68, 'WARES', { font: 'small', color: C.gold });
+    this.waresHead = K.text(this, 36, 68, 'WARES', { font: 'small', color: C.gold });
     K.text(this, 268, 68, 'PRICE', { font: 'small', color: C.muted, align: 'right' });
+    if (this.canReforge) {
+      this.modeBtn = K.button(this, P.x + P.w - 94, 38, 'Reforge', () => this.setMode(this.mode === 'buy' ? 'reforge' : 'buy'), { w: 80, h: 16 });
+    }
     this.rowsC = this.add.container(0, 0);
     this.rows = [];
     for (let i = 0; i < this.ROWS; i++) this.rows.push(this.makeRow(34, 76 + i * 19, 236));
@@ -84,10 +97,45 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     return row;
   }
 
+  // Wares <-> Reforge (blacksmith only).
+  setMode(mode) {
+    this.mode = mode;
+    this.scroll = 0;
+    this.modeBtn?.setLabel(mode === 'buy' ? 'Reforge' : 'Wares');
+    this.waresHead.setText(mode === 'buy' ? 'WARES' : 'REFORGE YOUR GEAR');
+    this.tip.hide();
+    this.refresh();
+  }
+  // Reforge rows: equipped gear first, then weapons and armor in the satchel.
+  reforgeList() {
+    const inv = RR.Inventory;
+    if (!inv) return [];
+    const out = [];
+    RR.EQUIP_SLOTS.forEach((slot) => { const o = inv.equipment[slot]; if (o && inv.canUpgrade({ ...o, up: 0 })) out.push({ ref: { area: 'equip', slot }, equipped: true }); });
+    inv.grid.forEach((o, index) => { if (o && inv.canUpgrade({ ...o, up: 0 })) out.push({ ref: { area: 'grid', index } }); });
+    return out;
+  }
+  paintReforge(row) {
+    const K = RR.UIKit, C = K.colors, inv = RR.Inventory, e = row.entry, obj = inv.get(e.ref);
+    if (!obj) { row.c.setVisible(false); return; }
+    const it = inv.itemOf(obj), max = (obj.up || 0) >= RR.MAX_UPGRADE, cost = inv.upgradeCost(obj), ok = !max && inv.gold >= cost;
+    row.bg.clear();
+    if (row.hover) { row.bg.fillStyle(ok ? 0x2a2218 : 0x22161a, 1).fillRect(-2, -1, row.w + 4, 20); row.bg.fillStyle(ok ? C.gold : C.blood, 1).fillRect(-2, -1, 1, 20); }
+    row.slot.setItem(obj).setAlpha(1);
+    row.name.setText(it.name).setTextColor(K.rarity(it.rarity).color);
+    const gain = inv.upgradeStats(RR.ITEMS[obj.id], (obj.up || 0) + 1), now = inv.upgradeStats(RR.ITEMS[obj.id], obj.up || 0);
+    const what = Object.entries(gain).map(([k, v]) => `${RR.STAT_INFO[k].label} +${v - (now[k] || 0)}`).join(' ');
+    row.type.setText(max ? 'MASTERWORK' : `${e.equipped ? 'EQUIPPED   ' : ''}${what}`.toUpperCase());
+    row.price.setText(max ? '-' : String(cost)).setTextColor(max ? C.muted : ok ? C.goldHi : C.danger);
+    row.coin.setVisible(!max).setX(row.w - 2 - row.price.width - 6);
+  }
+
   paintRow(row) {
     const K = RR.UIKit, C = K.colors, e = row.entry;
     row.c.setVisible(!!e);
     if (!e) return;
+    if (e.ref) { this.paintReforge(row); return; }
+    row.coin.setVisible(true);
     const it = RR.ITEMS[e.id];
     const ok = (RR.Inventory?.gold ?? 0) >= e.price;
     row.bg.clear();
@@ -101,12 +149,22 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
   }
 
   tipRow(row) {
-    const e = row.entry, ok = (RR.Inventory?.gold ?? 0) >= e.price;
+    const e = row.entry;
+    if (e.ref) {
+      const inv = RR.Inventory, obj = inv.get(e.ref);
+      if (!obj) return;
+      const max = (obj.up || 0) >= RR.MAX_UPGRADE, cost = inv.upgradeCost(obj);
+      this.tip.show(obj, row.x, row.y, { anchorW: row.w + 2, price: max ? null : { label: `REFORGE TO +${(obj.up || 0) + 1}`, value: cost, ok: inv.gold >= cost },
+        hints: [max ? 'ALREADY A MASTERWORK' : inv.gold >= cost ? 'CLICK  REFORGE' : 'NOT ENOUGH GOLD'] });
+      return;
+    }
+    const ok = (RR.Inventory?.gold ?? 0) >= e.price;
     this.tip.show({ id: e.id, qty: 1 }, row.x, row.y, { compare: true, anchorW: row.w + 2, price: { label: 'PRICE', value: e.price, ok }, hints: [ok ? 'CLICK  BUY' : 'NOT ENOUGH GOLD'] });
   }
 
   refresh() {
     const K = RR.UIKit, C = K.colors, inv = RR.Inventory;
+    this.stock = this.mode === 'reforge' ? this.reforgeList() : this.wares;
     this.goldText.setText(String(inv?.gold ?? 0));
     this.goldIcon.setX(this.goldText.x - this.goldText.width - 6);
     this.rows.forEach((r, i) => { r.entry = this.stock[i + this.scroll] || null; this.paintRow(r); });
@@ -124,6 +182,14 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
   buy(row) {
     const e = row.entry, inv = RR.Inventory;
     if (!inv || this.blocked()) return;
+    if (e.ref) {
+      const obj = inv.get(e.ref);
+      if (!obj || (obj.up || 0) >= RR.MAX_UPGRADE) { RR.bus.emit('ui:hover'); return; }
+      const cost = inv.upgradeCost(obj);
+      if (inv.upgrade(e.ref)) { RR.bus.emit('ui:click'); RR.bus.emit('shop:reforge', { id: obj.id, up: obj.up }); this.flash(`Reforged ${inv.itemOf(obj).name}`, -cost); }
+      else RR.bus.emit('ui:hover');
+      return;
+    }
     if (inv.gold < e.price) { RR.bus.emit('ui:hover'); RR.bus.emit('toast', { text: 'Not enough gold', color: RR.UIKit.colors.danger }); return; }
     if (inv.buy(e.id, e.price)) {
       RR.bus.emit('ui:click');

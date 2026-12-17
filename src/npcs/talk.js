@@ -123,7 +123,7 @@ RR.NpcTalk = RR.registerScene(class extends Phaser.Scene {
 // Pauses the world and opens the box. Used by RR.Dialogue when there is no Dialogue/Shop screen.
 RR.talkFallback = (npcId, shopId) => {
   const keys = RR.game.scene.keys;
-  const from = ['Dungeon', 'World'].find((k) => keys[k]?.sys.isActive());
+  const from = ['Interior', 'Dungeon', 'World'].find((k) => keys[k]?.sys.isActive());
   if (!from) return;
   RR.Interact.locked = true;
   RR.game.scene.pause(from);

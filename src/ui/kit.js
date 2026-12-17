@@ -6,7 +6,7 @@
     ink: 0x0d0a10, ironDark: 0x16121a, iron: 0x2a2630, ironMid: 0x3d3944, ironHi: 0x5b5864,
     gold: 0xc8a040, goldHi: 0xf0d080, goldDark: 0x7a5a20, bone: 0xd8cdb4, boneDim: 0xb8ab90, muted: 0x7a7268,
     lore: 0x9a8c74, danger: 0xa3201c, blood: 0x8a1a1a, ember: 0xff6a1f, hp: 0xa3201c, hpGhost: 0xe8b090,
-    stamina: 0xb4b264, up: 0x7ab04a, down: 0xc84030, parchmentInk: 0x2a1c10, brisingr: 0x5aa0e8,
+    stamina: 0xb4b264, mana: 0x3c6ad0, up: 0x7ab04a, down: 0xc84030, parchmentInk: 0x2a1c10, brisingr: 0x5aa0e8,
   };
   const css = (n) => '#' + (n >>> 0).toString(16).padStart(6, '0');
   const num = (c) => (typeof c === 'number' ? c : parseInt(String(c).replace('#', ''), 16));
@@ -28,6 +28,9 @@
     body: { key: 'ui/font', cw: 6, ch: 9, space: 3, line: 11, fx: 'shadow', color: C.bone },
     small: { key: 'ui/font_small', cw: 4, ch: 6, space: 2, line: 8, fx: 'shadow', color: C.bone },
     title: { key: 'ui/font_title', cw: 10, ch: 14, space: 4, line: 15, fx: 'outline', color: C.bone, grad: true },
+    // slanted inked hands for the atlas (assets/ui/atlas/)
+    script: { key: 'ui/atlas/font_script', cw: 9, ch: 9, space: 3, line: 11, fx: 'none', color: C.parchmentInk },
+    scriptTitle: { key: 'ui/atlas/font_script_title', cw: 13, ch: 14, space: 5, line: 15, fx: 'none', color: C.parchmentInk },
   };
   const glyphCache = {};
   function glyphs(scene, font) {
@@ -60,6 +63,7 @@
     fx = fx || F.fx; grad = grad ?? F.grad;
     const key = `rrfont_${font}_${col.toString(16)}_${fx}${grad ? '_g' : ''}`;
     if (scene.cache.bitmapFont.exists(key)) return key;
+    if (!scene.textures.exists(F.key)) return fontKey(scene, 'body', color, fx, grad); // missing PNG: fall back to the body font
     const G = glyphs(scene, font);
     const CW = F.cw + 2, CH = F.ch + 2;
     const tex = scene.textures.createCanvas(key, 16 * CW, 7 * CH);
@@ -90,10 +94,10 @@
         }
         pts.forEach(([x, y, rgb]) => put(x, y, rgb));
         if (fx === 'shadow') pts.forEach(([x, y]) => { if (!has(x, y + 1)) put(x, y + 1, ink, 230); });
-        if (fx === 'outline') {
+        if (fx === 'outline' || fx === 'halo') { // halo: a soft parchment rim, for ink lettering over a busy map
           const ring = [];
           pts.forEach(([x, y]) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!has(x + i, y + j)) ring.push([x + i, y + j]); });
-          ring.forEach(([x, y]) => put(x, y, ink, 255));
+          ring.forEach(([x, y]) => (fx === 'halo' ? put(x, y, [236, 222, 186], 190) : put(x, y, ink, 255)));
         }
       }
       const w = g.w + 2;
@@ -176,6 +180,13 @@
       const t = scene.add.bitmapText(Math.round(x), Math.round(y), fontKey(scene, font, o.color, o.fx, o.grad), String(str ?? ''));
       const ox = o.align === 'center' ? 0.5 : o.align === 'right' ? 1 : 0;
       t.setOrigin(ox, 0);
+      if (ox === 0.5) {
+        // Centre on a whole pixel: an odd width at origin 0.5 lands glyphs on half pixels (garbled in Canvas).
+        const snap = () => { const w = t.width; if (w) t.setOrigin(Math.floor(w / 2) / w, 0); };
+        const setText = t.setText.bind(t);
+        t.setText = (v) => { setText(v); snap(); return t; };
+        snap();
+      }
       if (o.align === 'center') t.setCenterAlign(); else if (o.align === 'right') t.setRightAlign();
       if (o.maxWidth) t.setMaxWidth(o.maxWidth);
       if (o.letterSpacing) t.setLetterSpacing(o.letterSpacing);
@@ -597,7 +608,7 @@
     // ------------------------------------------------------------ settings panel (used by the title screen and Pause)
     // -> Container centred at (cx, cy); onBack() when "Back" is pressed.
     settingsPanel(scene, cx, cy, onBack) {
-      const W = 300, H = 184, L = -W / 2, T = -H / 2;
+      const W = 300, H = 212, L = -W / 2, T = -H / 2;
       const c = scene.add.container(Math.round(cx), Math.round(cy));
       const S = RR.Settings.get();
       c.add(UIKit.panel(scene, L, T, W, H));
@@ -625,10 +636,10 @@
       let ky = T + 38;
       c.add(UIKit.text(scene, x1, ky, 'CONTROLS', { font: 'small', color: C.gold })); ky += 10;
       [['Move', 'WASD / Arrows'], ['Attack', 'Left mouse'], ['Heavy', 'Hold right mouse'], ['Roll', 'Space / Shift'], ['Interact', 'E'],
-        ['Inventory', 'I / Tab'], ['Hotbar', '1 - 4'], ['Map', 'M'], ['Pause', 'Esc']].forEach(([a, k]) => {
+        ['Inventory', 'I / Tab'], ['Hotbar', '1 - 4'], ['Spells', 'Q / R'], ['Atlas', 'M'], ['Quest book', 'J'], ['Pause', 'Esc']].forEach(([a, k]) => {
         c.add(UIKit.text(scene, x1, ky, a, { color: C.muted }));
         c.add(UIKit.text(scene, W / 2 - 16, ky, k, { color: C.bone, align: 'right' }));
-        ky += 11;
+        ky += 10;
       });
       const back = UIKit.button(scene, -36, H / 2 - 27, 'Back', () => onBack && onBack(), { w: 72 });
       c.add(back);
@@ -638,9 +649,17 @@
 
     // ------------------------------------------------------------ screens
     stack: [],
+    // Pause the game scene once even if several screens ask in the same frame (Phaser queues pauses).
+    pauseGame(gs) {
+      if (!gs || gs.sys.isPaused() || gs._rrPausing) return;
+      gs._rrPausing = true;
+      gs.events.once('pause', () => { gs._rrPausing = false; });
+      gs.events.once('shutdown', () => { gs._rrPausing = false; });
+      gs.scene.pause();
+    },
     gameScene() {
       const sm = RR.game?.scene; if (!sm) return null;
-      return ['Dungeon', 'World'].map((k) => sm.getScene(k)).find((s) => s && (s.sys.isActive() || s.sys.isPaused())) || null;
+      return ['Interior', 'Dungeon', 'World'].map((k) => sm.getScene(k)).find((s) => s && (s.sys.isActive() || s.sys.isPaused())) || null;
     },
     // Esc: lets the top screen handle it first (scene.handleEsc() returning true), otherwise closes it. -> true if handled
     handleEsc() {
@@ -660,7 +679,11 @@
     if (UIKit.stack.includes(name)) { sm.bringToTop(name); return true; }
     const gs = UIKit.gameScene();
     // Pause whenever not already paused (chained screens: a deferred resume could leave it running).
-    if (gs && !gs.sys.isPaused()) gs.scene.pause();
+    if (gs && !gs.sys.isPaused()) {
+      // A screen opened while the scene is still starting (the tavern intro): pause it once it runs.
+      if (gs.sys.settings.status === Phaser.Scenes.RUNNING) UIKit.pauseGame(gs);
+      else gs.events.once('update', () => { if (UIKit.stack.length) UIKit.pauseGame(gs); });
+    }
     UIKit.stack.push(name);
     if (RR.Interact) RR.Interact.locked = true;
     sm.start(name, data);

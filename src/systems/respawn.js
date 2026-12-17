@@ -75,12 +75,8 @@ RR.Respawn = {
     if (scene._dying) return;
     scene._dying = true;
     // Slow motion for 600 ms (real time), desaturate.
-    const restoreTime = () => {
-      if (!scene.sys.isActive() && !scene.sys.isPaused()) return;
-      scene.time.timeScale = 1; scene.tweens.timeScale = 1; scene.physics.world.timeScale = 1;
-    };
-    scene.time.timeScale = 0.3; scene.tweens.timeScale = 0.3; scene.physics.world.timeScale = 1 / 0.3;
-    setTimeout(restoreTime, 600);
+    const restoreTime = () => RR.FX.endSlowmo(scene);
+    RR.FX.slowmo(scene, 0.3, 600);
     let grey = null;
     if (scene.webgl && scene.cameras.main.postFX) {
       grey = scene.cameras.main.postFX.addColorMatrix();

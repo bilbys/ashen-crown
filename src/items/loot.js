@@ -1,15 +1,20 @@
 // Loot tables and world pickups (ITEMS team).
 //   RR.Loot.roll(table, tier) -> item id or null (one roll)
 //   RR.Loot.drop(scene, x, y, idOrTable, {tier, qty, slot, affixes, persistKey, delay}) -> array of pickups
+//   RR.Loot.setPiece(setId) -> an id of a piece of that set the player does not own yet (or null)
 // Enemies drop from the table named after their type when `enemy:killed` fires (plus 'elite' for elites).
+// Named tables 'set_<setId>' (e.g. 'set_speedster') drop one missing piece of that set: for secret caches.
 // Pickups: bounce out, rarity glow/beam/label, magnet + auto pickup on walk-over (gear can also be taken with E).
 RR.Loot = {
-  REGION_TIER: { hollowmere: 1, ashen_wood: 2, weeping_fen: 2, bone_fields: 3, frostfang: 4 },
+  // Fallback tiers when a region file gives none (REALM sets RR.regions[id].tier / RR.dungeons[id].tier).
+  REGION_TIER: { hollowmere: 1, ashen_wood: 1, elder_downs: 1, weeping_fen: 2, sunken_coast: 2, bone_fields: 3, frostfang: 3, blackspire: 4 },
+  DUNGEON_TIER: { drowned_crypt: 2, duskhold_cathedral: 3, blackspire_keep: 4 },
   MAGNET: 34,   // px: small things fly to the player
   REACH: 9,     // px: picked up when this close
 
   // Table: {rolls, chance (per roll), gold: [min, max], goldChance, rarityBonus, guaranteed: [ids], entries: [[id, weight]]}
-  // Special entry ids: '@gear' (random non-legendary gear by tier/rarity), '@potion', '@material'.
+  // Special entry ids: '@gear' (random non-legendary, non-set gear by tier/rarity), '@potion', '@material',
+  // '@set' (a rare set piece matched to the place and tier), '@once:<id>' (that id only while the player lacks it).
   TABLES: {
     skeleton:  { rolls: 1, chance: 0.35, gold: [2, 6], goldChance: 0.6, entries: [['bone_dust', 5], ['potion_health', 2], ['ration', 2], ['rusty_sword', 1], ['@gear', 2]] },
     ghoul:     { rolls: 1, chance: 0.4, gold: [3, 7], goldChance: 0.5, entries: [['bone_dust', 3], ['ration', 3], ['potion_health', 2], ['@gear', 2]] },
@@ -19,22 +24,56 @@ RR.Loot = {
     bog_slime: { rolls: 1, chance: 0.4, gold: [2, 5], goldChance: 0.5, entries: [['potion_poison', 2], ['potion_mana', 3], ['ring_jade', 0.3]] },
     wraith:    { rolls: 1, chance: 0.5, gold: [5, 10], goldChance: 0.6, entries: [['frost_shard', 4], ['soul_essence', 2], ['potion_mana', 2], ['@gear', 2]] },
     cultist:   { rolls: 1, chance: 0.5, gold: [6, 14], goldChance: 0.8, entries: [['cultist_dagger', 1], ['cultist_robe', 1], ['ember_shard', 3], ['scroll_return', 1], ['potion_health', 2], ['@gear', 2]] },
-    elite:     { rolls: 2, chance: 1, gold: [15, 30], goldChance: 1, rarityBonus: 2, entries: [['@gear', 6], ['potion_soul', 1], ['soul_essence', 2], ['rune_stone', 1]] },
-    boss_ash_knight:    { rolls: 3, chance: 1, gold: [120, 180], goldChance: 1, rarityBonus: 4, guaranteed: ['ember_heart', 'potion_soul'], entries: [['@gear', 5], ['ember_shard', 3], ['rune_stone', 1]] },
-    boss_bone_colossus: { rolls: 3, chance: 1, gold: [150, 220], goldChance: 1, rarityBonus: 4, guaranteed: ['crypt_key', 'skull_relic'], entries: [['@gear', 5], ['soul_essence', 3], ['rune_stone', 2]] },
-    chest:      { rolls: 2, chance: 0.9, gold: [10, 25], goldChance: 1, rarityBonus: 1, entries: [['@gear', 4], ['@potion', 4], ['@material', 2], ['scroll_return', 1]] },
-    chest_rich: { rolls: 3, chance: 1, gold: [40, 80], goldChance: 1, rarityBonus: 3, entries: [['@gear', 7], ['potion_soul', 2], ['@potion', 2], ['rune_stone', 1]] },
+    elite:     { rolls: 2, chance: 1, gold: [15, 30], goldChance: 1, rarityBonus: 1, entries: [['@gear', 6], ['@set', 0.7], ['potion_soul', 1], ['soul_essence', 2], ['rune_stone', 1]] },
+    boss_ash_knight:    { rolls: 3, chance: 1, gold: [150, 220], goldChance: 1, rarityBonus: 3, guaranteed: ['ember_heart', 'potion_soul'], entries: [['@gear', 5], ['@set', 2], ['ember_shard', 3], ['rune_stone', 1]] },
+    boss_bone_colossus: { rolls: 3, chance: 1, gold: [150, 220], goldChance: 1, rarityBonus: 3, guaranteed: ['crypt_key', 'skull_relic', '@once:fenwarden_chest'], entries: [['@gear', 5], ['@set', 2], ['soul_essence', 3], ['rune_stone', 2]] },
+    boss_isildur:       { rolls: 3, chance: 1, gold: [400, 600], goldChance: 1, rarityBonus: 4, guaranteed: ['@once:hollow_king_chest', 'potion_soul'], entries: [['@gear', 4], ['@set', 3], ['rune_stone', 2]] },
+    chest:      { rolls: 2, chance: 0.9, gold: [10, 25], goldChance: 1, rarityBonus: 1, entries: [['@gear', 4], ['@set', 0.3], ['@potion', 4], ['@material', 2], ['scroll_return', 1]] },
+    chest_rich: { rolls: 3, chance: 1, gold: [40, 80], goldChance: 1, rarityBonus: 2, entries: [['@gear', 7], ['@set', 0.9], ['potion_soul', 2], ['@potion', 2], ['rune_stone', 1]] },
     default:    { rolls: 1, chance: 0.3, gold: [1, 5], goldChance: 0.5, entries: [['bone_dust', 2], ['@potion', 2], ['@gear', 1]] },
   },
-  POTIONS: [['potion_health', 5], ['potion_mana', 3], ['ration', 3], ['potion_poison', 1], ['potion_soul', 0.4]],
+  POTIONS: [['potion_health', 5], ['potion_mana', 3], ['ration', 3], ['potion_poison', 1], ['potion_health_greater', 0.8], ['potion_mana_greater', 0.5], ['potion_soul', 0.4]],
   MATERIALS: [['bone_dust', 4], ['ember_shard', 2], ['frost_shard', 2], ['soul_essence', 1], ['rune_stone', 0.5]],
 
-  // Tier of the region at (x, y), or of the region the player is in.
+  // Region or dungeon id at (x, y) (or where the player is). Interiors count as the region they open onto.
+  placeOf(scene, x, y) {
+    if (!scene) return null;
+    const key = scene.scene?.key;
+    if (key === 'Dungeon') return scene.dungeonId || scene.sceneData?.id || null;
+    if (key === 'World') return (x != null ? RR.regionAt?.(x, y) : null) || scene.currentRegion || null;
+    return RR.interiors?.[scene.interiorId || scene.sceneData?.id]?.exitTo?.region || 'hollowmere';
+  },
+  // Tier (1-4) of the region at (x, y), or of the place the player is in.
   tierOf(scene, x, y) {
     if (!scene) return 1;
-    if (scene.scene?.key === 'Dungeon') return RR.dungeons[scene.dungeonId || scene.sceneData?.id]?.tier || 3;
-    const id = x != null ? RR.regionAt?.(x, y) : scene.currentRegion;
-    return this.REGION_TIER[id || scene.currentRegion] || 1;
+    const id = this.placeOf(scene, x, y);
+    if (scene.scene?.key === 'Dungeon') return RR.dungeons?.[id]?.tier || this.DUNGEON_TIER[id] || 3;
+    return RR.regions?.[id]?.tier || this.REGION_TIER[id] || 1;
+  },
+  owned(id, scene) {
+    if (RR.Inventory?.has?.(id)) return true;
+    return !!(scene?.loot || []).find((pk) => pk.id === id && !pk.done);
+  },
+  // A piece of `setId` the player does not own yet (random among the missing), or null when complete.
+  setPiece(setId, scene) {
+    const s = RR.SETS?.[setId];
+    if (!s) return null;
+    const missing = s.pieces.filter((id) => !this.owned(id, scene || RR.Inventory?.scene?.()));
+    return missing.length ? Phaser.Utils.Array.GetRandom(missing) : null;
+  },
+  // '@set': sets found at this place weigh most; lesser sets of the same tier can turn up anywhere.
+  rollSet(scene, tier) {
+    const place = this.placeOf(scene);
+    const cands = [];
+    Object.values(RR.SETS || {}).forEach((s) => {
+      const here = s.places.includes(place);
+      const w = here ? (s.legendary ? 0.5 : 1) : !s.legendary && s.tier === tier ? 0.25 : 0;
+      if (w) cands.push([s.id, w]);
+    });
+    if (!cands.length) return null;
+    const setId = this.pickWeighted(cands), s = RR.SETS[setId];
+    // missing pieces are three times as likely, so sets can be completed
+    return this.pickWeighted(s.pieces.map((id) => [id, this.owned(id, scene) ? 1 : 3]));
   },
   pickWeighted(entries) {
     const total = entries.reduce((a, e) => a + e[1], 0);
@@ -48,13 +87,12 @@ RR.Loot = {
     return this.pickWeighted([['common', Math.max(8, 60 - 10 * t)], ['uncommon', 30], ['rare', 6 + 5 * t], ['epic', Math.max(0, 1 + 2 * (t - 2))]]);
   },
   gearOf(rarity) {
-    return Object.values(RR.ITEMS).filter((it) => !it.legendary && it.rarity === rarity && ['weapon', 'helm', 'chest', 'ring', 'relic'].includes(it.type));
+    return Object.values(RR.ITEMS).filter((it) => !it.legendary && !it.set && !it.special && it.rarity === rarity && RR.GEAR_TYPES.includes(it.type));
   },
-  roll(table, tier = 1) {
-    const t = typeof table === 'string' ? this.TABLES[table] : table;
-    if (!t) return RR.ITEMS[table] ? table : null;
-    if (Math.random() > (t.chance ?? 1)) return null;
-    const id = this.pickWeighted(t.entries);
+  // Resolve one special id ('@once:x', '@set', ...) or a plain id.
+  resolve(id, tier, t = {}, scene) {
+    if (id.startsWith('@once:')) { const x = id.slice(6); return this.owned(x, scene) ? null : x; }
+    if (id === '@set') return this.rollSet(scene || RR.Inventory?.scene?.(), tier) || this.resolve('@gear', tier, t, scene);
     if (id === '@potion') return this.pickWeighted(this.POTIONS);
     if (id === '@material') return this.pickWeighted(this.MATERIALS);
     if (id === '@gear') {
@@ -64,19 +102,29 @@ RR.Loot = {
     }
     return id;
   },
+  roll(table, tier = 1, scene) {
+    const t = typeof table === 'string' ? this.TABLES[table] : table;
+    if (!t) return RR.ITEMS[table] ? table : null;
+    if (Math.random() > (t.chance ?? 1)) return null;
+    return this.resolve(this.pickWeighted(t.entries), tier, t, scene);
+  },
 
   drop(scene, x, y, idOrTable, opts = {}) {
     if (!scene || !scene.sys) return [];
     const tier = opts.tier || this.tierOf(scene);
     const out = [];
+    if (typeof idOrTable === 'string' && idOrTable.startsWith('set_') && RR.SETS?.[idOrTable.slice(4)]) {
+      const pid = this.setPiece(idOrTable.slice(4), scene) || this.rollSet(scene, tier) || '@gear';
+      return this.drop(scene, x, y, pid.startsWith('@') ? this.resolve(pid, tier, {}, scene) : pid, opts);
+    }
     const table = typeof idOrTable === 'string' ? this.TABLES[idOrTable] : idOrTable && typeof idOrTable === 'object' ? idOrTable : null;
     if (!table) {
       if (idOrTable === 'gold') return this.dropGold(scene, x, y, opts.qty || 10, opts);
       const pk = this.spawn(scene, x, y, idOrTable, { ...opts, tier });
       return pk ? [pk] : [];
     }
-    const ids = [...(table.guaranteed || [])];
-    for (let i = 0; i < (table.rolls || 1); i++) { const id = this.roll(table, tier); if (id) ids.push(id); }
+    const ids = (table.guaranteed || []).map((id) => this.resolve(id, tier, table, scene)).filter(Boolean);
+    for (let i = 0; i < (table.rolls || 1); i++) { const id = this.roll(table, tier, scene); if (id) ids.push(id); }
     ids.forEach((id, i) => { const pk = this.spawn(scene, x, y, id, { tier, delay: i * 90 }); if (pk) out.push(pk); });
     if (table.gold && table.gold[1] > 0 && Math.random() < (table.goldChance ?? 1)) {
       const amt = Math.round(Phaser.Math.Between(table.gold[0], table.gold[1]) * (1 + 0.5 * (tier - 1)));
@@ -118,7 +166,7 @@ RR.Loot = {
     spr.lootPickup = pk;
     (scene.loot = scene.loot || []).push(pk);
 
-    const big = !isGold && ['weapon', 'helm', 'chest', 'ring', 'relic'].includes(def.type);
+    const big = !isGold && RR.GEAR_TYPES.includes(def.type);
     pk.magnet = !big;
     if (opts.still) { spr.setPosition(tx, ty); this.land(pk, tx, ty); }
     else {
@@ -232,6 +280,12 @@ RR.bus.on('enemy:killed', ({ enemy, type, x, y, scene, elite, noLoot }) => {
   const tier = RR.Loot.tierOf(scene, x, y);
   RR.Loot.drop(scene, x, y, RR.Loot.TABLES[type] ? type : 'default', { tier });
   if (elite || enemy?.elite) RR.Loot.drop(scene, x, y, 'elite', { tier });
+  // The Sigil of the Crown: COMBAT drops it on the Ash Knight's first kill; this is the safety net.
+  if (type === 'boss_ash_knight') {
+    scene.time.delayedCall(1500, () => {
+      if (scene.sys && scene.sys.isActive() && !RR.Loot.owned('sigil_crown', scene)) RR.Loot.drop(scene, x, y, 'sigil_crown', { tier });
+    });
+  }
 });
 
 // Pickup magnet + walk-over collection.

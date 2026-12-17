@@ -129,7 +129,7 @@ RR.addWorldPlugin({
       }).setScrollFactor(0).setDepth(1e6);
     }
     // water-ish tiles for the shimmer
-    const wet = new Set(['~', 'w', ';']);
+    const wet = new Set(['~', 'w', ';', 'E', 'e']);
     scene._wet = (tx, ty) => wet.has((scene.world.rows[ty] || '')[tx]);
 
     const apply = (region) => {

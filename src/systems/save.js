@@ -4,7 +4,7 @@
 // grabbed RR.ns('x') at load time keep working. Autosaves on the contract events (throttled).
 RR.Save = {
   KEY: 'rr-save-v1',
-  VERSION: 1,
+  VERSION: 2,
   THROTTLE_MS: 4000,
   fresh: null,        // snapshot of every namespace's defaults, taken before the game starts
   pendingPos: null,   // position to restore when the next World starts
@@ -18,10 +18,12 @@ RR.Save = {
     if (!this.fresh) this.fresh = JSON.parse(JSON.stringify(RR.state));
   },
 
+  // Position saved: the player's spot in World; inside a Dungeon or Interior, the overworld door it returns to.
   payload() {
     const sc = RR.Inventory?.scene?.();
-    const door = sc?.scene.key === 'Dungeon' && sc.returnTo ? { scene: 'World', x: Math.round(sc.returnTo.x), y: Math.round(sc.returnTo.y) } : null;
-    const pos = sc?.player && sc.scene.key === 'World' ? { scene: 'World', x: Math.round(sc.player.x), y: Math.round(sc.player.y) } : this.lastPos || door;
+    const key = sc?.scene?.key;
+    const door = key && key !== 'World' && sc.returnTo && Number.isFinite(sc.returnTo.x) ? { scene: 'World', x: Math.round(sc.returnTo.x), y: Math.round(sc.returnTo.y) } : null;
+    const pos = sc?.player && key === 'World' ? { scene: 'World', x: Math.round(sc.player.x), y: Math.round(sc.player.y) } : door || this.lastPos;
     if (pos) this.lastPos = pos;
     return { v: this.VERSION, savedAt: Date.now(), pos, state: RR.state };
   },
@@ -64,6 +66,7 @@ RR.Save = {
     try { data = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch { data = null; }
     if (!data || !data.state) return false;
     this.applyState(this.migrate(data).state);
+    RR.Inventory?.normalize?.();
     this.pendingPos = data.pos && data.pos.scene === 'World' ? data.pos : null;
     this.lastPos = this.pendingPos;
     if (RR.Inventory) RR.Inventory.buffs = [];
@@ -74,8 +77,17 @@ RR.Save = {
     return true;
   },
 
-  // Upgrade older save formats here when VERSION changes.
-  migrate(data) { return data; },
+  // Upgrade older save formats. v1 -> v2: equipment slot 'relic' became relic1/relic2, plus gloves and boots.
+  migrate(data) {
+    const inv = data.state?.inv;
+    if ((data.v || 1) < 2 && inv?.equipment) {
+      const eq = inv.equipment;
+      if ('relic' in eq) { eq.relic1 = eq.relic1 || eq.relic || null; delete eq.relic; }
+    }
+    if (inv?.equipment) (RR.EQUIP_SLOTS || []).forEach((k) => { if (inv.equipment[k] === undefined) inv.equipment[k] = null; });
+    data.v = this.VERSION;
+    return data;
+  },
 
   newGame() {
     this.applyState({});

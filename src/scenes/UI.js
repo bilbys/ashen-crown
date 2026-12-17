@@ -1,6 +1,6 @@
-// HUD overlay (runs above World/Dungeon): vitals, hotbar, gold, quest tracker, minimap + world map (M),
-// region banner, interaction prompt, toasts, boss bar, low-HP pulse and the death screen.
-// It also owns the global keys: I/Tab (inventory), Esc (close top screen / pause), M (map).
+// HUD overlay (runs above World/Dungeon/Interior): vitals and mana, hotbar, spell slots (Q/R), set pips, gold,
+// quest tracker, region and discovery banners, interaction prompt, toasts, boss bar, low-HP pulse and the death screen.
+// It also owns the global keys: I/Tab (inventory), Esc (close top screen / pause), M (the Atlas scene).
 // Every outside system is optional: the HUD reads them guarded and falls back to defaults.
 RR.UI = RR.registerScene(class extends Phaser.Scene {
   constructor() { super('UI'); }
@@ -14,9 +14,11 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.dead = false;
     this.bossEnemy = null; this.promptTarget = null;
 
+    this.mana = 0; this.maxMana = 0; this.hasMana = false;
     this.buildVitals();
-    this.buildMinimap();
     this.buildHotbar();
+    this.buildSpells();
+    this.setPips = this.add.container(0, 0);
     this.buildHints();
     this.questBox = this.add.container(0, 0);
     this.banner = this.add.container(RR.VIEW_W / 2, 50).setAlpha(0).setDepth(40);
@@ -25,7 +27,8 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.buildBoss();
     this.buildVignette();
     this.buildDeath();
-    this.bigMap = null;
+    this.discovery = this.add.container(RR.VIEW_W / 2, 78).setAlpha(0).setDepth(40);
+    this.regionText = K.text(this, RR.VIEW_W - 6, 5, '', { font: 'small', color: K.colors.boneDim, align: 'right', fx: 'outline' });
     if (RR.DEBUG) this.fps = K.text(this, 4, RR.VIEW_H - 22, '', { font: 'small', color: 0x99ff99, fx: 'outline' }).setDepth(9999);
 
     // ---- events
@@ -33,6 +36,14 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.listen('region:enter', (e) => this.showBanner(e?.name || e?.id));
     this.listen('player:hp', (e) => { if (e) { this.hp = e.hp; this.maxHp = e.maxHp ?? this.maxHp; } });
     this.listen('player:stamina', (e) => { if (e) { this.sta = e.stamina; this.maxSta = e.max ?? this.maxSta; } });
+    this.listen('player:mana', (e) => { if (e) { this.mana = e.mana; this.maxMana = e.max ?? this.maxMana; this.showMana(true); } });
+    this.listen('spell:fail', (e) => this.flashSpell(e, true));
+    this.listen('spell:cast', (e) => this.flashSpell(e, false));
+    this.setCounts = {};
+    this.listen('set:changed', (e) => { if (e?.id) this.setCounts[e.id] = e.count; this.refreshSets(); });
+    ['equip:changed', 'game:loaded', 'game:new'].forEach((ev) => this.listen(ev, () => this.refreshSets()));
+    ['equip:changed', 'inventory:changed', 'game:loaded', 'game:new'].forEach((ev) => this.listen(ev, () => this.refreshSpells()));
+    this.listen('place:discovered', (e) => this.showDiscovery(e?.name || e?.id));
     this.listen('player:died', () => this.showDeath());
     this.listen('player:respawned', () => this.hideDeath());
     this.listen('interact:focus', (e) => this.showPrompt(e));
@@ -57,33 +68,32 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
       if (this.dead) return;
       const top = K.stack[K.stack.length - 1];
       if (top === 'Inventory') RR.closeScreen('Inventory');
-      else if (!top) { this.closeMap(); if (!RR.openScreen('Inventory')) this.toast({ text: 'The satchel is not ready yet', color: K.colors.muted }); }
+      else if (!top) { if (!RR.openScreen('Inventory')) this.toast({ text: 'The satchel is not ready yet', color: K.colors.muted }); }
     };
     kb.on('keydown-I', inv);
     kb.on('keydown-TAB', inv);
     kb.on('keydown-ESC', () => {
-      if (this.bigMap) { this.closeMap(); return; }
       if (K.handleEsc()) return;
       if (!this.dead && this.gs) RR.openScreen('Pause');
     });
-    kb.on('keydown-M', () => { if (!K.stack.length && !this.dead) (this.bigMap ? this.closeMap() : this.openMap()); });
+    kb.on('keydown-M', () => {
+      const top = K.stack[K.stack.length - 1];
+      if (top === 'Atlas') RR.closeScreen('Atlas');
+      else if (!top && !this.dead && this.gs && !RR.openScreen('Atlas')) this.toast({ text: 'The atlas is not ready yet', color: K.colors.muted });
+    });
 
     this.attach(K.gameScene());
-    this.refreshHotbar(); this.refreshGold(); this.refreshQuests();
-    this.time.addEvent({ delay: 500, loop: true, callback: () => this.refreshGold() });
+    this.refreshHotbar(); this.refreshGold(); this.refreshQuests(); this.refreshSpells(); this.refreshSets();
+    this.time.addEvent({ delay: 500, loop: true, callback: () => { this.refreshGold(); this.refreshSpells(); } });
   }
 
   listen(e, f) { RR.bus.on(e, f); this.subs.push([e, f]); }
 
-  // The HUD follows whichever game scene (World or Dungeon) is running.
+  // The HUD follows whichever game scene (World, Dungeon or Interior) is running.
   attach(scene) {
     if (!scene || !scene.world) return;
-    this.closeMap(); // the open map uses the old scene's minimap texture
     if (this.dead && scene.player?.state !== 'dead') this.hideDeath(); // new scene: never keep a stale death screen
     this.gs = scene;
-    if (scene.scene.key === 'World') this.miniKey = 'minimap';
-    else if (RR.tileColors) { this.miniKey = 'minimap_' + scene.scene.key; RR.drawMinimap(scene, scene.world.rows, this.miniKey); }
-    this.markers = (scene.world.spawns || []).filter((s) => s.type === 'bonfire');
     if (scene.currentRegion) this.showBanner((RR.regions[scene.currentRegion] || RR.dungeons[scene.currentRegion] || {}).name || scene.currentRegion);
   }
 
@@ -98,12 +108,25 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     const K = RR.UIKit, C = K.colors;
     this.hpBar = K.bar(this, 26, 6, 116, 12, { frame: 'ui/bar_frame', color: C.hp, ghostColor: C.hpGhost });
     this.staBar = K.bar(this, 26, 17, 86, 9, { frame: 'ui/bar_frame_small', color: C.stamina, ghostColor: 0xe8e0a8 });
-    this.add.image(2, 2, 'ui/medallion').setOrigin(0);
     this.portrait = this.add.image(17, 17, 'characters/player_idle', 0);
     this.portraitKey = 'characters/player_idle';
     this.hpText = K.text(this, 145, 9, '', { font: 'small', color: C.muted, fx: 'outline' });
+    this.manaBar = K.bar(this, 26, 25, 72, 9, { frame: 'ui/bar_frame_small', color: C.mana, ghostColor: 0xa8c8f0 });
+    this.manaBar.setVisible(false);
     this.coin = this.add.image(31, 29, 'ui/icon_coin').setOrigin(0);
     this.goldText = K.text(this, 41, 29, '0', { color: C.goldHi, fx: 'outline' });
+    this.add.image(2, 2, 'ui/medallion').setOrigin(0);
+    this.portrait.setDepth(1);
+  }
+
+  // The mana bar only appears once the magic system reports mana; gold and the set pips move down under it.
+  showMana(on) {
+    if (on === this.hasMana) return;
+    this.hasMana = on;
+    this.manaBar.setVisible(on);
+    const y = on ? 37 : 29;
+    this.coin.y = y; this.goldText.y = y;
+    this.refreshSets();
   }
 
   refreshGold() {
@@ -111,97 +134,6 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     const show = typeof g === 'number';
     this.coin.setVisible(show); this.goldText.setVisible(show);
     if (show && this.goldText.text !== String(g)) this.goldText.setText(String(g));
-  }
-
-  // ------------------------------------------------------------ minimap (top-right) + world map (M)
-  buildMinimap() {
-    const K = RR.UIKit;
-    this.miniCx = RR.VIEW_W - 38; this.miniCy = 38;
-    if (this.textures.exists('rr_minimap_view')) this.textures.remove('rr_minimap_view');
-    this.miniTex = this.textures.createCanvas('rr_minimap_view', 60, 60);
-    this.add.image(this.miniCx - 30, this.miniCy - 30, 'rr_minimap_view').setOrigin(0);
-    this.add.image(this.miniCx - 36, this.miniCy - 36, 'ui/minimap_frame').setOrigin(0);
-    this.regionText = K.text(this, this.miniCx, this.miniCy + 37, '', { font: 'small', color: K.colors.boneDim, align: 'center', fx: 'outline' });
-    this.miniNext = 0;
-  }
-
-  drawMinimap(time) {
-    if (time < this.miniNext) return;
-    this.miniNext = time + 100;
-    const p = this.player();
-    const ctx = this.miniTex.getContext();
-    ctx.clearRect(0, 0, 60, 60);
-    ctx.save();
-    ctx.beginPath(); ctx.arc(30, 30, 30.5, 0, Math.PI * 2); ctx.clip();
-    ctx.fillStyle = '#0d0a10'; ctx.fillRect(0, 0, 60, 60);
-    if (p && this.miniKey && this.textures.exists(this.miniKey)) {
-      const src = this.textures.get(this.miniKey).getSourceImage();
-      ctx.imageSmoothingEnabled = false;
-      const tx = p.x / RR.TILE - 15, ty = p.y / RR.TILE - 15;
-      const x0 = Math.floor(tx), y0 = Math.floor(ty);
-      const ox = Math.round((tx - x0) * 2), oy = Math.round((ty - y0) * 2);
-      // draw only the part of the source that exists (keeps old browsers happy)
-      const sx = Math.max(0, x0), sy = Math.max(0, y0), ex = Math.min(src.width, x0 + 32), ey = Math.min(src.height, y0 + 32);
-      if (ex > sx && ey > sy) ctx.drawImage(src, sx, sy, ex - sx, ey - sy, (sx - x0) * 2 - ox, (sy - y0) * 2 - oy, (ex - sx) * 2, (ey - sy) * 2);
-      ctx.fillStyle = 'rgba(13,10,16,0.28)'; ctx.fillRect(0, 0, 60, 60);
-      const icon = this.textures.get('ui/icon_bonfire').getSourceImage();
-      (this.markers || []).forEach((m) => {
-        const mx = Math.round((m.x / RR.TILE - tx) * 2), my = Math.round((m.y / RR.TILE - ty) * 2);
-        if (Math.hypot(mx - 30, my - 30) < 27) ctx.drawImage(icon, mx - 3, my - 5);
-      });
-      // player marker: a gold diamond
-      ctx.fillStyle = '#0d0a10'; ctx.fillRect(28, 27, 5, 7); ctx.fillRect(27, 28, 7, 5);
-      ctx.fillStyle = '#f0d080'; ctx.fillRect(29, 28, 3, 5); ctx.fillRect(28, 29, 5, 3);
-      ctx.fillStyle = '#fff4c8'; ctx.fillRect(30, 29, 1, 1);
-    }
-    // inner shadow for depth
-    const grd = ctx.createRadialGradient(30, 30, 18, 30, 30, 31);
-    grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(8,6,10,0.75)');
-    ctx.fillStyle = grd; ctx.fillRect(0, 0, 60, 60);
-    ctx.restore();
-    this.miniTex.refresh();
-  }
-
-  openMap() {
-    const K = RR.UIKit, C = K.colors;
-    if (!this.miniKey || !this.textures.exists(this.miniKey)) return;
-    if (RR.Interact) RR.Interact.locked = true; // no doors/talk while the map is up
-    const src = this.textures.get(this.miniKey).getSourceImage();
-    const W = 420, H = 252;
-    const scale = Math.max(1, Math.floor(Math.min((W - 24) / src.width, (H - 48) / src.height)));
-    const c = this.add.container(RR.VIEW_W / 2, RR.VIEW_H / 2).setDepth(1000);
-    c.add(this.add.rectangle(-RR.VIEW_W / 2, -RR.VIEW_H / 2, RR.VIEW_W, RR.VIEW_H, 0x000000, 0.6).setOrigin(0));
-    c.add(K.panel(this, -W / 2, -H / 2, W, H, { style: 'iron' }));
-    c.add(K.header(this, 0, -H / 2 + 9, this.gs?.scene.key === 'World' ? 'THE REALM' : 'DEPTHS'));
-    const mw = src.width * scale, mh = src.height * scale;
-    const x0 = -Math.floor(mw / 2), y0 = -H / 2 + 36 + Math.floor((H - 48 - mh) / 2);
-    c.add(this.add.rectangle(x0 - 1, y0 - 1, mw + 2, mh + 2, C.ink).setOrigin(0).setStrokeStyle(1, C.goldDark));
-    c.add(this.add.image(x0, y0, this.miniKey).setOrigin(0).setScale(scale));
-    c.add(this.add.rectangle(x0, y0, mw, mh, 0x0d0a10, 0.25).setOrigin(0));
-    if (this.gs?.scene.key === 'World' && RR.WORLD) {
-      const { regionW, regionH, layout } = RR.WORLD;
-      layout.forEach((row, ry) => row.forEach((id, rx) => {
-        if (!id || !RR.regions[id]) return;
-        c.add(K.text(this, x0 + (rx + 0.5) * regionW * scale, y0 + (ry + 0.5) * regionH * scale - 4, RR.regions[id].name, { align: 'center', fx: 'outline', color: C.bone }));
-      }));
-    }
-    (this.markers || []).forEach((m) => c.add(this.add.image(Math.round(x0 + (m.x / RR.TILE) * scale), Math.round(y0 + (m.y / RR.TILE) * scale), 'ui/icon_bonfire')));
-    this.mapDot = this.add.image(0, 0, 'ui/icon_player').setOrigin(0.5, 0.2);
-    c.add(this.mapDot);
-    this.tweens.add({ targets: this.mapDot, alpha: 0.35, duration: 450, yoyo: true, repeat: -1 });
-    c.add(K.text(this, W / 2 - 12, H / 2 - 15, 'M / Esc  close', { font: 'small', color: C.muted, align: 'right' }));
-    this.mapGeom = { x0, y0, scale };
-    this.bigMap = c;
-    K.popIn(this, c);
-    RR.bus.emit('ui:open', { name: 'Map' });
-  }
-
-  closeMap() {
-    if (!this.bigMap) return;
-    if (this.mapDot) this.tweens.killTweensOf(this.mapDot);
-    this.bigMap.destroy(); this.bigMap = null; this.mapDot = null;
-    if (RR.Interact && !RR.UIKit.stack.length) RR.Interact.locked = false;
-    RR.bus.emit('ui:close', { name: 'Map' });
   }
 
   // ------------------------------------------------------------ hotbar (bottom-centre)
@@ -233,12 +165,130 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.refreshHotbar();
   }
 
+  // ------------------------------------------------------------ spell slots Q / R (right of the hotbar)
+  buildSpells() {
+    const K = RR.UIKit, S = 20, gap = 3, w = 2 * S + gap + 8;
+    const x = Math.round((RR.VIEW_W - 97) / 2) + 97 + 4, y = RR.VIEW_H - 29;
+    this.spellBox = this.add.container(0, 0).setVisible(false);
+    this.spellBox.add(K.panel(this, x, y, w, 28, { style: 'pill' }));
+    this.spells = ['Q', 'R'].map((key, i) => {
+      const slot = K.slot(this, x + 4 + i * (S + gap), y + 4).setKey(key);
+      const sweep = this.add.graphics().setPosition(slot.x, slot.y);
+      const flash = this.add.graphics().setPosition(slot.x, slot.y);
+      this.spellBox.add([slot, sweep, flash]);
+      return { slot, sweep, flash, cd: -1, def: null, dim: null };
+    });
+  }
+
+  spellDef(i) {
+    let s = null;
+    try { s = RR.Magic?.spellIn?.(i); } catch (e) { s = null; }
+    return typeof s === 'string' ? RR.SPELLS?.[s] || null : s || null;
+  }
+
+  refreshSpells() {
+    if (!this.spells) return;
+    const on = !!RR.Magic;
+    this.spellBox.setVisible(on);
+    if (!on) return;
+    this.spells.forEach((sp, i) => {
+      const def = this.spellDef(i);
+      if (def === sp.def) return;
+      sp.def = def;
+      sp.slot.setIcon(def?.icon && this.textures.exists(def.icon) ? def.icon : null);
+      sp.cd = -1;
+    });
+  }
+
+  // Cooldown: a dark wedge over the slot that winds back to 12 o'clock. Icons dim while mana is short.
+  drawSpells() {
+    if (!this.spells || !this.spellBox.visible) return;
+    this.spells.forEach((sp, i) => {
+      let cd = 0;
+      try { cd = Math.max(0, Math.min(1, RR.Magic?.cooldown?.(i) || 0)); } catch (e) { cd = 0; }
+      cd = Math.round(cd * 48) / 48;
+      const dim = !!sp.def && typeof sp.def.mana === 'number' && typeof RR.Magic?.mana === 'number' && RR.Magic.mana < sp.def.mana;
+      if (cd === sp.cd && dim === sp.dim) return;
+      sp.cd = cd; sp.dim = dim;
+      const g = sp.sweep.clear();
+      if (dim) g.fillStyle(0x0a1430, 0.55).fillRect(2, 2, 16, 16);
+      if (cd <= 0) return;
+      const c = 10, half = 8, pt = (t) => {
+        const a = -Math.PI / 2 + t * Math.PI * 2, k = half / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
+        return { x: c + Math.cos(a) * k, y: c + Math.sin(a) * k };
+      };
+      const t0 = 1 - cd, pts = [{ x: c, y: c }, pt(t0)];
+      [1 / 8, 3 / 8, 5 / 8, 7 / 8].forEach((t) => { if (t > t0) pts.push(pt(t)); });
+      pts.push(pt(1));
+      g.fillStyle(0x07050a, 0.72).fillPoints(pts, true);
+      g.lineStyle(1, 0xc8a040, 0.6).lineBetween(c, c, pts[1].x, pts[1].y);
+    });
+  }
+
+  flashSpell(e, fail) {
+    if (!this.spells || !this.spellBox.visible) return;
+    let i = typeof e?.slot === 'number' ? e.slot : -1;
+    if (i < 0 && e?.id) i = this.spells.findIndex((sp, k) => { const d = this.spellDef(k); return d && (d === RR.SPELLS?.[e.id] || d.id === e.id); });
+    if (i < 0 && fail && e?.reason === 'none') i = this.spells.findIndex((sp) => !sp.def);
+    const sp = this.spells[i];
+    if (!sp) return;
+    sp.flash.clear().lineStyle(1, fail ? 0xff4a3a : 0xf0d080, 1).strokeRect(1.5, 1.5, 17, 17);
+    if (fail) sp.flash.fillStyle(0xa3201c, 0.35).fillRect(2, 2, 16, 16);
+    sp.flash.setAlpha(1);
+    this.tweens.killTweensOf(sp.flash);
+    this.tweens.add({ targets: sp.flash, alpha: 0, delay: 90, duration: 260 });
+    if (fail) {
+      const x0 = sp.slot.x;
+      this.tweens.add({ targets: [sp.slot, sp.sweep, sp.flash], x: '+=1', duration: 40, yoyo: true, repeat: 2, onComplete: () => { sp.slot.x = x0; sp.sweep.x = x0; sp.flash.x = x0; } });
+    }
+  }
+
+  // ------------------------------------------------------------ set-bonus pips (left, under the gold)
+  refreshSets() {
+    if (!this.setPips) return;
+    const K = RR.UIKit, C = K.colors;
+    this.setPips.removeAll(true);
+    let act = null;
+    try { act = RR.Sets?.active?.() || null; } catch (e) { act = null; }
+    act = act || this.setCounts || {};
+    let y = (this.hasMana ? 37 : 29) + 12;
+    Object.entries(act).filter(([id, n]) => n > 0 && RR.SETS?.[id]).slice(0, 3).forEach(([id, n]) => {
+      const set = RR.SETS[id], total = set.pieces?.length || 4;
+      const steps = Object.keys(set.bonuses || {}).map(Number).filter((k) => k > 0);
+      const on = set.legendary ? 0xf0a030 : C.goldHi, off = 0x3a3440;
+      const g = this.add.graphics();
+      for (let k = 0; k < total; k++) {
+        const x = 6 + k * 6, filled = k < n, step = steps.includes(k + 1);
+        g.fillStyle(C.ink, 1).fillRect(x - 1, y - 1, 6, 6);
+        g.fillStyle(filled ? on : off, 1).fillRect(x, y, 4, 4);
+        if (step) g.fillStyle(filled ? 0xfff4c8 : 0x5b5864, 1).fillRect(x + 1, y + 1, 2, 2);
+      }
+      const reached = steps.filter((k) => n >= k).length > 0;
+      const t = K.text(this, 8 + total * 6, y - 1, set.name || id, { font: 'small', color: reached ? on : C.muted, fx: 'outline' });
+      this.setPips.add([g, t]);
+      y += 9;
+    });
+  }
+
+  // ------------------------------------------------------------ "Discovered: X" (a landmark the atlas just charted)
+  showDiscovery(name) {
+    if (!name) return;
+    const K = RR.UIKit, C = K.colors;
+    this.tweens.killTweensOf(this.discovery);
+    this.discovery.removeAll(true);
+    const cap = K.text(this, 0, 0, 'DISCOVERED', { font: 'small', color: C.gold, align: 'center', fx: 'outline', letterSpacing: 1 });
+    const t = K.text(this, 0, 8, String(name), { color: C.bone, align: 'center', fx: 'outline' });
+    this.discovery.add([cap, t, this.add.image(0, 20, 'ui/rule').setOrigin(0.5, 0)]);
+    this.discovery.setAlpha(0).y = 90;
+    this.tweens.chain({ targets: this.discovery, tweens: [{ alpha: 1, y: 86, duration: 500, ease: 'Quad.easeOut' }, { alpha: 0, duration: 900, delay: 2400 }] });
+  }
+
   // ------------------------------------------------------------ key hints (bottom-left, fade after a while)
   buildHints() {
     const K = RR.UIKit;
     const c = this.add.container(5, RR.VIEW_H - 16);
     let x = 0;
-    [['I', 'Satchel'], ['M', 'Map'], ['Esc', 'Menu']].forEach(([k, label]) => {
+    [['I', 'Satchel'], ['M', 'Atlas'], ['J', 'Quests'], ['Esc', 'Menu']].forEach(([k, label]) => {
       const cap = K.keycap(this, x, 0, k);
       const t = K.text(this, x + cap.w + 3, 3, label, { font: 'small', color: K.colors.muted, fx: 'outline' });
       c.add([cap, t]);
@@ -247,13 +297,13 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.tweens.add({ targets: c, alpha: 0, delay: 30000, duration: 2000 });
   }
 
-  // ------------------------------------------------------------ quest tracker (right, under the minimap)
+  // ------------------------------------------------------------ quest tracker (top right, under the region name)
   refreshQuests() {
     const K = RR.UIKit, C = K.colors;
     this.questBox.removeAll(true);
     let list = [];
     try { list = RR.Quests?.tracked?.() || []; } catch (e) { list = []; }
-    let y = 88;
+    let y = 16;
     const x = RR.VIEW_W - 6;
     list.slice(0, 3).forEach((q) => {
       const title = K.text(this, x, y, q.title || q.id, { color: q.done ? C.muted : C.goldHi, align: 'right', fx: 'outline' });
@@ -445,9 +495,9 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
       else this.bossBar.set(Math.max(0, e.hp ?? 0), e.maxHp || 1);
     }
 
-    this.drawMinimap(time);
+    if (this.hasMana) this.manaBar.set(Math.max(0, this.mana), this.maxMana || 1);
+    this.drawSpells(time);
     if (this.prompt.visible) this.placePrompt(time);
-    if (this.bigMap && this.mapDot && p) this.mapDot.setPosition(Math.round(this.mapGeom.x0 + (p.x / RR.TILE) * this.mapGeom.scale), Math.round(this.mapGeom.y0 + (p.y / RR.TILE) * this.mapGeom.scale));
     if (this.fps && p) this.fps.setText(`${Math.round(this.game.loop.actualFps)} FPS  ${this.gs.currentRegion || ''}  ${Math.floor(p.x / RR.TILE)},${Math.floor(p.y / RR.TILE)}`);
   }
 });

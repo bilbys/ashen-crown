@@ -5,7 +5,9 @@ A pixel-art dark fantasy open-world action RPG that runs from **one HTML file**,
 ## Play
 Open `dist/AshenCrown.html` in Chrome or Edge (double-click it). To play on another computer, copy only that file.
 
-- Move with WASD or the arrow keys. **M** opens the world map.
+- **Move:** WASD or the arrow keys. **Attack:** left mouse button for light attacks; hold the right button for a heavy attack. **Roll:** Space.
+- **E** interacts: talk, enter buildings, rest, search. **I** opens the inventory and **1–4** use the hotbar.
+- **Q / R** cast your relic spells. **M** opens the Atlas, **J** opens the quest book, and **Esc** opens the pause menu.
 - `?editor` opens the map editor: `AshenCrown.html?editor` (see below)
 - `?drafts` plays the world with your unsaved editor changes
 - `?debug` shows FPS and collision boxes: `AshenCrown.html?debug`

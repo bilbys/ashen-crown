@@ -3,6 +3,16 @@
 RR.regions.ashen_wood = {
   name: 'Ashen Wood',
   ambient: 'ember',
+  tier: 1,
+  places: [
+    { id: 'brisingr_clearing', name: "Brisingr's Clearing", tx: 6, ty: 15, r: 6 },
+    { id: 'emberfall', name: 'Emberfall', tx: 26, ty: 6, r: 6 },
+    { id: 'wraith_hollow', name: 'Wraith Hollow', tx: 38, ty: 24, r: 6 },
+    { id: 'cinder_pool', name: 'Cinder Pool', tx: 17, ty: 25, r: 4 },
+  ],
+  secrets: [
+    { id: 'cinder_hollow', kind: 'fake', name: 'Cinder Hollow', tx: 5, ty: 24, loot: 'ashguard_helm', gold: 25 },
+  ],
   darkness: 0.05,
   map: `
 YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
@@ -27,15 +37,15 @@ YaacccccccaYaaYaaaaaaaaaYaaa========aaaaaYaaaaYY
 YYa%ccccc%aaaaaaaaaaaaYaaaaaaYaaaYaaaaaYaaaaaaYY
 YYaaYaYaaYYaaaaYaaaaYaaYaaaaaaaYaaaaaYaaaaaYaaYY
 YaYaYYaaaaaaaYaaaaaaaYaaaaaaaaaYaaaYaYaaaYYaaaYY
-YYaaaaaaaaaaaSaYaaaaaaYaaaaaaaaaaYYaaaaaaYaYYaYY
-YYaYaaaaaaaaYaaa~aaaaaaaaaYYaaaaaaaaaaajaaaYaaaY
-YYYaYaYYjaaaaaa~~~~~aaaaaaaaaaaaaYaYajaaaaaYaaYY
-YYaYaaaaaYaaYa~~~~~~aaYaYaYaSaYaaaaaaaZaaaaaaaaY
-YaYYaaaaYaaaaa~~~~~~aSaaaaaaaaaYaaaaaaaajaaYaaYY
-Yaaaaaaaaaaaaa~~~~~aaYaaaaaaaaaaaaaaaaaaaaaaYaaY
-YYaaaaaaaaaaaaaaaaaaaaaaaaaYaaYaYYaaYaaaaaYYaYYY
-YaaaaYaYaYaYaaaaaaaaaaaYYaaaaYaYaaaaYYaaaaaaaaaY
-YYYYYYYYYYYaYYYYYYaYYYYaYYaYYYYaYYYYYYaYYaYaYYYY
-YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY
+YYYYYYYYYaaaaSaYaaaaaaYaaaaaaaaaaYYaaaaaaYaYYaYY
+YYYaaaaaYaaaYaaa~aaaaaaaaaYYaaaaaaaaaaajaaaYaaaY
+YYYaa!aaYaaaaaa~~~~~aaaaaaaaaaaaaYaYajaaaaaYaaYY
+YYYaaaaaYYaaYa~~~~~~aaYaYaYaSaYaaaaaaaZaaaaaaaaY
+YaYYYGYYYaaaaa~~~~~~aSaaaaaaaaaYaaaaaaaajaaYaaYY
+Yaaaaaaaaaaaaa~~~~~aaYa==aaaaaaaaaaaaaaaaaaaYaaY
+YYaaaaaaaaaaaaaaaaaaaaa==aaYaaYaYYaaYaaaaaYYaYYY
+YaaaaYaYaYaYaaaaaaaaaaa==aaaaYaYaaaaYYaaaaaaaaaY
+YYYYYYYYYYYaYYYYYYaYYYa==aaYYYYaYYYYYYaYYaYaYYYY
+YYYYYYYYYYYYYYYYYYYYYYa==aYYYYYYYYYYYYYYYYYYYYYY
 `,
 };

@@ -6,6 +6,7 @@ core.js
 art/*.js
 data/*.js
 systems/*.js
+fx/*.js
 world/tiles.js
 world/world.js
 world/worldMap.js

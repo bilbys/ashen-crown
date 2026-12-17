@@ -3,6 +3,16 @@
 RR.regions.bone_fields = {
   name: 'Bone Fields',
   ambient: 'storm',
+  tier: 3,
+  places: [
+    { id: 'duskhold_gate', name: 'Duskhold Cathedral', tx: 38, ty: 8, r: 7 },
+    { id: 'oath_cemetery', name: 'Grave Oath Cemetery', tx: 12, ty: 22, r: 6 },
+    { id: 'ashen_camp', name: 'Ashen Camp', tx: 6, ty: 12, r: 4 },
+    { id: 'field_of_spears', name: 'Field of Spears', tx: 36, ty: 24, r: 6 },
+  ],
+  secrets: [
+    { id: 'mausoleum', kind: 'cracked', name: 'Sealed Mausoleum', tx: 26, ty: 25, loot: 'bonewright_helm', gold: 80 },
+  ],
   weather: 'storm',
   map: `
 RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
@@ -29,10 +39,10 @@ RRxRxxxxxx%ccc%xxxxxxxRxxxxxxxxxbRxbxbxRxbxxxxRR
 RRxRx+x+x+ccLcc+x+x+xxRxxbbxxxxxbxxqxxkxxxxxxxRR
 RxxRxxxxxxcccccxxkxxxxRxbxxbxxxxRbbx$xxbRxxbxxRR
 RxRRx+x+x+xx=xx+x+x+xxxxxxxxxxxxRbxxxqxxxxbbbxRR
-RRRRxxxkxxxx=xxxxxxxxxxxxxxxxxxxxRbxxbbRxbxxxxRR
-RxRRx+x+x+xx=xx+x+x+xxxxxxbxxxxxxbxxRbxxxxbxxbRR
-RxRRxxxxxNxx=xxxxxxkxxRxxxxxxxxxxxbxxxxbxbbbxxRR
-RRxRx+x+x+xx=xx+x+x+xxRxbxxxxkbxxxRxbxRxxbxxkxRR
+RRRRxxxkxxxx=xxxxxxxxxxx#####xxxxRbxxbbRxbxxxxRR
+RxRRx+x+x+xx=xx+x+x+xxxx#_!_#xxxxbxxRbxxxxbxxbRR
+RxRRxxxxxNxx=xxxxxxkxxRx#___#xxxxxbxxxxbxbbbxxRR
+RRxRx+x+x+xx=xx+x+x+xxRx##Q##kbxxxRxbxRxxbxxkxRR
 RxxRxxqxxxxx=xxxkxxxxxRRRxxbxbxxxxxxxxxbxxxxxRxR
 RRxRRRRRRRxxxxxRRRRRRRRRRxxxRxbxxxxxRxxxxxxbxxRR
 RxRxxRxxRRRRRxRxxxRRbRRRRRRRRRxRRRRRbRRRRRRRxRbR

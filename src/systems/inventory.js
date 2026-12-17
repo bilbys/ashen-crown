@@ -2,16 +2,17 @@
 // State lives in RR.state.inv (saved by RR.Save). Always read it through RR.Inventory getters:
 // a load replaces the contents, so never cache RR.state.inv.grid in another system.
 //
-// Slot object: {uid, id, qty, affixes?: [{id, stats}]}.  Ref (drag and drop): {area:'grid', index} |
-// {area:'equip', slot:'weapon'|'helm'|'chest'|'ring1'|'ring2'|'relic'} | {area:'hotbar', index}.
+// Slot object: {uid, id, qty, affixes?: [{id, stats}], up?: reforge level 1-5}.  Ref (drag and drop): {area:'grid', index} |
+// {area:'equip', slot: one of RR.EQUIP_SLOTS} | {area:'hotbar', index}.
 RR.GRID_SIZE = 30;
-RR.EQUIP_SLOTS = ['weapon', 'helm', 'chest', 'ring1', 'ring2', 'relic'];
-RR.EQUIP_SLOT_TYPE = { weapon: 'weapon', helm: 'helm', chest: 'chest', ring1: 'ring', ring2: 'ring', relic: 'relic' };
-RR.SELL_RATE = 0.35;
+RR.EQUIP_SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring1', 'ring2', 'relic1', 'relic2'];
+RR.EQUIP_SLOT_TYPE = { weapon: 'weapon', helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', ring1: 'ring', ring2: 'ring', relic1: 'relic', relic2: 'relic' };
+RR.SELL_RATE = 0.3;
+RR.MAX_UPGRADE = 5;
 
 RR.ns('inv', {
   grid: Array(RR.GRID_SIZE).fill(null),
-  equipment: { weapon: null, helm: null, chest: null, ring1: null, ring2: null, relic: null },
+  equipment: Object.fromEntries(RR.EQUIP_SLOTS.map((k) => [k, null])),
   hotbar: [null, null, null, null],
   gold: 0,
   nextUid: 1,
@@ -34,12 +35,26 @@ RR.Inventory = {
     return slot;
   },
   stackMax(id) { return Math.max(1, this.def(id)?.stack || 1); },
-  // Which equipment slot an item goes to (rings prefer an empty ring slot).
+  // Which equipment slot an item goes to (rings and relics prefer an empty slot of the pair).
   slotFor(itemOrId) {
     const it = typeof itemOrId === 'string' ? this.def(itemOrId) : itemOrId;
     if (!it) return null;
-    if (it.type === 'ring') return !this.equipment.ring1 ? 'ring1' : !this.equipment.ring2 ? 'ring2' : 'ring1';
-    return RR.EQUIP_SLOTS.find((k) => RR.EQUIP_SLOT_TYPE[k] === it.type) || null;
+    const pair = RR.EQUIP_SLOTS.filter((k) => RR.EQUIP_SLOT_TYPE[k] === it.type);
+    return pair.find((k) => !this.equipment[k]) || pair[0] || null;
+  },
+  // The pair slot a ring/relic would replace when both are full: the weaker one.
+  weakerOf(pair) {
+    const score = (s) => Object.values(this.itemOf(s)?.stats || {}).reduce((a, v) => a + v, 0);
+    return score(this.equipment[pair[0]]) <= score(this.equipment[pair[1]]) ? pair[0] : pair[1];
+  },
+  // Make sure the equipment object has exactly the current slots (old saves: relic -> relic1).
+  normalize() {
+    const eq = this.s.equipment || (this.s.equipment = {});
+    if (eq.relic !== undefined) { if (!eq.relic1) eq.relic1 = eq.relic; else if (eq.relic && !eq.relic2) eq.relic2 = eq.relic; delete eq.relic; }
+    RR.EQUIP_SLOTS.forEach((k) => { if (eq[k] === undefined) eq[k] = null; });
+    Object.keys(eq).forEach((k) => { if (!RR.EQUIP_SLOTS.includes(k)) { if (eq[k]) this.addSlot(eq[k]); delete eq[k]; } });
+    // gear that no longer fits its slot goes back to the bag
+    RR.EQUIP_SLOTS.forEach((k) => { if (eq[k] && !this.fits(eq[k], k) && this.def(eq[k].id)) { const o = eq[k]; eq[k] = null; this.addSlot(o); } else if (eq[k] && !this.def(eq[k].id)) eq[k] = null; });
   },
   fits(slotObj, equipSlot) { return !slotObj || this.def(slotObj.id)?.type === RR.EQUIP_SLOT_TYPE[equipSlot]; },
   firstEmpty() { return this.grid.indexOf(null); },
@@ -60,7 +75,12 @@ RR.Inventory = {
       if (af) (af.prefix ? pre : suf).push(af.name);
     });
     if (pre.length || suf.length) name = [...pre, base.name, ...suf].join(' ');
-    return { ...base, name, baseName: base.name, stats, affixes: slotObj.affixes || [], uid: slotObj.uid, qty: slotObj.qty };
+    const up = slotObj.up || 0;
+    if (up) {
+      Object.entries(this.upgradeStats(base, up)).forEach(([k, v]) => { stats[k] = Math.round(((stats[k] || 0) + v) * 1000) / 1000; });
+      name = `+${up} ${name}`;
+    }
+    return { ...base, name, baseName: base.name, stats, affixes: slotObj.affixes || [], uid: slotObj.uid, qty: slotObj.qty, up };
   },
 
   // Tooltip-ready lines: [{text, color}] (color is css). `compare` adds ▲/▼ vs equipped.
@@ -86,6 +106,7 @@ RR.Inventory = {
     if (u.buff?.stats) Object.entries(u.buff.stats).forEach(([k, v]) => lines.push({ text: `+${RR.STAT_INFO[k].fmt(v)} ${RR.STAT_INFO[k].label} for ${u.buff.duration / 1000}s`, color: '#c8c0b4', kind: 'use' }));
     if (u.teleport) lines.push({ text: 'Returns you to your last bonfire', color: '#c8c0b4', kind: 'use' });
     if (it.legendary) lines.push({ text: 'Legendary power awakens when wielded', color: r.css, kind: 'effect' });
+    if (it.set && RR.SETS?.[it.set]) lines.push({ text: `Set: ${RR.SETS[it.set].name}`, color: r.css, kind: 'set' });
     if (it.lore) lines.push({ text: it.lore, color: '#8a7f70', kind: 'lore', italic: true });
     if (slotObj.qty > 1) lines.push({ text: `x${slotObj.qty}`, color: '#8a8290', kind: 'qty' });
     const sv = this.sellValue(slotObj);
@@ -99,11 +120,8 @@ RR.Inventory = {
     if (!it || !RR.EQUIP_SLOT_TYPE[this.slotFor(it)]) return {};
     if (RR.EQUIP_SLOTS.some((k) => this.equipment[k] === slotObj)) return {};
     let target = this.slotFor(it);
-    if (it.type === 'ring' && this.equipment.ring1 && this.equipment.ring2) {
-      // compare against the weaker ring (by total positive stats)
-      const score = (s) => Object.values(this.itemOf(s).stats).reduce((a, v) => a + v, 0);
-      target = score(this.equipment.ring1) <= score(this.equipment.ring2) ? 'ring1' : 'ring2';
-    }
+    const pair = RR.EQUIP_SLOTS.filter((k) => RR.EQUIP_SLOT_TYPE[k] === it.type);
+    if (pair.length > 1 && pair.every((k) => this.equipment[k])) target = this.weakerOf(pair);
     const cur = this.itemOf(this.equipment[target]);
     const out = {};
     RR.STAT_KEYS.forEach((k) => {
@@ -270,7 +288,7 @@ RR.Inventory = {
   },
   // Sort the grid: gear first by rarity, then consumables, keys, materials.
   sort() {
-    const order = ['weapon', 'helm', 'chest', 'ring', 'relic', 'consumable', 'key', 'material'];
+    const order = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'relic', 'consumable', 'key', 'material'];
     const items = this.grid.filter(Boolean).sort((x, y) => {
       const a = this.def(x.id), b = this.def(y.id);
       return order.indexOf(a.type) - order.indexOf(b.type) || RR.RARITY[b.rarity].order - RR.RARITY[a.rarity].order || a.name.localeCompare(b.name);
@@ -284,7 +302,7 @@ RR.Inventory = {
     if (!s || !scene?.player || !RR.Loot) return false;
     const d = this.def(s.id);
     // Keys and legendaries can't be dropped: world pickups aren't saved, so they would be lost for good.
-    if ((d?.noSell && d?.type === 'key') || d?.legendary) { RR.bus.emit('toast', { text: `${d.name} will not leave your side` }); return false; }
+    if ((d?.noSell && d?.type === 'key') || d?.legendary || d?.rarity === 'legendary') { RR.bus.emit('toast', { text: `${d.name} will not leave your side` }); return false; }
     this.grid[gridIndex] = null;
     this.changed();
     RR.Loot.drop(scene, scene.player.x, scene.player.y + 6, s.id, { slot: s, delay: 900 });
@@ -324,7 +342,7 @@ RR.Inventory = {
     const p = this.scene()?.player;
     if (!p) return false;
     const st = RR.Stats.get();
-    if (u.heal && !u.buff && !u.stamina && p.hp != null && p.hp >= (p.maxHp || st.maxHp)) { RR.bus.emit('toast', { text: 'Already at full health' }); return false; }
+    if (u.heal && !u.buff && !u.stamina && !u.mana && p.hp != null && p.hp >= (p.maxHp || st.maxHp)) { RR.bus.emit('toast', { text: 'Already at full health' }); return false; }
     if (u.heal) {
       if (typeof p.heal === 'function') p.heal(u.heal);
       else if (p.hp != null) p.hp = Math.min(p.maxHp || st.maxHp, p.hp + u.heal);
@@ -334,6 +352,7 @@ RR.Inventory = {
       p.stamina = Math.min(max, p.stamina + u.stamina);
       RR.bus.emit('player:stamina', { stamina: p.stamina, max });
     }
+    if (u.mana) this.restoreMana(u.mana);
     if (u.buff) {
       this.buffs = this.buffs.filter((b) => b.id !== u.buff.id);
       this.buffs.push({ ...u.buff, until: Date.now() + u.buff.duration, tick: 0 });
@@ -348,11 +367,50 @@ RR.Inventory = {
     return true;
   },
 
+  // Mana restore (MAGIC owns mana; guarded so potions work before it exists).
+  restoreMana(n) {
+    const M = RR.Magic;
+    if (!M) return;
+    if (typeof M.restore === 'function') { M.restore(n); return; }
+    if (typeof M.mana !== 'number') return;
+    const max = M.maxMana || RR.Stats.get().maxMana;
+    M.mana = Math.min(max, M.mana + n);
+    RR.bus.emit('player:mana', { mana: M.mana, max });
+  },
+
+  // ---------- blacksmith reforging (+1..+5): weapons gain damage, armor pieces gain armor
+  canUpgrade(slotObj) {
+    const it = this.def(slotObj?.id);
+    return !!it && ['weapon', 'helm', 'chest', 'gloves', 'boots'].includes(it.type) && (slotObj.up || 0) < RR.MAX_UPGRADE;
+  },
+  upgradeStats(base, up) {
+    if (base.type === 'weapon') return { damage: Math.max(up, Math.round((base.stats.damage || 0) * 0.07 * up)) };
+    return { armor: up };
+  },
+  // Gold for the next level (rises steeply; a real gold sink).
+  upgradeCost(slotObj) {
+    const it = this.def(slotObj?.id);
+    if (!it) return 0;
+    const L = (slotObj.up || 0) + 1;
+    return Math.round((40 + Math.min(it.price || 50, 900) * 0.35) * L * (1 + 0.25 * (L - 1)));
+  },
+  // upgrade(ref) -> bool. Spends gold.
+  upgrade(ref) {
+    const s = this.get(ref);
+    if (!s || ref.area === 'hotbar' || !this.canUpgrade(s)) return false;
+    if (!this.spendGold(this.upgradeCost(s))) { RR.bus.emit('toast', { text: 'Not enough gold' }); return false; }
+    s.up = (s.up || 0) + 1;
+    if (ref.area === 'equip') RR.bus.emit('equip:changed', { slot: ref.slot, item: this.itemOf(s) });
+    RR.bus.emit('item:upgraded', { id: s.id, up: s.up });
+    this.changed();
+    return true;
+  },
+
   // ---------- trade
   sellValue(slotObj) {
     const it = this.def(slotObj?.id);
     if (!it || it.noSell || !it.price) return 0;
-    const bonus = 1 + 0.25 * (slotObj.affixes?.length || 0);
+    const bonus = 1 + 0.25 * (slotObj.affixes?.length || 0) + 0.15 * (slotObj.up || 0);
     return Math.max(1, Math.floor(it.price * RR.SELL_RATE * bonus)) * (slotObj.qty || 1);
   },
   // sell(gridIndex, qty = whole stack) -> gold gained (0 if unsellable)
@@ -380,7 +438,7 @@ RR.Inventory = {
   // ---------- random affixes for drops
   rollAffixes(id, tier = 1) {
     const it = this.def(id);
-    if (!it || it.legendary || !RR.EQUIP_SLOT_TYPE[this.slotFor(it)]) return undefined;
+    if (!it || it.legendary || it.noAffix || it.rarity === 'legendary' || !RR.EQUIP_SLOT_TYPE[this.slotFor(it)]) return undefined;
     const pool = Object.entries(RR.AFFIXES).filter(([, a]) => a.types.includes(it.type));
     const n = Math.random() < 0.08 + 0.03 * tier ? 2 : Math.random() < 0.3 + 0.05 * tier ? 1 : 0;
     const out = [];
@@ -397,6 +455,7 @@ RR.Inventory = {
   startingKit() {
     const s = this.s;
     s.grid = Array(RR.GRID_SIZE).fill(null);
+    Object.keys(s.equipment).forEach((k) => { delete s.equipment[k]; });
     RR.EQUIP_SLOTS.forEach((k) => { s.equipment[k] = null; });
     s.hotbar = [null, null, null, null];
     s.gold = 0;
@@ -412,24 +471,54 @@ RR.Inventory = {
 
 // ---------- derived stats
 RR.Stats = {
-  BASE: { damage: 4, speed: 1, reach: 16, armor: 0, maxHp: 100, maxStamina: 100, crit: 0.05, critMult: 1.5, moveSpeed: 1 },
-  // Weapons set damage/speed/reach; everything else adds on top of BASE.
+  BASE: { damage: 4, speed: 1, reach: 16, armor: 0, maxHp: 100, maxStamina: 100, maxMana: 60, manaRegen: 2, spellPower: 0,
+    crit: 0.05, critMult: 1.5, moveSpeed: 1, lifesteal: 0, poisonResist: 0 },
+  // Weapons set damage/speed/reach; everything else (gear, set bonuses, buffs) adds on top of BASE.
   get() {
     const inv = RR.Inventory, out = { ...this.BASE };
     const weapon = inv.itemOf(inv.equipment.weapon);
     if (weapon) { out.damage = 0; out.speed = 0; out.reach = 0; }
-    RR.EQUIP_SLOTS.forEach((k) => {
-      const it = inv.itemOf(inv.equipment[k]);
-      if (it) RR.STAT_KEYS.forEach((s) => { if (it.stats[s]) out[s] += it.stats[s]; });
-    });
+    const add = (stats) => { for (const s in stats) if (stats[s] && s in out) out[s] += stats[s]; };
+    RR.EQUIP_SLOTS.forEach((k) => { const it = inv.itemOf(inv.equipment[k]); if (it) add(it.stats); });
+    const sets = RR.Sets?.bonusStats?.();
+    if (sets) add(sets);
     const now = Date.now();
-    inv.buffs.forEach((b) => { if (b.until > now && b.stats) Object.entries(b.stats).forEach(([s, v]) => { out[s] += v; }); });
+    inv.buffs.forEach((b) => { if (b.until > now && b.stats) add(b.stats); });
     if (weapon) { out.speed = Math.max(0.4, out.speed); out.reach = out.reach || this.BASE.reach; }
-    out.moveSpeed = Math.max(0.5, out.moveSpeed);
+    out.moveSpeed = Math.min(1.8, Math.max(0.5, out.moveSpeed));
     out.crit = Math.min(0.75, Math.max(0, out.crit));
+    out.lifesteal = Math.min(0.25, Math.max(0, out.lifesteal));
+    out.poisonResist = Math.min(1, Math.max(0, out.poisonResist));
     out.weapon = weapon;
     out.legendary = weapon?.effect || null;
     return out;
+  },
+};
+
+// Lifesteal (melee and anything else the player deals) and poison resistance, through COMBAT's hooks.
+RR.StatHooks = {
+  carry: 0,
+  install() {
+    if (this.done || !RR.Combat?.modifiers) return;
+    this.done = true;
+    // poison resist: a chance (1 = always) to shrug off poison carried by a hit
+    RR.Combat.modifiers.push((ctx) => {
+      if (!ctx.target?.isPlayer || !ctx.status) return;
+      const kind = typeof ctx.status === 'string' ? ctx.status : ctx.status.kind;
+      if (kind === 'poison' && Math.random() < (RR.Stats.get().poisonResist || 0)) ctx.status = null;
+    });
+    RR.bus.on('combat:hit', ({ target, dmg, byPlayer }) => {
+      if (!byPlayer || !target || target.isPlayer || target.ally || !(dmg > 0)) return;
+      const ls = RR.Stats.get().lifesteal;
+      if (!ls) return;
+      const p = RR.Inventory.scene()?.player;
+      if (!p || p.state === 'dead' || !(p.hp < p.maxHp)) { this.carry = 0; return; }
+      this.carry += dmg * ls;
+      const n = Math.floor(this.carry);
+      if (n < 1) return;
+      this.carry -= n;
+      if (typeof p.heal === 'function') p.heal(n);
+    });
   },
 };
 
@@ -438,6 +527,8 @@ RR.addWorldPlugin({
   name: 'inventory',
   create(scene) {
     RR.Inventory._scene = scene;
+    RR.StatHooks.install();
+    RR.Inventory.normalize();
     if (!RR.Inventory.s.started) RR.Inventory.startingKit();
     ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((k, i) => scene.input.keyboard.on(`keydown-${k}`, () => {
       if (!RR.Interact?.locked) RR.Inventory.useHotbar(i);
@@ -446,9 +537,11 @@ RR.addWorldPlugin({
     RR.EQUIP_SLOTS.forEach((slot) => { if (RR.Inventory.equipment[slot]) RR.bus.emit('equip:changed', { slot, item: RR.Inventory.itemOf(RR.Inventory.equipment[slot]) }); });
   },
   update(scene, time, delta) {
-    const inv = RR.Inventory;
+    const inv = RR.Inventory, p = scene.player;
+    // full poison immunity also cleans poison applied directly (hazards, clouds)
+    if (p?.statuses?.poison && RR.Stats.get().poisonResist >= 1) RR.Combat?.clearStatus?.(p, 'poison');
     if (!inv.buffs.length) return;
-    const now = Date.now(), p = scene.player;
+    const now = Date.now();
     inv.buffs.forEach((b) => {
       if (!b.regen || !p) return;
       b.tick += delta;

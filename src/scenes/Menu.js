@@ -1,4 +1,5 @@
-// Title screen: a slow pan over the realm at night with ash falling, the logo, "Press any key", then the main menu.
+// Title screen of Ashen Crown: a slow pan over the realm at night with ash falling, the logo, "Press any key", then the main menu.
+// New Game opens the CharacterCreator scene, which starts the game itself.
 RR.START_SCENE = 'Menu';
 
 RR.Menu = RR.registerScene(class extends Phaser.Scene {
@@ -21,7 +22,7 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     this.logo = add(this.add.image(RR.VIEW_W / 2, 22, 'ui/logo').setOrigin(0.5, 0));
     this.press = add(K.text(this, RR.VIEW_W / 2, 186, 'PRESS ANY KEY', { color: C.bone, align: 'center', fx: 'outline', letterSpacing: 1 }));
     this.tweens.add({ targets: this.press, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.3', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
+    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.4', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
     this.menuBox = null;
     this.settings = null;
     this.dialog = null;
@@ -105,7 +106,7 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     const hasSave = !!RR.Save?.hasSave?.();
     const items = [];
     if (hasSave) items.push({ label: 'Continue', onSelect: () => this.start(true) });
-    items.push({ label: 'New Game', onSelect: () => (hasSave ? this.confirmNew() : this.start(false)) });
+    items.push({ label: 'New Game', onSelect: () => (hasSave ? this.confirmNew() : this.createCharacter()) });
     items.push({ label: 'Settings', onSelect: () => this.openSettings() });
     if (RR.Save?.exportFile) items.push({ label: 'Export Save', disabled: !hasSave, onSelect: () => { RR.Save.exportFile(); this.flash('Save exported'); } });
     if (RR.Save?.importFile) items.push({ label: 'Import Save', onSelect: () => RR.Save.importFile() });
@@ -119,7 +120,7 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
 
   confirmNew() {
     this.menu.setActive(false);
-    this.dialog = RR.UIKit.confirm(this, 'Begin anew? Your current journey will be lost.', () => { this.dialog = null; this.start(false); },
+    this.dialog = RR.UIKit.confirm(this, 'Begin anew? Your current journey will be lost.', () => { this.dialog = null; this.createCharacter(); },
       () => { this.dialog = null; this.menu.setActive(true); }, { yes: 'Begin', no: 'Cancel' });
     this.hud.add(this.dialog);
   }
@@ -147,6 +148,16 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     const t = K.text(this, RR.VIEW_W / 2, RR.VIEW_H - 22, text, { color: K.colors.goldHi, align: 'center', fx: 'outline' });
     this.hud.add(t);
     this.tweens.add({ targets: t, alpha: 0, delay: 1600, duration: 600, onComplete: () => t.destroy() });
+  }
+
+  // New Game: fade into the character creator (the old save is only replaced when the new character begins).
+  createCharacter() {
+    if (!this.scene.get('CharacterCreator')) { this.start(false); return; }
+    if (this.leaving) return;
+    this.leaving = true;
+    this.menu?.setActive(false);
+    this.cameras.main.fadeOut(500, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('CharacterCreator'));
   }
 
   start(cont) {

@@ -48,10 +48,22 @@ Bar frames are 9-slices too. The coloured fill is drawn **behind** the frame, in
 |---|---|
 | `slot.png`, `slot_hover.png` (20×20) | inventory and hotbar slots |
 | `medallion.png` (30×30) | the player portrait ring on the HUD (portrait drawn in its centre) |
-| `minimap_frame.png` (72×72) | the round minimap frame; the map shows through the transparent circle (radius 30) |
+| `minimap_frame.png` (72×72) | unused since v0.4 (the HUD minimap was replaced by the Atlas) |
 | `portrait_frame.png` (36×36) | NPC portrait frame (32×32 window at 2,2) |
 | `ornament.png` | the gold flourish under banners and headings |
 | `logo.png` | the title-screen logo |
 | `glow.png` | ember glow behind the logo and around bonfires (drawn additively) |
 | `cursor.png`, `cursor_hand.png` | mouse cursors. The hotspot is the top-left tip (the hand's is the fingertip at 2,1). |
 | `icon_*.png`, `arrow.png`, `toggle_*.png`, `slider_knob.png` | small icons |
+
+## Atlas (`assets/ui/atlas/`)
+The Atlas (M) draws the world map at runtime from the region tiles, using these pieces. **Ink-art rule:** in `glyphs`, `compass` and `cartouche`, light pixels (brightness above about 170 out of 255) become the parchment underneath, so a glyph hides what is behind it. Every other pixel is drawn in its own colour, so you can ink in any colour.
+| File | Use |
+|---|---|
+| `parchment.png` (96×96, tileable) | the paper. Stains, folds, burnt edges and age are added on top in code. |
+| `table.png` (64×64, tileable) | the dark wooden table behind the map |
+| `glyphs.png` (8×3 cells of 16×16) | ink glyphs, each standing on its bottom centre. Row 1: 3 big, 3 medium and 2 small mountains. Row 2: 2 round trees, 2 pines, 2 dead trees, reeds, a grass tuft. Row 3: grave, bones, crypt door, altar star, standing stone, wave, house, ruin. |
+| `compass.png` | the compass rose (bottom right of the sheet) |
+| `cartouche.png` | the title scroll (top left). The title text is written on it in code. |
+| `marker_player.png`, `marker_place.png`, `marker_quest.png` | map markers |
+| `font_script.png` (9×9 cells), `font_script_title.png` (13×14 cells) | slanted ink lettering for names, in the same 16×7 grid as the other fonts |

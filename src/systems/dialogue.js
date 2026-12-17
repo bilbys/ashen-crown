@@ -11,12 +11,13 @@
 //   There is always at least one choice. Choosing 'leave' (or any choice without a target) returns null.
 //   After null, close the screen; a shop picked in dialogue opens on ui:close {name:'Dialogue'} (or 150 ms later).
 //
-// Data node: { text: string | [variants] | fn(ctx), speaker?, portrait?, do: action(s) on enter,
-//   choices: [{ text, to, if: cond, do: action(s), kind }], next: node id (auto "Continue"),
+// Data node: { text: string | [variants] | fn(ctx), speaker?, portrait?, as: npcId (speak as another NPC), do: action(s) on enter,
+//   choices: [{ text (string or fn(ctx)), to, if: cond, do: action(s), kind }], next: node id (auto "Continue"),
 //   branch: [{ if: cond, to }] (no text; jumps to the first match) }
 // Actions: {start: q} {complete: q} {give: {id: n}} {take: {id: n}} {gold: n} {flag: name, value}
-//   {shop: shopId} {heal: true} {toast: text}, or fn(ctx). Conditions: see RR.Cond in systems/quests.js.
-// Text placeholders: {blades} (reclaimed count), {name} (the NPC's name).
+//   {shop: shopId} {heal: true} {toast: text} {lore: id} {emit: event, data} {pin: questId}, or fn(ctx).
+//   Conditions: see RR.Cond in systems/quests.js.
+// Text placeholders: {blades} (reclaimed count), {name} (the NPC's name), {player} (the hero's name).
 RR.Dialogue = {
   active: false,
   npcId: null,
@@ -87,16 +88,17 @@ RR.Dialogue = {
       return hit ? this.enter(hit.to, depth + 1) : this.end();
     }
     this.run(n.do);
-    const def = this.npc(this.npcId);
+    const def = n.as ? this.npc(n.as) : this.npc(this.npcId);
     let text = typeof n.text === 'function' ? n.text(this.ctx) : n.text;
     if (Array.isArray(text)) text = text[Math.floor(Math.random() * text.length)];
-    text = String(text || '').replace('{blades}', RR.Quests.blades()).replace('{name}', def.name);
+    const hero = RR.state.appearance?.name || 'wanderer';
+    text = String(text || '').replaceAll('{blades}', RR.Quests.blades()).replaceAll('{name}', def.name).replaceAll('{player}', hero);
     let raw = (n.choices || []).filter((c) => RR.Cond.test(c.if, this.ctx));
     if (!raw.length) raw = n.next ? [{ text: '(Continue)', to: n.next, kind: 'continue' }] : [{ text: '(Leave)', kind: 'leave' }];
     this.raw = raw;
     this.node = {
       npcId: this.npcId, id, speaker: n.speaker || def.name, portrait: n.portrait || def.portrait, text,
-      choices: raw.map((c, index) => ({ text: c.text, index, kind: c.kind || (c.to ? null : 'leave') })),
+      choices: raw.map((c, index) => ({ text: typeof c.text === 'function' ? c.text(this.ctx) : c.text, index, kind: c.kind || (c.to ? null : 'leave') })),
     };
     RR.bus.emit('dialogue:line', { npcId: this.npcId, text });
     return this.node;
@@ -115,6 +117,9 @@ RR.Dialogue = {
       if (a.flag) RR.Cond.flags()[a.flag] = a.value ?? true;
       if (a.shop) this.pendingShop = a.shop;
       if (a.toast) RR.bus.emit('toast', { text: a.toast });
+      if (a.lore) RR.Lore?.unlock(a.lore);
+      if (a.emit) RR.bus.emit(a.emit, a.data || {});
+      if (a.pin && RR.Quests.S().pinned !== a.pin) Q.pin(a.pin);
       if (a.heal) {
         const keys = RR.game?.scene?.keys || {};
         const sc = [keys.Dungeon, keys.World].find((s) => s && (s.sys.isActive() || s.sys.isPaused()));

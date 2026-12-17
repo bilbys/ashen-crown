@@ -28,10 +28,18 @@ RR.Dungeon = RR.registerScene(class extends RR.World {
     RR.bus.emit('dungeon:enter', { id: this.dungeonId });
   }
 
-  // Overworld pixel position of def.exit {region, tx, ty} (fallback when entered without returnTo).
+  // Overworld pixel position of def.exit {region, x, y} (fallback when entered without returnTo).
+  // Without x/y it is the walkable tile next to that region's 'D' door, read from the region map.
   exitPoint(def) {
-    const e = def.exit || {};
+    const e = { ...(def.exit || {}) };
     const { regionW: W, regionH: H, layout } = RR.WORLD;
+    if (e.x == null && RR.regions[e.region]?.map) {
+      const rows = RR.regions[e.region].map.replace(/\r/g, '').split('\n').filter((l) => l.length);
+      const dy = rows.findIndex((l) => l.includes('D')), dx = dy >= 0 ? rows[dy].indexOf('D') : -1;
+      const open = ([ox, oy]) => { const ch = (rows[dy + oy] || '')[dx + ox]; return ch && !RR.LEGEND[ch]?.solid; };
+      const n = dy >= 0 && [[0, 1], [0, -1], [-1, 0], [1, 0]].find(open);
+      if (n) { e.x = dx + n[0]; e.y = dy + n[1]; }
+    }
     for (let ry = 0; ry < layout.length; ry++) for (let rx = 0; rx < layout[ry].length; rx++) {
       if (layout[ry][rx] === e.region) return { x: (rx * W + (e.x ?? W / 2)) * RR.TILE + 8, y: (ry * H + (e.y ?? H / 2)) * RR.TILE + 8 };
     }
@@ -43,7 +51,7 @@ RR.Dungeon = RR.registerScene(class extends RR.World {
     const L = this.world.layer, rows = this.world.rows;
     const wall = RR.charInfo('&').index, ground = '@;:';
     this.world.spawns.forEach((s) => {
-      if (s.ch === '<') return;
+      if (s.ch === '<' || RR.LEGEND[s.ch]?.ownTile) return; // secrets paint their own tile
       const left = rows[s.ty][s.tx - 1], right = rows[s.ty][s.tx + 1];
       const under = s.ch === 't' ? wall : RR.charInfo(ground.includes(left) ? left : ground.includes(right) ? right : '@').index;
       L.putTileAt(under, s.tx, s.ty);

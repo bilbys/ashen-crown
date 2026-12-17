@@ -1,13 +1,20 @@
 // Duskhold Cathedral: a burnt cathedral under the Bone Fields. The Ash Knight (O) guards Duskreaver (L).
 // Legend: & wall, @ floor, : carpet, > pew, ? pillar, t torch, % brazier, < exit stairs.
+// Secrets: a fake wall (G) south of the west chapel hides the Hidden Chantry; a cracked wall (Q) in the south
+// wall of the east hall opens the Bell Ossuary.
 // Stained-glass windows are added automatically on walls facing the floor (windows: true).
 RR.dungeons.duskhold_cathedral = {
   name: 'Duskhold Cathedral',
   ambient: 'ash',
   darkness: 0.84,
+  tier: 3,
+  secrets: [
+    { id: 'hidden_chantry', name: 'Hidden Chantry', tx: 6, ty: 11, loot: ['bonewright_chest'], gold: 150 },
+    { id: 'bell_ossuary', name: 'Bell Ossuary', tx: 36, ty: 24, loot: ['bonewright_gloves'], gold: 90 },
+  ],
   windows: true,
   // key: 'cathedral_key', // uncomment to lock the door until the player carries this item
-  exit: { region: 'bone_fields', x: 38, y: 9 },
+  exit: { region: 'bone_fields' }, // next to the region's D door (read at runtime)
   map: `
 &&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 &&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -19,10 +26,10 @@ RR.dungeons.duskhold_cathedral = {
 &&&&&&&&&&@@?@@@@@@@@@@@@@@@@@@?@@&&@@@@@@&&
 &&&&&&&&&&%@@@@@@@@::::::@@@@@@@@%&&%&&&&%&&
 &&&&&&&&&&&&&&&&&&&::::::&&&&&&&&&&&&&&&&&&&
-&&&&&&&&&&&&&@@@@@@@::::@@@@@@@&&&&&&&&&&&&&
-&&&&&&&&&&&&&?@@@@@@::::@@@@@S?&&&&&&&&&&&&&
-&&&&&&&&&&&&&@@>>>>@::::@>>>>@@&&&&&&&&&&&&&
-&&&&&&t&&&&&&@k@@@@@::::@@@@@@@&&&&&&t&&&&&&
+&&&@@@@@%&&&&@@@@@@@::::@@@@@@@&&&&&&&&&&&&&
+&&&@@@!@@&&&&?@@@@@@::::@@@@@S?&&&&&&&&&&&&&
+&&&@@@@@@&&&&@@>>>>@::::@>>>>@@&&&&&&&&&&&&&
+&&&&G&t&&&&&&@k@@@@@::::@@@@@@@&&&&&&t&&&&&&
 &&&%@@@@@@@&&@@>>>>@::::j>>>>@@&&@@@@@@@%&&&
 &&&@@@q@@@@&&?@@@@@@::::@@@@@@?&&@@k@@@@@&&&
 &&&@@::::@@&&@@>>>>@::::@>>>>@@&&@@@@@@@@&&&
@@ -31,10 +38,10 @@ RR.dungeons.duskhold_cathedral = {
 &&&@@::::@@&&?@@@@@@::::@@@@@@?&&@@@@@q@@&&&
 &&&@@@@@@j@&&@@>>>>@::::@>>>>@@&&@y@@@@@@&&&
 &&&%@@@@@@@&&@@@@@@@::::@@@@@q@&&@@@@@@@%&&&
-&&&&&&&&&&&&&@@>>>>@::y:@>>>>@@&&&&&&&&&&&&&
-&&&&&&&&&&&&&?@@@@@@::::@@@@@@?&&&&&&&&&&&&&
-&&&&&&&&&&&&&@@>>>>@::::@>>>>@@&&&&&&&&&&&&&
-&&&&&&&&&&&&&@q@@@@@::::@@@@@@@&&&&&&&&&&&&&
+&&&&&&&&&&&&&@@>>>>@::y:@>>>>@@&&&&&Q&&&&&&&
+&&&&&&&&&&&&&?@@@@@@::::@@@@@@?&&&%@@@@&&&&&
+&&&&&&&&&&&&&@@>>>>@::::@>>>>@@&&&@@!@@&&&&&
+&&&&&&&&&&&&&@q@@@@@::::@@@@@@@&&&@@@@j&&&&&
 &&&&&&&&&&&&&@@>>>>@::::@>>>>@@&&&&&&&&&&&&&
 &&&&&&&&&&&&&?@@@@@@::::@@@@@@?&&&&&&&&&&&&&
 &&&&&&&&&&&&&@@@@@@@::::@@@@@@@&&&&&&&&&&&&&

@@ -11,6 +11,7 @@ RR.Screens = {
     soulthirst: 'Each kill sends a soul wisp back to heal you.',
     stormbrand: 'Strikes chain lightning to up to three more foes.',
     grave_oath: 'The fallen rise as your skeletal allies (up to three).',
+    anduril: 'White flame: the Flame of the West burns what the ash has hollowed.',
   },
   power(item) {
     if (!item || !item.legendary) return null;
@@ -50,6 +51,7 @@ RR.Screens = {
 
   fmtStat(k, v, item) {
     const info = RR.STAT_INFO?.[k];
+    if (k === 'poisonResist' && v >= 1) return 'Immune';
     const s = info ? info.fmt(Math.abs(v)) : String(Math.abs(v));
     if (item && item.type === 'weapon' && ['damage', 'speed', 'reach'].includes(k)) return info ? info.fmt(v) : String(v);
     return (v < 0 ? '-' : '+') + s;
@@ -114,6 +116,25 @@ RR.Screens = {
           add(K.text(scene, pad, yy, '✦', { color: R.color }));
           const t = add(K.text(scene, pad + 8, yy, pw, { color: R.color, maxWidth: iw - 8 })); yy += t.height + 1;
         }
+        // armor set: pieces (equipped bright, owned dim, missing dark) and bonuses (active lit, inactive grey)
+        const si = RR.Sets?.info?.(item.id);
+        if (si) {
+          const col = si.set.legendary ? K.rarity('legendary').color : si.set.color;
+          yy += 2; add(K.nine(scene, pad - 2, yy, iw + 4, 5, 'ui/rule')); yy += 7;
+          add(K.text(scene, pad, yy, si.set.name, { color: col }));
+          add(K.text(scene, W - pad, yy + 1, `${si.count}/${si.pieces.length}`, { font: 'small', color: si.count >= 2 ? col : C.muted, align: 'right' }));
+          yy += 11;
+          si.pieces.forEach((pc) => {
+            const c2 = pc.equipped ? C.bone : pc.owned ? C.muted : 0x4e4852;
+            add(K.text(scene, pad + 2, yy, `${pc.equipped ? '◆' : '•'} ${pc.name}`, { font: 'small', color: c2, maxWidth: iw - 2 }));
+            yy += 8;
+          });
+          yy += 2;
+          si.bonuses.forEach((b) => {
+            const t = add(K.text(scene, pad, yy, `(${b.need}) ${b.text}`, { font: 'small', color: b.active ? col : 0x5a5458, maxWidth: iw }));
+            yy += t.height + 2;
+          });
+        }
         if (item.lore) {
           yy += 3;
           const t = add(K.text(scene, pad, yy, `"${item.lore}"`, { color: C.lore, maxWidth: iw })); yy += t.height + 1;
@@ -148,7 +169,7 @@ RR.Screens = {
     if (RR.Interact) RR.Interact.locked = true;
     scene.time.delayedCall(0, () => {
       const gs = RR.UIKit.gameScene();
-      if (gs && gs.sys.isActive() && RR.UIKit.stack.includes(scene.sys.settings.key)) gs.scene.pause();
+      if (gs && gs.sys.isActive() && RR.UIKit.stack.includes(scene.sys.settings.key)) RR.UIKit.pauseGame(gs);
     });
   },
 
@@ -267,26 +288,37 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     // column dividers
     [180, 348].forEach((x) => { g.fillStyle(C.ink, 1).fillRect(x, 42, 1, 188); g.fillStyle(C.goldDark, 0.7).fillRect(x + 1, 42, 1, 188); });
 
-    // -- character column (x 28..176)
+    // -- character column (x 28..176): a paper doll. Armor down the left (head to feet), rings and relics
+    // down the right, the weapon in the hero's hand below the alcove.
     const cx = 102;
     c.add(this.add.image(cx, 40, 'screens/alcove').setOrigin(0.5, 0));
-    this.hero = this.add.sprite(cx, 117, 'characters/player_idle', 0).setOrigin(0.5, 1).setScale(3);
+    this.hero = this.add.sprite(cx, 112, 'characters/player_idle', 0).setOrigin(0.5, 1).setScale(3);
     c.add(this.hero);
-    const slotAt = (slot, x, y, label) => {
-      const ghost = this.add.image(x + 11, y + 11, `screens/ghost_${RR.EQUIP_SLOT_TYPE?.[slot] || slot}`);
+    // thin gilt threads from each slot toward the figure
+    const thread = this.add.graphics(); c.add(thread);
+    const slotAt = (slot, x, y, label, key) => {
+      const type = RR.EQUIP_SLOT_TYPE?.[slot] || slot;
+      const gk = this.textures.exists(`screens/ghost_${type}`) ? `screens/ghost_${type}` : 'screens/ghost_chest';
+      const ghost = this.add.image(x + 11, y + 11, gk);
       const ui = K.slot(this, x, y, { size: 22 });
       ui.iconImg = ui.list[1];
       ui.addAt(ghost, 1); ui.ghost = ghost; ghost.setPosition(11, 11);
+      if (key) ui.setKey(key);
       c.add(ui);
       c.add(K.text(this, x + 11, y + 23, label, { font: 'small', color: C.muted, align: 'center' }));
       this.slots.push({ ref: { area: 'equip', slot }, ui, page: 0 });
     };
-    slotAt('helm', 32, 44, 'HELM'); slotAt('chest', 32, 76, 'CHEST'); slotAt('weapon', 32, 108, 'WEAPON');
-    slotAt('ring1', 150, 44, 'RING'); slotAt('ring2', 150, 76, 'RING'); slotAt('relic', 150, 108, 'RELIC');
+    const rows = [43, 72, 101, 130];
+    [['helm', 'HEAD'], ['chest', 'CHEST'], ['gloves', 'HANDS'], ['boots', 'FEET']].forEach(([k, l], i) => slotAt(k, 32, rows[i], l));
+    [['ring1', 'RING'], ['ring2', 'RING'], ['relic1', 'RELIC', 'Q'], ['relic2', 'RELIC', 'R']].forEach(([k, l, key], i) => slotAt(k, 150, rows[i], l, key));
+    rows.forEach((y) => {
+      thread.fillStyle(C.goldDark, 0.45).fillRect(55, y + 11, 8, 1).fillRect(141, y + 11, 8, 1);
+      thread.fillStyle(C.gold, 0.6).fillRect(63, y + 11, 1, 1).fillRect(140, y + 11, 1, 1);
+    });
+    slotAt('weapon', 91, 118, 'WEAPON');
 
-    c.add(K.text(this, cx, 140, 'BELT', { font: 'small', color: C.gold, align: 'center' }));
     for (let i = 0; i < 4; i++) {
-      const x = cx - 47 + i * 24, y = 149;
+      const x = cx - 47 + i * 24, y = 165;
       const ui = K.slot(this, x, y);
       ui.iconImg = ui.list[1];
       const ghost = this.add.image(10, 10, 'screens/ghost_potion');
@@ -296,9 +328,10 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
       this.slots.push({ ref: { area: 'hotbar', index: i }, ui, page: 0 });
     }
     // wielded weapon + its power
-    c.add(K.text(this, 30, 178, 'WIELDING', { font: 'small', color: C.gold }));
-    this.wName = K.text(this, 30, 186, '', { maxWidth: 146 }); c.add(this.wName);
-    this.wPower = K.text(this, 30, 197, '', { font: 'small', color: C.lore, maxWidth: 146 }); c.add(this.wPower);
+    c.add(K.text(this, cx, 157, 'BELT', { font: 'small', color: C.gold, align: 'center' }));
+    c.add(K.text(this, 30, 191, 'WIELDING', { font: 'small', color: C.gold }));
+    this.wName = K.text(this, 30, 199, '', { maxWidth: 146 }); c.add(this.wName);
+    this.wPower = K.text(this, 30, 210, '', { font: 'small', color: C.lore, maxWidth: 146 }); c.add(this.wPower);
 
     // -- bag (x 187..341)
     c.add(K.text(this, 188, 41, 'SATCHEL', { font: 'small', color: C.gold }));
@@ -322,16 +355,17 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
 
     // -- attributes (x 352..452), with a preview of the hovered item
     c.add(K.text(this, 354, 41, 'ATTRIBUTES', { font: 'small', color: C.gold }));
-    const SHORT = { speed: 'Speed', crit: 'Crit', critMult: 'Crit Dmg', moveSpeed: 'Move' };
     this.attrRows = (RR.STAT_KEYS || []).map((k, i) => {
-      const y = 53 + i * 13;
-      const label = K.text(this, 354, y, SHORT[k] || RR.STAT_INFO[k].label, { color: C.boneDim });
+      const y = 51 + i * 11;
+      const label = K.text(this, 354, y, RR.STAT_INFO[k].short || RR.STAT_INFO[k].label, { color: C.boneDim });
       const val = K.text(this, 451, y, '', { align: 'right' });
       const delta = K.text(this, 412, y, '', { align: 'right' });
       c.add([label, val, delta]);
       return { k, label, val, delta };
     });
-    this.attrNote = K.text(this, 354, 174, '', { font: 'small', color: C.muted, maxWidth: 98 }); c.add(this.attrNote);
+    this.attrNote = K.text(this, 451, 41, '', { font: 'small', color: C.muted, align: 'right' }); c.add(this.attrNote);
+    // active armor sets (count, lit once a bonus is on)
+    this.setLines = this.add.container(0, 0); c.add(this.setLines);
     return c;
   }
 
@@ -358,7 +392,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     this.bagCount.setText(`${used}/${inv.grid.length}`).setTextColor(used >= inv.grid.length ? C.danger : C.muted);
     // hero preview follows the legendary skin
     const st = RR.Stats?.get?.() || {};
-    const skin = (st.legendary && RR.Legendaries?.[st.legendary]?.skin) || 'characters/player';
+    const skin = (st.legendary && RR.Legendaries?.[st.legendary]?.skin) || (RR.Appearance?.get?.() && this.textures.exists('characters/custom_idle') ? 'characters/custom' : 'characters/player');
     const anim = skin + '_idle';
     if (this.anims.exists(anim)) { if (this.hero.anims.currentAnim?.key !== anim) this.hero.play(anim); } else this.hero.setTexture(anim, 0);
     // wielding
@@ -366,8 +400,25 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     this.wName.setText(w ? w.name : 'Bare hands').setTextColor(w ? K.rarity(w.rarity).color : C.muted);
     this.wPower.setY(this.wName.y + this.wName.height + 1);
     this.wPower.setText(w ? RR.Screens.power(w) || `"${w.lore || ''}"` : 'Equip a weapon from your satchel.');
-    if (this.wPower.height > 34) this.wPower.setText(RR.Screens.power(w) || '');
+    if (this.wPower.height > 22) this.wPower.setText(RR.Screens.power(w) || '');
     this.refreshAttrs();
+    this.refreshSets();
+  }
+
+  refreshSets() {
+    const K = RR.UIKit, C = K.colors;
+    this.setLines.removeAll(true);
+    const act = Object.entries(RR.Sets?.active?.() || {}).sort((a, b) => b[1] - a[1]).slice(0, 2);
+    act.forEach(([id, n], i) => {
+      const set = RR.SETS[id], y = 208 + i * 10;
+      const lit = n >= 2, col = lit ? (set.legendary ? K.rarity('legendary').color : set.color) : C.muted;
+      this.setLines.add(this.add.image(357, y + 3, 'ui/glow').setScale(0.12).setAlpha(lit ? 0.9 : 0).setTint(col).setBlendMode(Phaser.BlendModes.ADD));
+      this.setLines.add(K.text(this, 354, y, `◆`, { font: 'small', color: col }));
+      let name = set.name;
+      while (K.textWidth(this, name, 'small') > 72 && name.length > 4) name = name.slice(0, -2) + '.';
+      this.setLines.add(K.text(this, 362, y, name.toUpperCase(), { font: 'small', color: col }));
+      this.setLines.add(K.text(this, 451, y, `${n}/${set.pieces.length}`, { font: 'small', color: col, align: 'right' }));
+    });
   }
 
   // Attribute column; with a hovered bag item it previews the change.
@@ -383,7 +434,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
       r.delta.setText(d ? (d > 0 ? '▲' : '▼') : '').setTextColor(d > 0 ? C.up : C.down);
       r.delta.setX(451 - r.val.width - 3);
     });
-    this.attrNote.setText(any ? 'IF EQUIPPED' : '').setTextColor(C.gold);
+    this.attrNote.setText(any ? 'IF EQUIPPED' : '').setTextColor(C.goldHi);
   }
 
   // ------------------------------------------------------------------ Journal
@@ -563,15 +614,15 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     c.add(K.text(this, 172, 41, 'TOTAL', { font: 'small', color: C.muted, align: 'right' }));
     c.add(K.text(this, 228, 41, 'FROM GEAR', { font: 'small', color: C.muted, align: 'right' }));
     this.charRows = (RR.STAT_KEYS || []).map((k, i) => {
-      const y = 52 + i * 14;
-      if (i % 2 === 0) g.fillStyle(0x17131b, 1).fillRect(28, y - 2, 204, 13);
+      const y = 51 + i * 11;
+      if (i % 2 === 0) g.fillStyle(0x17131b, 1).fillRect(28, y - 1, 204, 11);
       const label = K.text(this, 32, y, RR.STAT_INFO[k].label, { color: C.boneDim });
       const val = K.text(this, 172, y, '', { align: 'right' });
       const bonus = K.text(this, 228, y, '', { align: 'right' });
       c.add([label, val, bonus]);
       return { k, val, bonus };
     });
-    this.derived = K.text(this, 32, 182, '', { font: 'small', color: C.muted, maxWidth: 200 }); c.add(this.derived);
+    this.derived = K.text(this, 32, 208, '', { font: 'small', color: C.muted, maxWidth: 200 }); c.add(this.derived);
 
     c.add(K.text(this, 246, 41, 'WIELDING', { font: 'small', color: C.gold }));
     this.cWeapon = K.slot(this, 246, 52, { size: 24 }); c.add(this.cWeapon);
@@ -595,7 +646,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
       r.bonus.setText(b ? RR.Screens.fmtStat(r.k, b) : '-').setTextColor(b > 0 ? C.up : b < 0 ? C.down : 0x4e4852);
     });
     const armor = st.armor || 0;
-    const dr = Math.round((armor / (armor + 30)) * 100);
+    const dr = Math.round((1 - 100 / (100 + armor * 4)) * 100); // COMBAT's armor formula
     const dps = Math.round((st.damage || 0) * (st.speed || 1) * (1 + (st.crit || 0) * ((st.critMult || 1.5) - 1)) * 10) / 10;
     this.derived.setText(`Armor turns aside about ${dr}% of each blow.\nAverage damage per swing: ${dps}.`);
 

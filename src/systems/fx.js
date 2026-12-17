@@ -165,4 +165,47 @@ RR.FX = {
   boneChips(scene, x, y, opts = {}) {
     this.burst(scene, x, y, 'fx/bone_chip', { count: opts.count ?? 10, speed: 80, life: 600, gravity: 180, shrink: 1, angle: [180, 360] });
   },
+
+  // Slow motion for ms of REAL time (perfect dodge, boss deaths, the player's death). Actors scale their
+  // own delta by RR.FX.timeScale(scene); timers, tweens and physics are scaled here. The newest call wins.
+  slowmo(scene, scale = 0.35, ms = 350) {
+    if (!this.alive(scene)) return;
+    const tok = {};
+    scene._slowmo = tok; scene._slowScale = scale;
+    scene.time.timeScale = scale; scene.tweens.timeScale = scale;
+    if (scene.physics?.world) scene.physics.world.timeScale = 1 / scale;
+    setTimeout(() => {
+      if (scene._slowmo !== tok) return;
+      this.endSlowmo(scene);
+    }, ms);
+  },
+  endSlowmo(scene) {
+    if (!scene) return;
+    scene._slowmo = null; scene._slowScale = 1;
+    if (!scene.sys || !scene.sys.settings.active) return;
+    scene.time.timeScale = 1; scene.tweens.timeScale = 1;
+    if (scene.physics?.world) scene.physics.world.timeScale = 1;
+  },
+  timeScale: (scene) => (scene && scene._slowScale) || 1,
+
+  // Expanding floor ring (charge ready, perfect dodge, shockwaves). Cheap Graphics, no texture.
+  ring(scene, x, y, opts = {}) {
+    if (!this.alive(scene)) return null;
+    const g = scene.add.graphics().setDepth(opts.depth ?? y + 30);
+    if (opts.blend && !this.lowFx()) g.setBlendMode(opts.blend);
+    const o = { r: opts.r0 ?? 2 };
+    const color = opts.color ?? 0xffffff, w = opts.width ?? 2, sq = opts.squash ?? 0.7;
+    const draw = () => { g.clear(); g.lineStyle(w, color, 1); g.strokeEllipse(x, y, o.r * 2, o.r * 2 * sq); };
+    draw();
+    scene.tweens.add({ targets: o, r: opts.r1 ?? 24, duration: opts.ms ?? 260, ease: 'Quad.out', onUpdate: draw });
+    scene.tweens.add({ targets: g, alpha: 0, duration: opts.ms ?? 260, ease: 'Quad.in', onComplete: () => g.destroy() });
+    return g;
+  },
+
+  // A short word over a sprite ("PERFECT", "STAGGER", "BLOCKED").
+  callout(scene, x, y, str, color = 0xffffff) {
+    const t = this.damageNumber(scene, x, y, str, { color, crit: false });
+    if (t) t.setDepth(y + 450);
+    return t;
+  },
 };

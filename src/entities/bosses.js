@@ -1,6 +1,9 @@
 // Bosses: the Ash Knight (flaming greatsword) and the Bone Colossus (slams + summons).
 // Each attack has a floor telegraph during its windup. Phase 2 at 50% HP: a roar, faster windups, extra patterns.
 // boss:start when the player comes near, boss:end on death ({killed:true}) or when the fight resets ({killed:false}).
+// Bosses have a poise bar too: break it (heavy attacks count double) and they reel, taking +30% damage.
+// def.drops: item ids dropped on the FIRST kill only (story items), guarded with RR.ITEMS.
+// (The Ash Knight's sigil_crown is dropped by ITEMS' loot code, so it is not listed here.)
 RR.Boss = class extends RR.Enemy {
   constructor(scene, x, y, type, opts) {
     super(scene, x, y, type, opts);
@@ -33,6 +36,7 @@ RR.Boss = class extends RR.Enemy {
     this.engaged = false;
     this.endWindup();
     this.hp = this.maxHp;
+    this.poise = this.maxPoise;
     this.phase = 1;
     this.windupMul = 1;
     this.speed = this.def.speed;
@@ -47,7 +51,7 @@ RR.Boss = class extends RR.Enemy {
 
   onDamaged(dmg, ctx) {
     super.onDamaged(dmg, ctx);
-    if (this.phase === 1 && this.hp > 0 && this.hp <= this.maxHp * 0.5) this.enterPhase2();
+    if (this.phase === 1 && this.hp > 0 && this.hp <= this.maxHp * 0.5 && !this.def.phases) this.enterPhase2();
   }
 
   enterPhase2() {
@@ -75,15 +79,27 @@ RR.Boss = class extends RR.Enemy {
   die(byPlayer) {
     if (this.dead) return;
     this.killedFlag = true;
-    RR.ns('world', { bossesKilled: {} });
-    RR.state.world.bossesKilled = RR.state.world.bossesKilled || {};
-    RR.state.world.bossesKilled[this.type] = true;
-    RR.FX.hitstop(this.scene, 260);
-    RR.FX.shake(this.scene, 0.01, 600);
-    RR.FX.screenFlash(this.scene, 0xffffff, 0.2, 300);
+    const world = RR.ns('world', { bossesKilled: {} });
+    world.bossesKilled = world.bossesKilled || {};
+    const firstKill = !world.bossesKilled[this.type];
+    world.bossesKilled[this.type] = true;
+    const scene = this.scene, x = this.x, y = this.y;
+    RR.FX.hitstop(scene, 260);
+    RR.FX.shake(scene, 0.01, 600);
+    RR.FX.screenFlash(scene, 0xffffff, 0.2, 300);
+    this.liveSummons().forEach((s) => s.die(false));
     super.die(byPlayer);
+    if (firstKill) RR.dropStoryItems(scene, x, y, this.def.drops);
     RR.bus.emit('boss:end', { enemy: this, name: this.def.name, killed: true });
   }
+};
+
+// Guaranteed story drops (sigil, Andúril...): each id only if ITEMS defines it.
+RR.dropStoryItems = (scene, x, y, ids) => {
+  (ids || []).forEach((id, i) => {
+    if (!RR.ITEMS?.[id]) { console.warn('story drop missing item def', id); return; }
+    scene.time.delayedCall(400 + i * 250, () => { if (RR.FX.alive(scene)) RR.Loot?.drop?.(scene, x + (i - 0.5) * 28, y + 6, id); });
+  });
 };
 
 { // block scope for helpers
@@ -99,14 +115,14 @@ RR.Boss = class extends RR.Enemy {
         const x = e.x + Math.cos(angle) * step * i, y = e.y + Math.sin(angle) * step * i;
         const tile = e.scene.solids?.getTileAtWorldXY(x, y);
         if (tile && tile.collides) return;
-        RR.Combat.hazard(e.scene, x, y, { r: 8, life, dmg: 5, tick: 400, owner: e, status: { kind: 'burn', dps: 4, duration: 2000 } });
+        RR.Combat.hazard(e.scene, x, y, { r: 8, life, dmg: e.dmg * 0.25, tick: 400, owner: e, status: { kind: 'burn', dps: 4, duration: 2000 } });
       });
     }
   };
   const fireRing = (e, r, n, life) => {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      RR.Combat.hazard(e.scene, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.8, { r: 8, life, dmg: 5, tick: 400, owner: e, status: { kind: 'burn', dps: 4, duration: 2000 } });
+      RR.Combat.hazard(e.scene, e.x + Math.cos(a) * r, e.y + Math.sin(a) * r * 0.8, { r: 8, life, dmg: e.dmg * 0.25, tick: 400, owner: e, status: { kind: 'burn', dps: 4, duration: 2000 } });
     }
   };
 
@@ -114,7 +130,7 @@ RR.Boss = class extends RR.Enemy {
   const sweep = {
     name: 'sweep', range: 34, windup: 650, recover: 750, weight: 3,
     tell(e) {
-      T.arc(e.scene, e.x, e.y, e.atkAngle, Phaser.Math.DegToRad(100), 40, e.curAttack.windupMs);
+      e.tele('arc', e.x, e.y, e.atkAngle, Phaser.Math.DegToRad(100), 40, e.curAttack.windupMs);
       e.tellFx = RR.FX.burst(e.scene, e.x + Math.cos(e.atkAngle) * 8, e.y - 10, 'fx/ember', { count: 14, speed: 22, life: e.curAttack.windupMs, gravity: -30 });
     },
     start(e) { e.sweepN = 0; e.sweepAt = 0; },
@@ -138,7 +154,7 @@ RR.Boss = class extends RR.Enemy {
     name: 'firewave', range: 150, minRange: 36, windup: 700, recover: 850, weight: 2, cooldown: 2500,
     tell(e) {
       const fan = e.phase === 2 ? [-0.45, 0, 0.45] : [0];
-      fan.forEach((o) => T.line(e.scene, e.x, e.y, e.atkAngle + o, 118, 14, e.curAttack.windupMs));
+      fan.forEach((o) => e.tele('line', e.x, e.y, e.atkAngle + o, 118, 14, e.curAttack.windupMs));
       RR.playOnce(e.scene, 'fx/fire_burst', e.x, e.y - 14, { fps: 12, depth: e.y + 5, scale: 0.8, blend: Phaser.BlendModes.ADD });
     },
     start(e) {
@@ -150,24 +166,24 @@ RR.Boss = class extends RR.Enemy {
   };
   const charge = {
     name: 'charge', range: 160, minRange: 50, windup: 600, recover: 900, weight: 2, cooldown: 3000,
-    tell(e) { T.line(e.scene, e.x, e.y, e.atkAngle, 120, 18, e.curAttack.windupMs); },
+    tell(e) { e.tele('line', e.x, e.y, e.atkAngle, 120, 18, e.curAttack.windupMs); },
     start(e) { e.hitOnce = new Set(); e.lastFire = 0; },
     update(e, t) {
       const sp = t < 420 ? 250 : 60;
       e.setVelocity(Math.cos(e.atkAngle) * sp, Math.sin(e.atkAngle) * sp);
       if (Math.floor(t / 45) !== e._ai) { e._ai = Math.floor(t / 45); RR.FX.afterimage(e, { alpha: 0.35, tint: FIRE }); }
       e.contactHit(15, e.dmg * 0.9, { knock: 280 });
-      if (e.phase === 2 && t - e.lastFire > 70 && t < 420) { e.lastFire = t; RR.Combat.hazard(e.scene, e.x, e.y, { r: 8, life: 2200, dmg: 5, tick: 400, owner: e, status: { kind: 'burn', dps: 4, duration: 2000 } }); }
+      if (e.phase === 2 && t - e.lastFire > 70 && t < 420) { e.lastFire = t; RR.Combat.hazard(e.scene, e.x, e.y, { r: 8, life: 2200, dmg: e.dmg * 0.25, tick: 400, owner: e, status: { kind: 'burn', dps: 4, duration: 2000 } }); }
       return t >= 500;
     },
   };
 
   // -------------------------------------------------------------- Bone Colossus
   const slam = {
-    name: 'slam', range: 46, windup: 800, recover: 900, weight: 3,
+    name: 'slam', range: 46, windup: 800, recover: 900, weight: 3, lock: true,
     tell(e) {
       e.slamAt = { x: e.x + Math.cos(e.atkAngle) * 14, y: e.y + Math.sin(e.atkAngle) * 14 };
-      T.circle(e.scene, e.slamAt.x, e.slamAt.y, 44, e.curAttack.windupMs);
+      e.tele('circle', e.slamAt.x, e.slamAt.y, 44, e.curAttack.windupMs);
       e.scene.tweens.add({ targets: e, scaleY: e.baseScale * 1.12, duration: e.curAttack.windupMs * 0.8 });
     },
     start(e) { e.slamN = 0; e.slamT = 0; },
@@ -198,7 +214,7 @@ RR.Boss = class extends RR.Enemy {
   };
   const bash = {
     name: 'bash', range: 28, windup: 550, recover: 600, weight: 2,
-    tell(e) { T.arc(e.scene, e.x, e.y, e.atkAngle, Phaser.Math.DegToRad(75), 32, e.curAttack.windupMs); },
+    tell(e) { e.tele('arc', e.x, e.y, e.atkAngle, Phaser.Math.DegToRad(75), 32, e.curAttack.windupMs); },
     start(e) {
       RR.FX.slash(e.scene, e.x, e.y - 8, e.atkAngle, { tint: 0xd8cdb4, scale: 1.6, offset: 12 });
       e.arcHit(32, 75, e.dmg * 0.75, { knock: 220 });
@@ -208,7 +224,7 @@ RR.Boss = class extends RR.Enemy {
   };
   const summon = {
     name: 'summon', range: 400, windup: 900, recover: 700, weight: 2, cooldown: 9000,
-    can: (e) => (e.summons || []).filter((s) => s.active && !s.dead).length < (e.phase === 2 ? 4 : 2),
+    can: (e) => e.liveSummons().length < (e.phase === 2 ? 4 : 2),
     tell(e) {
       e.summonAt = [0, 1, 2].slice(0, e.phase === 2 ? 3 : 2).map((i) => {
         const a = Math.random() * Math.PI * 2;
@@ -221,7 +237,7 @@ RR.Boss = class extends RR.Enemy {
       e.summonAt.forEach((p) => {
         const tile = e.scene.solids?.getTileAtWorldXY(p.x, p.y);
         if (tile && tile.collides) return;
-        const s = RR.spawnEnemy(e.scene, 'skeleton', p.x, p.y, { noLoot: true, summoned: true });
+        const s = RR.spawnEnemy(e.scene, 'skeleton', p.x, p.y, { noLoot: true, summoned: true, tier: e.tier });
         if (!s) return;
         s.target = e.target; s.setState('chase');
         s.home = { x: e.home.x, y: e.home.y };
@@ -234,7 +250,7 @@ RR.Boss = class extends RR.Enemy {
 
   Object.assign(RR.ENEMY_TYPES, {
     boss_ash_knight: {
-      name: 'The Ash Knight', boss: true, cls: () => RR.Boss, tex: 'enemies/boss_ash_knight', hp: 600, speed: 42, dmg: 20, armor: 6,
+      name: 'The Ash Knight', boss: true, cls: () => RR.Boss, tex: 'enemies/boss_ash_knight', hp: 440, speed: 42, dmg: 18, armor: 6, poise: 110, staggerMs: 1300,
       body: [14, 8, 9, 22], originY: 0.85, hitRadius: 10, knockMul: 0.08, aggro: 200, leash: 330, engage: 130, shadow: true,
       hitFx: 'spark', deathFx: 'smoke', immune: ['burn'], eye: [2, -22], phaseColor: 0xff6a1f, phase2Tint: 0xffc0a0,
       attacks: [sweep, firewave, charge],
@@ -244,7 +260,7 @@ RR.Boss = class extends RR.Enemy {
       },
     },
     boss_bone_colossus: {
-      name: 'The Bone Colossus', boss: true, cls: () => RR.Boss, tex: 'enemies/boss_bone_colossus', hp: 800, speed: 28, dmg: 24, armor: 10,
+      name: 'The Bone Colossus', boss: true, cls: () => RR.Boss, tex: 'enemies/boss_bone_colossus', hp: 560, speed: 28, dmg: 20, armor: 10, poise: 140, staggerMs: 1300, undead: true,
       body: [18, 9, 7, 21], originY: 0.85, hitRadius: 11, knockMul: 0.03, aggro: 200, leash: 330, engage: 130, shadow: true,
       hitFx: 'bone', deathFx: 'bones', immune: ['bleed', 'poison'], eye: [0, -22], phaseColor: 0xd8cdb4, phase2Tint: 0xe8c8c8,
       attacks: [slam, bash, summon],

@@ -13,6 +13,10 @@ RR.SHOPS = {
       { id: 'leather_jerkin', price: 30 },
       { id: 'chainmail', price: 125 },
       { id: 'knight_plate', price: 360 },
+      { id: 'leather_gloves', price: 22 },
+      { id: 'iron_gauntlets', price: 110 },
+      { id: 'worn_boots', price: 22 },
+      { id: 'iron_greaves', price: 110 },
     ],
   },
   merchant: {
@@ -20,6 +24,8 @@ RR.SHOPS = {
     stock: [
       { id: 'potion_health', price: 30 },
       { id: 'potion_mana', price: 28 },
+      { id: 'potion_health_greater', price: 85 },
+      { id: 'potion_mana_greater', price: 80 },
       { id: 'ration', price: 8 },
       { id: 'scroll_return', price: 90 },
       { id: 'crypt_key', price: 150 },
@@ -31,6 +37,8 @@ RR.SHOPS = {
     name: "Nettle's Cauldron", npc: 'witch',
     stock: [
       { id: 'potion_health', price: 26 },
+      { id: 'potion_health_greater', price: 80 },
+      { id: 'potion_mana_greater', price: 75 },
       { id: 'potion_soul', price: 135 },
       { id: 'potion_poison', price: 50 },
       { id: 'rune_stone', price: 120 },

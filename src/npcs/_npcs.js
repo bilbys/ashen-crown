@@ -1,18 +1,37 @@
-// Hollowmere's townsfolk: definitions, map characters 1-9, the NPC sprite, and town props.
+// Townsfolk: definitions, map characters 1-9, the NPC sprite, and town props.
 // Dialogue: src/data/dialogue.js. Quests: src/data/quests.js. Shops: src/data/shops.js.
-// wander: how far (px) they stroll from their spot; 0 = stays put.
+//
+// SPAWNING (for TOWN's interiors and anyone else):
+//   RR.spawners['npc_' + id](scene, {x, y})   x, y = tile centre in px. Returns the RR.NPC sprite.
+//   RR.spawnNPC(scene, id, x, y)              the same, by id (returns null for an unknown id).
+//   An interior def can simply list  npcs: [{id: 'barkeep', tx, ty}]  and spawn each one with
+//   RR.spawnNPC(scene, n.id, (n.tx + 0.5) * RR.TILE, (n.ty + 0.5) * RR.TILE).
+//   Spawned NPCs join scene.npcs; the 'npcs' world plugin updates them in World, Dungeon and Interior.
+//
+// Fields: name, title, ch (map char in a region, optional), tile (ground under ch), wander (px; 0 = stays put),
+//   shop, home: {region, interior?} (where they live: the atlas points quests at that building's door).
 RR.NPCS = {
-  blacksmith: { name: 'Brann Ashforge', title: 'Blacksmith', ch: '1', tile: 'cobble', wander: 0, shop: 'blacksmith' },
-  priest: { name: 'Mother Ysolde', title: 'Keeper of the Flame', ch: '2', tile: 'cobble', wander: 14 },
-  merchant: { name: 'Pell Marrow', title: 'Merchant', ch: '3', tile: 'cobble', wander: 0, shop: 'merchant' },
-  witch: { name: 'Old Nettle', title: 'Fen Witch', ch: '4', tile: 'grass', wander: 18, shop: 'witch' },
-  gravekeeper: { name: 'Sexton Hale', title: 'Gravekeeper', ch: '5', tile: 'grass', wander: 28 },
+  blacksmith: { name: 'Brann Ashforge', title: 'Blacksmith', ch: '1', tile: 'cobble', wander: 0, shop: 'blacksmith', home: { region: 'hollowmere', interior: 'smithy' } },
+  priest: { name: 'Mother Ysolde', title: 'Keeper of the Flame', ch: '2', tile: 'cobble', wander: 14, home: { region: 'hollowmere', interior: 'chapel' } },
+  merchant: { name: 'Pell Marrow', title: 'Merchant', ch: '3', tile: 'cobble', wander: 0, shop: 'merchant', home: { region: 'hollowmere', interior: 'general_store' } },
+  witch: { name: 'Old Nettle', title: 'Fen Witch', ch: '4', tile: 'grass', wander: 18, shop: 'witch', home: { region: 'hollowmere', interior: 'apothecary' } },
+  gravekeeper: { name: 'Sexton Hale', title: 'Gravekeeper', ch: '5', tile: 'grass', wander: 28, home: { region: 'hollowmere', interior: 'grave_hut' } },
+  reeve: { name: 'Reeve Aldric', title: 'Reeve of Hollowmere', ch: '6', tile: 'cobble', wander: 0, home: { region: 'hollowmere', interior: 'town_hall' } },
+  huntress: { name: 'Kaela', title: 'Huntress', ch: '7', tile: 'snow', wander: 10, home: { region: 'frostfang', interior: 'hunters_lodge' } },
+  keeper: { name: 'Old Wick', title: 'Lighthouse Keeper', ch: '8', tile: 'sand', wander: 8, home: { region: 'sunken_coast', interior: 'lighthouse' } },
+  bard: { name: 'Lysa', title: 'Bard', ch: '9', tile: 'cobble', wander: 6, home: { region: 'hollowmere', interior: 'last_lantern' } },
+  barkeep: { name: 'Maren', title: 'Keeper of the Last Lantern', wander: 0, home: { region: 'hollowmere', interior: 'last_lantern' } },
+  patron_old_tom: { name: 'Old Tom', title: 'Patron', wander: 0, home: { region: 'hollowmere', interior: 'last_lantern' } },
+  patron_widow_kess: { name: 'Widow Kess', title: 'Patron', wander: 0, home: { region: 'hollowmere', interior: 'last_lantern' } },
 };
 Object.entries(RR.NPCS).forEach(([id, n]) => {
   Object.assign(n, { id, sprite: `npcs/${id}_idle`, portrait: `portraits/${id}`, dialogue: id });
-  RR.LEGEND[n.ch] = { tile: n.tile, spawn: `npc_${id}` };
   RR.SPAWN_SPRITES[`npc_${id}`] = n.sprite;
   RR.ANIM_FPS[n.sprite] = 2;
+  if (!n.ch) return;
+  // tiles.js may not know a biome tile (sand/snow) yet: fall back to cobble.
+  if (n.tile !== 'cobble' && !Object.values(RR.LEGEND).some((l) => l.tile === n.tile)) n.tile = 'cobble';
+  RR.LEGEND[n.ch] = { tile: n.tile, spawn: `npc_${id}` };
 });
 RR.ANIM_FPS['town/forge'] = 5;
 
@@ -41,7 +60,7 @@ RR.NPC = class extends Phaser.Physics.Arcade.Sprite {
     this.bob = { y: 0 };
     scene.tweens.add({ targets: this.bob, y: -2, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
 
-    RR.Interact?.add(scene, this, { label: 'Talk', range: 24, onUse: () => RR.Dialogue.start(id) });
+    RR.Interact?.add(scene, this, { label: 'Talk', range: 30 /* reach shopkeepers across counters */, onUse: () => RR.Dialogue.start(id) });
     if (scene.player) scene.physics.add.collider(scene.player, this);
     if (scene.solids) scene.physics.add.collider(this, scene.solids);
     this.refreshMarker();
@@ -113,6 +132,20 @@ Object.keys(RR.NPCS).forEach((id) => {
     return npc;
   };
 });
+RR.spawnNPC = (scene, id, x, y) => (RR.spawners[`npc_${id}`] ? RR.spawners[`npc_${id}`](scene, { type: `npc_${id}`, x, y }) : null);
+
+// Atlas target for an NPC: the door of their building, else their map character, else just their region.
+RR.npcTarget = (id) => {
+  const n = RR.NPCS[id];
+  if (!n?.home) return null;
+  const { region, interior } = n.home, reg = RR.regions?.[region];
+  const door = interior && reg?.doors?.find((d) => d.interior === interior);
+  if (door) return { region, tx: door.tx, ty: door.ty, interior };
+  const rows = n.ch && typeof reg?.map === 'string' ? reg.map.replace(/^\n/, '').split('\n') : [];
+  const ty = rows.findIndex((r) => r.includes(n.ch));
+  if (ty >= 0) return { region, tx: rows[ty].indexOf(n.ch), ty };
+  return { region, interior };
+};
 
 // Region props (decorations from assets/town/), declared as `props` in a region file.
 RR.spawnRegionProps = (scene, regionId) => {

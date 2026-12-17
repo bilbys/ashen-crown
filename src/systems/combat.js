@@ -7,7 +7,13 @@ RR.STATUS = {
   freeze: { dps: 0, duration: 2200, color: 0xa8dcff, tint: 0x9cc8ff, particle: 'fx/snow', slow: 0.35 },
   bleed: { dps: 5, duration: 3000, color: 0xb02a26, tint: 0xffa0a0, particle: 'fx/blood' },
   poison: { dps: 3, duration: 5000, color: 0x80c030, tint: 0xb8e090, particle: 'fx/spore' },
+  // v0.4: webbed (spider spit) and chilled (barrow wight curse) only slow; chill also stings a little.
+  slow: { dps: 0, duration: 2000, color: 0xd8d0c0, tint: 0xc8c0b0, particle: 'fx/dust', slow: 0.5 },
+  chill: { dps: 2, duration: 3000, color: 0x88c8ec, tint: 0xb0d8f0, particle: 'fx/snow', slow: 0.55 },
 };
+
+// Tier scaling (docs/CONTRACTS.md "Balance targets"): index = tier 1..4.
+RR.TIER_SCALE = { hp: [1, 1, 1.6, 2.5, 3.6], dmg: [1, 1, 1.35, 1.8, 2.4] };
 
 RR.Combat = {
   modifiers: [], // fn(ctx) may change ctx.dmg / ctx.crit before damage is applied
@@ -37,10 +43,15 @@ RR.Combat = {
     return side(a) !== side(b);
   },
 
-  // Deal damage. opts: {dmg, knock (px/s), crit (bool; rolled for the player when undefined), heavy, weapon, status, kind, silent}
+  // Deal damage. opts: {dmg, knock (px/s), crit (bool; rolled for the player when undefined), heavy, weapon, status, kind, silent,
+  //   spell, school (MAGIC), finisher, combo, color}
   hit(attacker, target, opts = {}) {
     if (!target || !target.active || target.dead || target.hp <= 0) return 0;
-    if (target.isInvulnerable && target.isInvulnerable()) return 0;
+    if (target.isInvulnerable && target.isInvulnerable()) {
+      // A dodge roll through a real attack (not a damage-over-time tick): the player may earn a perfect dodge.
+      if (target.isPlayer && attacker && opts.kind !== 'hazard') target.onEvade?.(attacker, opts);
+      return 0;
+    }
     const scene = target.scene;
     const byPlayer = !!(attacker && (attacker.isPlayer || attacker.byPlayer));
     const ps = byPlayer || target.isPlayer ? this.playerStats() : null;
@@ -48,16 +59,19 @@ RR.Combat = {
     if (crit === undefined) crit = byPlayer ? Math.random() < ps.crit : false;
     const ctx = {
       attacker, target, scene, dmg: opts.dmg ?? 1, crit, heavy: !!opts.heavy, weapon: opts.weapon ?? null,
-      status: opts.status, knock: opts.knock ?? 0, byPlayer, kind: opts.kind || 'melee', combo: opts.combo,
+      status: opts.status, knock: opts.knock ?? 0, byPlayer, kind: opts.kind || (opts.spell ? 'spell' : 'melee'), combo: opts.combo,
+      spell: opts.spell ?? null, school: opts.school ?? null,
     };
     for (const m of this.modifiers) { try { m(ctx); } catch (e) { console.error('combat modifier', e); } }
     let dmg = ctx.dmg * (ctx.crit ? (byPlayer ? ps.critMult : 1.5) : 1);
     const armor = target.isPlayer ? ps.armor : target.armor || 0;
     if (armor > 0) dmg *= 100 / (100 + armor * 4);
+    const ang = attacker ? Phaser.Math.Angle.Between(attacker.x, attacker.y, target.x, target.y) : 0;
+    // Per-target defence (blight knight shield, staggered bosses take more).
+    if (target.modifyIncoming) dmg = target.modifyIncoming(dmg, ctx, ang);
     dmg = Math.max(1, Math.round(dmg));
     ctx.dmg = dmg;
 
-    const ang = attacker ? Phaser.Math.Angle.Between(attacker.x, attacker.y, target.x, target.y) : 0;
     if (target.isPlayer) {
       dmg = target.hurt(dmg, attacker, { angle: ang, knock: ctx.knock, silent: true });
       if (!dmg) return 0;
@@ -75,21 +89,21 @@ RR.Combat = {
         RR.FX.shake(scene, kill ? 0.006 : ctx.heavy ? 0.004 : 0.002, kill ? 140 : 90);
         if (ctx.crit || opts.finisher) RR.FX.screenFlash(scene, 0xffffff, 0.1, 70);
       }
-      RR.FX.flash(target, 60);
+      if (!ctx.blocked) RR.FX.flash(target, 60);
       const fxOf = target.def?.hitFx || 'spark';
       if (fxOf === 'blood') RR.FX.blood(scene, target.x, target.y - 4, ang);
       else if (fxOf === 'bone') { RR.FX.sparks(scene, target.x, target.y - 4, ang, { count: 5 }); RR.FX.burst(scene, target.x, target.y - 4, 'fx/bone_chip', { count: 3, speed: 70, gravity: 160 }); }
       else if (fxOf === 'slime') RR.FX.burst(scene, target.x, target.y - 3, 'fx/blood', { count: 6, speed: 60, gravity: 140, tint: 0x6a9a3a });
       else if (fxOf === 'ghost') RR.FX.burst(scene, target.x, target.y - 4, 'fx/spark', { count: 6, speed: 50, tint: 0x9ad8e8, blend: Phaser.BlendModes.ADD });
       else RR.FX.sparks(scene, target.x, target.y - 4, ang, { count: 6 });
-      if (!target.isPlayer) RR.FX.damageNumber(scene, target.x, target.y - (target.displayHeight || 16) * 0.75, dmg, { crit: ctx.crit, color: opts.color });
+      if (!target.isPlayer) RR.FX.damageNumber(scene, target.x, target.y - (target.displayHeight || 16) * 0.75, dmg, { crit: ctx.crit, color: ctx.blocked ? 0x9a9aa8 : opts.color });
     }
 
     if (ctx.status) {
       const st = typeof ctx.status === 'string' ? { kind: ctx.status } : ctx.status;
       this.applyStatus(target, st.kind, { ...st, byPlayer });
     }
-    RR.bus.emit('combat:hit', { attacker, target, dmg, crit: ctx.crit, heavy: ctx.heavy, weapon: ctx.weapon, byPlayer });
+    RR.bus.emit('combat:hit', { attacker, target, dmg, crit: ctx.crit, heavy: ctx.heavy, weapon: ctx.weapon, byPlayer, spell: ctx.spell, school: ctx.school, kind: ctx.kind });
     if (!target.isPlayer && target.hp <= 0 && !target.dead) target.die(byPlayer);
     return dmg;
   },
@@ -131,8 +145,14 @@ RR.Combat = {
 
   clearAllStatuses(target) { Object.keys(target.statuses || {}).forEach((k) => this.clearStatus(target, k)); },
 
-  // Multiplier on movement from statuses (freeze slows).
-  slowOf(target) { return target.statuses?.freeze ? RR.STATUS.freeze.slow : 1; },
+  // Multiplier on movement from statuses (freeze, web and chill slow; the strongest wins).
+  slowOf(target) {
+    const sts = target.statuses;
+    if (!sts) return 1;
+    let m = 1;
+    for (const k in sts) { const sl = RR.STATUS[k]?.slow; if (sl && sl < m) m = sl; }
+    return m;
+  },
 
   tickStatuses(target, now) {
     const sts = target.statuses;
@@ -184,14 +204,16 @@ RR.Combat = {
     });
   },
 
-  // A simple straight projectile. opts: {key, angle, speed, dmg, life, radius, owner, status, spin, tint, scale}
+  // A straight projectile. opts: {key, angle, speed, dmg, life, radius, owner, status, spin, tint, scale, knock,
+  //   pierce (hits each foe once and keeps going), onHit(target, sprite), blend, burstKey, burstTint}
   projectile(scene, x, y, opts) {
     const key = RR.FX.key(scene, opts.key || 'fx/shadow_bolt');
     const s = scene.add.sprite(x, y, key, 0).setDepth(y + 20).setRotation(opts.spin ? 0 : opts.angle);
     if (scene.anims.exists(key)) s.play(key);
     if (opts.tint) s.setTint(opts.tint);
     if (opts.scale) s.setScale(opts.scale);
-    s.proj = { ...opts, vx: Math.cos(opts.angle) * opts.speed, vy: Math.sin(opts.angle) * opts.speed, die: scene.time.now + (opts.life || 2500), radius: opts.radius || 5 };
+    if (opts.blend) s.setBlendMode(opts.blend);
+    s.proj = { ...opts, hitSet: new Set(), vx: Math.cos(opts.angle) * opts.speed, vy: Math.sin(opts.angle) * opts.speed, die: scene.time.now + (opts.life || 2500), radius: opts.radius || 5 };
     (scene._projectiles = scene._projectiles || []).push(s);
     return s;
   },
@@ -210,7 +232,7 @@ RR.Combat = {
 
   updateProjectiles(scene, time, delta) {
     if (RR.FX.frozen(scene)) return;
-    const dt = delta / 1000;
+    const dt = (delta * RR.FX.timeScale(scene)) / 1000;
     scene._projectiles = (scene._projectiles || []).filter((s) => {
       if (!s.active) return false;
       const p = s.proj;
@@ -220,8 +242,14 @@ RR.Combat = {
       const tile = scene.solids?.getTileAtWorldXY(s.x, s.y);
       let done = time > p.die || (tile && tile.collides) || !p.owner || !p.owner.scene;
       if (!done) {
-        const foes = this.foesOf(p.owner, s.x, s.y + 3, p.radius + 4);
-        if (foes.length) { this.hit(p.owner, foes[0], { dmg: p.dmg, knock: p.knock ?? 90, status: p.status, kind: 'projectile' }); done = true; }
+        // Each foe is touched once: a dodged projectile flies on through the rolling player.
+        const foes = this.foesOf(p.owner, s.x, s.y + 3, p.radius + 4).filter((f) => !p.hitSet.has(f));
+        for (const f of foes) {
+          p.hitSet.add(f);
+          const d = this.hit(p.owner, f, { dmg: p.dmg, knock: p.knock ?? 90, status: p.status, kind: 'projectile', weapon: p.weapon, heavy: p.heavy });
+          if (d && p.onHit) p.onHit(f, s);
+          if (d && !p.pierce) { done = true; break; }
+        }
       }
       if (done) {
         RR.FX.burst(scene, s.x, s.y, p.burstKey || 'fx/spark', { count: 6, speed: 40, life: 300, tint: p.burstTint ?? 0xa860e0 });

@@ -3,6 +3,16 @@
 RR.regions.weeping_fen = {
   name: 'Weeping Fen',
   ambient: 'spore',
+  tier: 2,
+  places: [
+    { id: 'drowned_crypt_gate', name: 'The Drowned Crypt', tx: 36, ty: 23, r: 6 },
+    { id: 'mirewatch', name: 'Mirewatch', tx: 27, ty: 5, r: 4 },
+    { id: 'sorrowpool', name: 'The Sorrowpool', tx: 9, ty: 9, r: 6 },
+    { id: 'black_reach', name: 'Black Reach', tx: 36, ty: 8, r: 6 },
+  ],
+  secrets: [
+    { id: 'drowned_isle', kind: 'fake', name: 'The Drowned Isle', tx: 8, ty: 9, loot: 'fenwarden_gloves', gold: 40 },
+  ],
   weather: 'fog',
   darkness: 0.08,
   map: `
@@ -14,16 +24,16 @@ TTmrrmmrmmrrrmmmmmTmmmm==rcBcmrmmmmmmmmrmmTmgmmT
 Tmmmmmmmmrmmrmmmmmmrmmm==mcccmTmwwwwwwwwwmmmmTTT
 TTmmrmwwwwwww.mmmmmm=====mTmmmmwwwwwwwwwwwrmmmTT
 TTmmwwwwwwwwwwwmrmmm==mmmmm.TmmwwwwwwwwwwwmmmTTT
-TTrmwwwwwwwwwwwmmrm.==mmrmrmmmmwwwwwwwwwwwmrmTmT
-TTmmwwwwwwwwwwwmmzmm==mmmmm.mmmrwwwwwwwwwmmmmTmT
-TT.mwwwwwwwwwwwmmmmr==mmmmmmmm.mmmmmTmmmmmmmmrTT
-TTrmwwwwwwwwwwwmTmmm==T.mmrmmrrmmmmmrmT.TmmrmTTT
-TTTmmmwwwwwwwmmmrmmm==mmmmmmmmgmmmmmmrm..W..mTTT
+TTrmwwwmrmwwwwwmmrm.==mmrmrmmmmwwwwwwwwwwwmrmTmT
+TTmmwwwm!mwwwwwmmzmm==mmmmm.mmmrwwwwwwwwwmmmmTmT
+TT.mwwwrmrwwwwwmmmmr==mmmmmmmm.mmmmmTmmmmmmmmrTT
+TTrmwwwwGwwwwwwmTmmm==T.mmrmmrrmmmmmrmT.TmmrmTTT
+TTTmmmwwGwwwwmmmrmmm==mmmmmmmmgmmmmmmrm..W..mTTT
 TTm.y..rmmrmmmmmrmmr==rmmmrmmmmrmmm.mrm.y...mmmT
-TmT....mmmmrmTmmrmmm==mm.mmmmmmmrmmmmmm...y.mTTT
-TTTmTrmmmmmrmmmzrr.m==rmmmrmmmmrmmmmmmm.....mTmT
-TTrmrgmrrTmmmmmmrmmT=============mrmrmTmmm.mmTTT
-Tmmmmmmmgmmrmmmmrmmmmmmmmr=======mrmmmmmmmzmmmTT
+mmmmm..mmmmrmTmmrmmm==mm.mmmmmmmrmmmmmm...y.mTTT
+======================rmmmrmmmmrmmmmmmm.....mTmT
+=================================mrmrmTmmm.mmTTT
+mmmmmmmmgmmrmmmmrmmmmmmmmr=======mrmmmmmmmzmmmTT
 Tmmrmrmm.mm.mmmmmmmmmmmmmTmmmTm======mmmmmmmmmmT
 TmTrurmmmmrmmmmTmmmmTmmmmrmTmm.======mmTmmmmmmmT
 TTTmrmmmwwwwwwwwwTmmmrmmmmwwwwwmmmr==mmmmmmm.mTT

@@ -11,6 +11,13 @@ Object.assign(RR.LEGEND, {
   ':': { tile: 'carpet' },
   '>': { tile: 'pew', solid: true },
   '<': { tile: 'crypt_stairs', spawn: 'dungeon_exit' },         // dungeon exit (stairs up)
+  // v0.4 biomes
+  '-': { tile: 'sand' },
+  'e': { tile: 'surf' },                                         // shallows: walkable
+  'E': { tile: 'sea', solid: true },
+  '/': { tile: 'blight' },
+  '|': { tile: 'standing_stone', solid: true },
+  'F': { tile: 'keep_wall', solid: true },
 });
 Object.assign(RR.SPAWN_SPRITES, {
   dungeon: 'tiles/crypt_gate', dungeon_exit: 'tiles/crypt_stairs', altar: 'props/altar_brisingr',
@@ -22,7 +29,7 @@ Object.assign(RR.ANIM_FPS, {
 });
 
 // Which dungeon a 'D' door leads to, by the region it is in.
-RR.DUNGEON_DOORS = { weeping_fen: 'drowned_crypt', bone_fields: 'duskhold_cathedral' };
+RR.DUNGEON_DOORS = { weeping_fen: 'drowned_crypt', bone_fields: 'duskhold_cathedral', blackspire: 'blackspire_keep' };
 
 // A small floating message above a point (used by doors and shrines).
 RR.worldMessage = (scene, x, y, text, color = '#d8cdb4') => {
@@ -75,8 +82,14 @@ RR.spawners.dungeon = (scene, s) => {
   RR.Interact.add(scene, door, {
     label: () => `Enter ${def.name}`, range: 24,
     onUse: () => {
-      const key = def.key && RR.ITEMS?.[def.key] && RR.Inventory;
-      if (key && !RR.Inventory.has(def.key)) { RR.worldMessage(scene, s.x, s.y - 10, `Sealed. Needs ${RR.ITEMS[def.key].name}`); return; }
+      // a keyed door stays shut until the key is carried (sealed for good if the inventory is missing)
+      if (def.key && !RR.Inventory?.has?.(def.key)) {
+        const text = def.sealed || `Sealed. Needs ${RR.ITEMS?.[def.key]?.name || 'a key'}`;
+        RR.worldMessage(scene, s.x, s.y - 10, text, '#a3201c');
+        RR.bus.emit('toast', { text });
+        RR.bus.emit('dungeon:sealed', { id });
+        return;
+      }
       RR.enterDungeon(scene, id, doorstep(scene, s));
     },
   });
@@ -100,3 +113,46 @@ RR.enterDungeon = (scene, id, returnTo) => {
     scene.scene.start('Dungeon', { id, returnTo });
   });
 };
+
+// Region / dungeon `decor: [{key, tx, ty, flat, light}]`: big painted props (shipwrecks, the lighthouse, ruins)
+// standing on tiles that the map already makes solid. Hollowmere's own `props` are placed by the NPC team.
+RR.spawnDecor = (scene, list, ox, oy) => {
+  const T = RR.TILE;
+  (list || []).forEach((p) => {
+    if (!scene.textures.exists(p.key)) return;
+    const x = Math.round((ox + p.tx + 0.5) * T), y = (oy + p.ty + 1) * T - 1;
+    const img = scene.add.image(x, y, p.key).setOrigin(0.5, 1).setDepth(p.flat ? 3 : y);
+    if (p.flat) img.setOrigin(0.5, 0.5).setPosition(x, y - T / 2);
+    if (p.light) RR.Lights.add(scene, { x: x + (p.light.ox || 0), y: y + (p.light.oy ?? -8) }, p.light);
+  });
+};
+
+// Spawns (enemies, chests) carry a fixed ground tile; in a biome that does not match it (a wolf on sand),
+// repaint the tile from its neighbours so camps blend in. Dungeons do the same in Dungeon.decorate().
+RR.BLENDABLE = new Set(['grass', 'grass2', 'ash', 'dry_dirt', 'snow', 'mud', 'cobble', 'floor']);
+RR.blendSpawnTile = (scene, s) => {
+  const rows = scene.world.rows, own = RR.LEGEND[s.ch];
+  if (!own || own.ownTile || !RR.BLENDABLE.has(own.tile)) return; // doors and gates keep their art
+  const n = {};
+  [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(([dx, dy]) => {
+    const d = RR.LEGEND[(rows[s.ty + dy] || '')[s.tx + dx]];
+    if (d && !d.spawn && !d.solid) n[d.tile] = (n[d.tile] || 0) + 1;
+  });
+  if (n[own.tile]) return;
+  const best = Object.entries(n).sort((a, b) => b[1] - a[1])[0];
+  if (!best) return;
+  const t = scene.world.layer.putTileAt(RR.tileNames().indexOf(best[0]), s.tx, s.ty);
+  if (own.solid) t.setCollision(true, true, true, true, false);
+};
+
+RR.addWorldPlugin({
+  name: 'realm_decor',
+  create(scene) {
+    if (scene.isDungeon) { RR.spawnDecor(scene, RR.dungeons[scene.dungeonId]?.decor, 0, 0); return; }
+    if (scene.scene.key !== 'World') return;
+    const { regionW: W, regionH: H, layout } = RR.WORLD;
+    layout.forEach((row, cy) => row.forEach((id, cx) => { if (id) RR.spawnDecor(scene, RR.regions[id]?.decor, cx * W, cy * H); }));
+    scene.world.spawns.forEach((s) => RR.blendSpawnTile(scene, s));
+    scene.world.layer.calculateFacesWithin(0, 0, scene.world.width, scene.world.height);
+  },
+});

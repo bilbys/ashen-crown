@@ -1,6 +1,7 @@
 // HUD overlay (runs above World/Dungeon/Interior): vitals and mana, hotbar, spell slots (Q/R), set pips, gold,
 // quest tracker, region and discovery banners, interaction prompt, toasts, boss bar, low-HP pulse and the death screen.
-// It also owns the global keys: I/Tab (inventory), Esc (close top screen / pause), M (the Atlas scene).
+// It also owns the global keys: I/Tab (inventory), Esc (close top screen / pause), M (the Atlas scene), K (skill tree).
+// Level badge, XP line above the hotbar, the level-up title and the feat pop-up also live here (data: RR.Progress, RR.Feats).
 // Every outside system is optional: the HUD reads them guarded and falls back to defaults.
 RR.UI = RR.registerScene(class extends Phaser.Scene {
   constructor() { super('UI'); }
@@ -18,6 +19,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.buildVitals();
     this.buildHotbar();
     this.buildSpells();
+    this.buildLevel();
     this.setPips = this.add.container(0, 0);
     this.buildHints();
     this.questBox = this.add.container(0, 0);
@@ -58,6 +60,11 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     ['quest:started', 'quest:progress', 'quest:completed', 'game:loaded', 'game:new'].forEach((ev) => this.listen(ev, () => this.refreshQuests()));
     this.listen('quest:started', (e) => this.toast({ text: `New quest: ${e?.quest?.title || e?.quest?.name || e?.id}`, color: K.colors.goldHi, icon: 'ui/icon_quest' }));
     this.listen('quest:completed', (e) => this.toast({ text: `Quest complete: ${e?.quest?.title || e?.quest?.name || e?.id}`, color: K.colors.goldHi, icon: 'ui/icon_quest' }));
+    this.listen('xp:gain', (e) => this.showXp(e?.n));
+    this.listen('level:up', (e) => this.showLevelUp(e));
+    ['perk:taken', 'perk:respec', 'game:loaded', 'game:new'].forEach((ev) => this.listen(ev, () => this.refreshLevel()));
+    this.featQueue = []; this.featBox = null;
+    this.listen('feat:earned', (e) => { if (e?.feat) { this.featQueue.push(e.feat); this.nextFeat(); } });
     this.listen('save:done', () => this.toast({ text: 'Progress saved', color: K.colors.muted }));
     this.events.once('shutdown', () => { this.subs.forEach(([e, f]) => RR.bus.off(e, f)); this.subs = []; K.setCursor('default'); });
 
@@ -82,7 +89,14 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
       else if (!top && !this.dead && this.gs && !RR.openScreen('Atlas')) this.toast({ text: 'The atlas is not ready yet', color: K.colors.muted });
     });
 
+    kb.on('keydown-K', () => {
+      const top = K.stack[K.stack.length - 1];
+      if (top === 'SkillTree') RR.closeScreen('SkillTree');
+      else if (!top && !this.dead && this.gs) RR.openScreen('SkillTree');
+    });
+
     this.attach(K.gameScene());
+    this.refreshLevel();
     this.refreshHotbar(); this.refreshGold(); this.refreshQuests(); this.refreshSpells(); this.refreshSets();
     this.time.addEvent({ delay: 500, loop: true, callback: () => { this.refreshGold(); this.refreshSpells(); } });
   }
@@ -117,6 +131,80 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.goldText = K.text(this, 41, 29, '0', { color: C.goldHi, fx: 'outline' });
     this.add.image(2, 2, 'ui/medallion').setOrigin(0);
     this.portrait.setDepth(1);
+  }
+
+  // ------------------------------------------------------------ level badge (under the medallion) and XP line (above the hotbar)
+  buildLevel() {
+    const K = RR.UIKit, C = K.colors;
+    this.add.image(17, 34, 'growth/level_badge').setDepth(2);
+    this.levelText = K.text(this, 17, 32, '1', { font: 'small', color: C.goldHi, align: 'center', fx: 'none' }).setDepth(3);
+    this.pointMark = K.text(this, 17, 41, 'K ▲', { font: 'small', color: C.goldHi, align: 'center', fx: 'outline' }).setDepth(3).setVisible(false);
+    this.tweens.add({ targets: this.pointMark, alpha: 0.35, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.xpG = this.add.graphics();
+    this.xpShown = -1; this.xpFlash = 0;
+    this.xpText = K.text(this, Math.round(RR.VIEW_W / 2) - 52, RR.VIEW_H - 35, '', { font: 'small', color: C.goldHi, align: 'right', fx: 'outline' }).setAlpha(0);
+    this.xpSum = 0;
+    this.levelBanner = this.add.container(RR.VIEW_W / 2, 168).setAlpha(0).setDepth(45);
+  }
+
+  refreshLevel() {
+    const P = RR.Progress;
+    if (!P || !this.levelText) return;
+    this.levelText.setText(String(P.level));
+    this.pointMark.setVisible(P.points > 0);
+    this.refreshSets();
+  }
+
+  // Gains close together add up into one number.
+  showXp(n) {
+    if (!n) return;
+    this.xpSum += n;
+    this.xpFlash = 1;
+    this.xpText.setText(`+${this.xpSum} XP`).setAlpha(1);
+    this.tweens.killTweensOf(this.xpText);
+    this.tweens.add({ targets: this.xpText, alpha: 0, delay: 1300, duration: 500, onComplete: () => { this.xpSum = 0; } });
+  }
+
+  drawXp(delta) {
+    const P = RR.Progress;
+    if (!P) return;
+    const W = 97, x = Math.round((RR.VIEW_W - W) / 2), y = RR.VIEW_H - 33, want = P.need ? P.xp / P.need : 1;
+    if (this.xpShown < 0 || want < this.xpShown) this.xpShown = want; // fresh HUD, or a new level began
+    if (this.xpShown === want && this.xpFlash <= 0 && this._xpDrawn) return;
+    this.xpShown = Math.min(want, this.xpShown + delta / 1600);
+    this.xpFlash = Math.max(0, this.xpFlash - delta / 600);
+    this._xpDrawn = true;
+    const g = this.xpG.clear(), w = Math.round((W - 2) * this.xpShown);
+    g.fillStyle(0x0d0a10, 0.9).fillRect(x, y, W, 4).fillStyle(0x2a2630, 1).fillRect(x + 1, y + 1, W - 2, 2);
+    g.fillStyle(0xc8a040, 1).fillRect(x + 1, y + 1, w, 2).fillStyle(0xfff4c8, 0.35 + 0.65 * this.xpFlash).fillRect(x + 1, y + 1, w, 1);
+  }
+
+  showLevelUp(e) {
+    const K = RR.UIKit, C = K.colors, b = this.levelBanner, P = RR.Progress;
+    this.refreshLevel();
+    this.tweens.killTweensOf(b);
+    b.removeAll(true);
+    const glow = this.add.image(0, 8, 'ui/glow').setBlendMode(Phaser.BlendModes.ADD).setScale(2.6, 0.8).setAlpha(0.5);
+    const t = K.text(this, 0, 0, `LEVEL ${e?.level ?? P?.level}`, { font: 'title', align: 'center', color: C.goldHi });
+    b.add([glow, t, this.add.image(0, 16, 'ui/ornament').setOrigin(0.5, 0), K.text(this, 0, 28, `Health and strength grow. A skill point awaits (K)`, { font: 'small', align: 'center', color: C.bone, fx: 'outline' })]);
+    b.setAlpha(0).y = 174;
+    this.tweens.chain({ targets: b, tweens: [{ alpha: 1, y: 168, duration: 350, ease: 'Quad.easeOut' }, { alpha: 0, duration: 800, delay: 2600 }] });
+    RR.Progress && (this.xpShown = 0);
+  }
+
+  // ------------------------------------------------------------ feat pop-up (slides up in the bottom right corner, one at a time)
+  nextFeat() {
+    if (this.featBox || !this.featQueue.length) return;
+    const K = RR.UIKit, C = K.colors, f = this.featQueue.shift();
+    const name = K.text(this, 28, 12, f.name, { color: C.goldHi }), cap = K.text(this, 28, 5, 'FEAT EARNED', { font: 'small', color: C.gold });
+    const W = Math.max(name.width, cap.width) + 38, H = 27, x = RR.VIEW_W - W - 5;
+    const c = this.featBox = this.add.container(x, RR.VIEW_H + 4).setDepth(400);
+    c.add([K.panel(this, 0, 0, W, H, { style: 'pill' }), this.add.image(16, 13, 'growth/feat_medal'), cap, name]);
+    this.tweens.chain({
+      targets: c,
+      tweens: [{ y: RR.VIEW_H - H - 34, duration: 320, ease: 'Quad.easeOut' }, { alpha: 0, delay: 3600, duration: 400 }],
+      onComplete: () => { c.destroy(); this.featBox = null; this.nextFeat(); },
+    });
   }
 
   // The mana bar only appears once the magic system reports mana; gold and the set pips move down under it.
@@ -251,7 +339,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     let act = null;
     try { act = RR.Sets?.active?.() || null; } catch (e) { act = null; }
     act = act || this.setCounts || {};
-    let y = (this.hasMana ? 37 : 29) + 12;
+    let y = Math.max((this.hasMana ? 37 : 29) + 12, RR.Progress?.points > 0 ? 51 : 0); // clear of the skill point mark
     Object.entries(act).filter(([id, n]) => n > 0 && RR.SETS?.[id]).slice(0, 3).forEach(([id, n]) => {
       const set = RR.SETS[id], total = set.pieces?.length || 4;
       const steps = Object.keys(set.bonuses || {}).map(Number).filter((k) => k > 0);
@@ -288,10 +376,11 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     const K = RR.UIKit;
     const c = this.add.container(5, RR.VIEW_H - 16);
     let x = 0;
-    [['I', 'Satchel'], ['M', 'Atlas'], ['J', 'Quests'], ['Esc', 'Menu']].forEach(([k, label]) => {
+    [['I', 'Satchel'], ['M', 'Atlas'], ['J', 'Quests'], ['K', 'Skills'], ['Esc', 'Menu']].forEach(([k, label]) => {
       const cap = K.keycap(this, x, 0, k);
       const t = K.text(this, x + cap.w + 3, 3, label, { font: 'small', color: K.colors.muted, fx: 'outline' });
       c.add([cap, t]);
+      if (k === 'Esc') { const dx = RR.VIEW_W - 10 - (cap.w + 3 + t.width) - x; cap.x += dx; t.x += dx; return; } // bottom right: the hotbar starts where a fifth hint would go
       x += cap.w + t.width + 9;
     });
     this.tweens.add({ targets: c, alpha: 0, delay: 30000, duration: 2000 });
@@ -497,6 +586,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
 
     if (this.hasMana) this.manaBar.set(Math.max(0, this.mana), this.maxMana || 1);
     this.drawSpells(time);
+    this.drawXp(this.game.loop.delta);
     if (this.prompt.visible) this.placePrompt(time);
     if (this.fps && p) this.fps.setText(`${Math.round(this.game.loop.actualFps)} FPS  ${this.gs.currentRegion || ''}  ${Math.floor(p.x / RR.TILE)},${Math.floor(p.y / RR.TILE)}`);
   }

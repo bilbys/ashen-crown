@@ -13,6 +13,13 @@ RR.dungeons.drowned_crypt = {
     { id: 'flooded_ossuary', name: 'Flooded Ossuary', tx: 4, ty: 25, loot: ['fenwarden_helm'], gold: 60 },
     { id: 'drowned_reliquary', name: 'Drowned Reliquary', tx: 41, ty: 5, loot: ['fenwarden_boots'], gold: 45 },
   ],
+  decor: [ // the colossus hall: its own bones in the wall, and the great drain it guards
+    { key: 'dungeon/props/seal_drowned', tx: 21, ty: 25.5, flat: true },
+    { key: 'dungeon/props/colossus_ribs', tx: 14, ty: 21 },
+    { key: 'dungeon/props/colossus_skull', tx: 26, ty: 21, light: { radius: 44, color: 0x40e0c8, intensity: 0.7, flicker: 'magic', oy: -18 } },
+    { key: 'dungeon/props/bone_heap', tx: 9.5, ty: 28, flat: true },
+    { key: 'dungeon/props/bone_heap', tx: 31, ty: 28, flat: true },
+  ],
   // key: 'crypt_key',   // uncomment to lock the door until the player carries this item
   exit: { region: 'weeping_fen' }, // next to the region's D door (read at runtime)
   map: `

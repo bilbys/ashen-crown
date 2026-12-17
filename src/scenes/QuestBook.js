@@ -1,9 +1,9 @@
-// Quest book screen (STORY-B): a leather-bound journal with two parchment pages and four ribbon tabs.
+// Quest book screen (STORY-B): a leather-bound journal with two parchment pages and six ribbon tabs.
 // Opened with J / L (src/ui/questbook.js) through RR.openScreen('QuestBook', {tab?, id?}), so the world pauses.
 // Left page: the tab's entries (main quests grouped by act). Right page: the selected quest or lore entry.
 // Keys: Up/Down (W/S) select, Left/Right (A/D) switch tab, Enter/Space track, PgUp/PgDn scroll the right page, J/L/Esc close.
 // Mouse: click ribbons and entries, wheel scrolls the page under the pointer, click the seal to track.
-// Art: assets/questbook/ (tools/make-questbook-art.js). Data: RR.QuestBook (src/ui/questbook.js).
+// Art: assets/questbook/ (tools/make-questbook-art.js) and two ribbons in assets/codex/ (tools/make-codex-art.js). Data: RR.QuestBook (src/ui/questbook.js).
 (() => {
   const INK = 0x2a1c10, SOFT = 0x6a5034, FAINT = 0x9a8058, RED = 0x8a2a18, WASH = 0x7a5a30;
   const BOOK = { x: 14, y: 24, w: 452, h: 238 };
@@ -11,7 +11,8 @@
   const PAGE = { y: 31, h: 221, lx: 22, rx: 239, w: 219 };
   const LEFT = { x: 42, w: 180, y: 64, h: 168 };    // scrolling list
   const RIGHT = { x: 258, w: 180, y: 40, h: 182 };  // scrolling detail
-  const TAB_X = [84, 162, 246, 324];
+  const TAB_W = 72, TAB_STEP = 73; // ribbons sit side by side, centred on the book
+  const tabX = (i, n) => Math.round(GUT - (n * TAB_STEP - 1) / 2) + i * TAB_STEP;
   const FLIP_MS = 120;
 
   RR.QuestBookScene = RR.registerScene(class QuestBook extends Phaser.Scene {
@@ -37,7 +38,7 @@
 
       this.subs = [];
       const re = () => this.refresh(true);
-      ['quest:started', 'quest:progress', 'quest:completed', 'lore:unlocked'].forEach((ev) => { RR.bus.on(ev, re); this.subs.push([ev, re]); });
+      ['quest:started', 'quest:progress', 'quest:completed', 'lore:unlocked', 'bestiary:stage', 'fish:caught'].forEach((ev) => { RR.bus.on(ev, re); this.subs.push([ev, re]); });
       this.events.once('shutdown', () => { this.subs.forEach(([e, f]) => RR.bus.off(e, f)); this.subs = []; K.setCursor('default'); });
       RR.bus.emit('questbook:open', { tab: this.tab });
     }
@@ -52,9 +53,10 @@
       this.add.rectangle(0, 0, RR.VIEW_W, RR.VIEW_H, 0x07050a, 0.86).setOrigin(0).setInteractive();
       this.add.image(0, 0, K.vignetteKey(this, [6, 3, 8], 90, 230)).setOrigin(0);
       // ribbons first, so the cover hides their tails
-      this.ribbons = this.QB.tabs().map((t, i) => {
-        const img = this.add.image(TAB_X[i], 0, t.ribbon).setOrigin(0).setInteractive({ useHandCursor: false });
-        const label = K.text(this, 0, 0, t.label); label.x = Math.round(TAB_X[i] + 36 - label.width / 2);
+      this.ribbons = this.QB.tabs().map((t, i, all) => {
+        const x = tabX(i, all.length);
+        const img = this.add.image(x, 0, t.ribbon).setOrigin(0).setInteractive({ useHandCursor: false });
+        const label = K.text(this, 0, 0, t.label); label.x = Math.round(x + (TAB_W - label.width) / 2);
         img.on('pointerover', () => { img.hover = true; this.paintTabs(); K.setCursor('hand'); });
         img.on('pointerout', () => { img.hover = false; this.paintTabs(); K.setCursor('default'); });
         img.on('pointerdown', () => this.setTab(t.id));
@@ -107,10 +109,11 @@
           if (rows.length) rows.push({ h: 5, draw: () => [] });
           rows.push({ h: 14, head: true, draw: (y) => {
             const t = this.ink(X, y, e.title, { font: 'script', color: RED });
-            const g = this.add.graphics().fillStyle(FAINT, 1).fillRect(X + t.width + 4, y + 6, Math.max(0, W - t.width - 6), 1);
-            return [t, g];
+            const c = e.count ? [this.ink(X + W, y + 3, e.count, { font: 'small', color: SOFT, align: 'right' })] : [];
+            const g = this.add.graphics().fillStyle(FAINT, 1).fillRect(X + t.width + 4, y + 6, Math.max(0, W - t.width - 6 - (c.length ? c[0].width + 4 : 0)), 1);
+            return [t, g, ...c];
           } });
-        } else if (e.kind === 'quest' || e.kind === 'lore') {
+        } else if (['quest', 'lore', 'beast', 'fish', 'note'].includes(e.kind)) {
           rows.push({ h: 12, sel: true, entry: e, draw: (y) => this.entryRow(e, X, y, W) });
         } else if (e.kind === 'empty') {
           rows.push({ h: 8, draw: () => [] });
@@ -128,9 +131,9 @@
       let icon = null;
       if (e.kind === 'quest') icon = done ? 'questbook/check' : 'questbook/quill';
       if (icon) out.push(this.add.image(X + 1, y + 1, icon).setOrigin(0));
-      if (e.kind === 'lore') out.push(this.ink(X + 2, y + 1, e.locked ? '•' : '◆', { font: 'small', color: e.locked ? FAINT : RED }));
+      if (e.kind !== 'quest') out.push(this.ink(X + 2, y + 1, e.locked ? '•' : '◆', { font: 'small', color: e.locked ? FAINT : RED }));
       const tracked = e.kind === 'quest' && !done && this.QB.isTracked(e.id);
-      const right = e.state === 'ready' ? 'Return' : tracked ? 'Tracked' : '';
+      const right = e.right || (e.state === 'ready' ? 'Return' : tracked ? 'Tracked' : '');
       const rw = right ? K.textWidth(this, right, 'small') + 4 : 0;
       const col = e.locked ? FAINT : selected ? RED : done ? SOFT : INK;
       out.push(this.ink(X + 12, y + 1, this.fit(e.title, 'body', W - 14 - rw), { color: col }));
@@ -156,14 +159,20 @@
       let tf = 'scriptTitle', tl = this.wrap(d.title, tf, W);
       if (tl.length > 2) { tf = 'script'; tl = this.wrap(d.title, tf, W); }
       tl.forEach((ln) => rows.push({ h: tf === 'script' ? 12 : 15, draw: (y) => [this.ink(CX, y, ln, { font: tf, color: d.locked ? FAINT : INK, align: 'center' })] }));
-      const meta = d.kind === 'lore' ? d.group : [d.giverName && `Given by ${d.giverName}`, d.act && `Act ${['', 'I', 'II', 'III', 'IV'][d.act] || d.act}`].filter(Boolean).join('  -  ');
+      const meta = d.kind !== 'quest' ? d.group : [d.giverName && `Given by ${d.giverName}`, d.act && `Act ${['', 'I', 'II', 'III', 'IV'][d.act] || d.act}`].filter(Boolean).join('  -  ');
       if (meta) rows.push({ h: 9, draw: (y) => [this.ink(CX, y + 1, meta, { font: 'small', color: SOFT, align: 'center' })] });
       if (d.kind === 'quest') {
         const st = { active: 'In progress', ready: 'Ready to hand in', done: 'Completed' }[d.state];
         if (st) rows.push({ h: 9, draw: (y) => [this.ink(CX, y + 1, st, { font: 'small', color: d.state === 'done' ? SOFT : RED, align: 'center' })] });
       }
       rows.push({ h: 12, draw: (y) => [this.add.image(Math.round(CX), y + 3, 'questbook/rule').setOrigin(0.5, 0)] });
+      if (d.kind === 'beast' && !d.locked) return this.beastRows(rows, d);
+      if (d.icon && this.textures.exists(d.icon)) rows.push({ h: 38, draw: (y) => [this.add.image(Math.round(CX), y + 17, d.icon).setScale(2)] });
       this.wrap(d.text, 'body', W).forEach((ln) => rows.push({ h: 10, draw: (y) => [this.ink(X, y, ln, { color: d.locked ? FAINT : INK })] }));
+      if (d.facts) {
+        rows.push({ h: 6, draw: () => [] });
+        d.facts.forEach(([k, v]) => this.wrap(v, 'body', W - 44).forEach((ln, i) => rows.push({ h: 11, draw: (y) => [...(i ? [] : [this.ink(X, y, k, { color: RED })]), this.ink(X + 44, y, ln)] })));
+      }
       if (d.kind !== 'quest') return rows;
 
       const steps = d.steps || [];
@@ -195,6 +204,63 @@
         } }));
       }
       return rows;
+    }
+
+    // A bestiary page: the ink sketch, then what has been learned so far, then what is still missing.
+    beastRows(rows, d) {
+      const K = this.K, X = RIGHT.x, W = RIGHT.w, CX = Math.round(X + W / 2);
+      const sketch = this.sketch(d.tex);
+      if (sketch) {
+        const h = this.textures.get(sketch).getSourceImage().height;
+        rows.push({ h: h + 4, draw: (y) => [this.add.image(CX, y, sketch).setOrigin(0.5, 0)] });
+      }
+      const para = (t, color = INK, inset = 0) => this.wrap(t, 'body', W - inset).forEach((ln) => rows.push({ h: 10, draw: (y) => [this.ink(X + inset, y, ln, { color })] }));
+      const head = (t) => rows.push({ h: 5, draw: () => [] }, { h: 13, draw: (y) => [this.ink(X, y, t, { font: 'script', color: RED })] });
+      if (d.lore) para(d.lore);
+      if (d.attacks?.length) { head('How it fights'); d.attacks.forEach((a) => { para(a.name, RED); para(a.text, INK, 6); }); }
+      if (d.weak) { head('Weaknesses'); d.weak.forEach((w) => para(w)); }
+      if (d.drops?.length) {
+        head('It carries');
+        d.drops.forEach((r) => rows.push({ h: r.icon ? 17 : 11, draw: (y) => [...(r.icon ? [K.icon(this, X + 8, y + 8, r.icon)] : [this.ink(X + 5, y + 1, '◆', { font: 'small', color: RED })]), this.ink(X + 20, y + (r.icon ? 4 : 0), this.fit(r.text, 'body', W - 20))] }));
+      }
+      rows.push({ h: 5, draw: () => [] });
+      if (d.stage >= 4) para('Mastered. You deal 5% more damage to it.', RED);
+      else {
+        const left = d.need[d.stage - 1] - d.kills, next = ['', 'its story', 'how it fights', 'its weaknesses'][d.stage];
+        para(d.boss ? ['', 'Stand against it to learn more.', 'Its ways are learned the hard way: survive it, or fall to it.', 'Defeat it to learn its weaknesses.'][d.stage] : `Defeat ${left} more to learn ${next}.`, SOFT);
+      }
+      return rows;
+    }
+
+    // The first frame of an enemy sheet redrawn in ink: dark outline, hatching for the shadows, bare parchment for the lights.
+    sketch(key) {
+      if (!key || !this.textures.exists(key)) return null;
+      const out = `codex/sketch/${key}`;
+      if (this.textures.exists(out)) return out;
+      const src = this.textures.get(key).getSourceImage(), h = src.height, w = Math.round(src.width / RR.frameCount(this.textures.get(key)));
+      const read = document.createElement('canvas'); read.width = w; read.height = h;
+      const rc = read.getContext('2d', { willReadFrequently: true });
+      rc.drawImage(src, 0, 0, w, h, 0, 0, w, h);
+      const px = rc.getImageData(0, 0, w, h).data;
+      const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && px[(y * w + x) * 4 + 3] > 60;
+      const light = (x, y) => { const o = (y * w + x) * 4; return (px[o] * 0.3 + px[o + 1] * 0.59 + px[o + 2] * 0.11) / 255; };
+      let x0 = w, x1 = 0, y0 = h, y1 = 0, sum = 0, n = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (solid(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); const l = light(x, y); if (l > 0.12) { sum += l; n++; } }
+      if (x1 < x0) return null;
+      const mean = n ? sum / n : 0.4, Z = h >= 40 ? 2 : 3; // pixels per sprite pixel
+      const tex = this.textures.createCanvas(out, (x1 - x0 + 1) * Z, (y1 - y0 + 1) * Z), c = tex.getContext();
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (!solid(x, y)) continue;
+        const edge = !solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1), k = light(x, y) / mean;
+        for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) {
+          const u = (x - x0) * Z + i, v = (y - y0) * Z + j;
+          const ink = edge || k < 0.4 || (k < 0.8 && (u + v) % 3 === 0) || (k < 0.6 && (u - v + 300) % 3 === 0) || (k < 1.1 && (u + v) % 6 === 0);
+          c.fillStyle = ink ? '#2a1c10' : k < 0.8 ? 'rgba(106,80,52,0.35)' : 'rgba(240,224,184,0.35)';
+          c.fillRect(u, v, 1, 1);
+        }
+      }
+      tex.refresh();
+      return out;
     }
 
     // ------------------------------------------------------------ rendering

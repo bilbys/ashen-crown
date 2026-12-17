@@ -14,11 +14,46 @@ RR.regions.bone_fields = {
     { id: 'mausoleum', kind: 'cracked', name: 'Sealed Mausoleum', tx: 26, ty: 25, loot: 'bonewright_helm', gold: 80 },
   ],
   weather: 'storm',
+  decor: [
+    // scenery (tools/make-region-tiles.js). Nothing here is solid; `flat` art lies on the ground
+    { key: 'decor/bone_fields/ribcage', tx: 41, ty: 19 },
+    { key: 'decor/bone_fields/ribcage', tx: 22, ty: 4 },
+    { key: 'decor/bone_fields/ribcage', tx: 5, ty: 18 },
+    { key: 'decor/bone_fields/rusted_swords', tx: 18, ty: 11 },
+    { key: 'decor/bone_fields/rusted_swords', tx: 30, ty: 18 },
+    { key: 'decor/bone_fields/rusted_swords', tx: 35, ty: 17 },
+    { key: 'decor/bone_fields/rusted_swords', tx: 41, ty: 23 },
+    { key: 'decor/bone_fields/rusted_swords', tx: 8, ty: 9 },
+    { key: 'decor/bone_fields/war_banner', tx: 29, ty: 10 },
+    { key: 'decor/bone_fields/war_banner', tx: 44, ty: 11 },
+    { key: 'decor/bone_fields/war_banner', tx: 19, ty: 18 },
+    { key: 'decor/bone_fields/war_banner', tx: 3, ty: 13 },
+    { key: 'decor/bone_fields/war_cart', tx: 11, ty: 7 },
+    { key: 'decor/bone_fields/war_cart', tx: 24, ty: 21 },
+    { key: 'decor/bone_fields/spear_row', tx: 32, ty: 21 },
+    { key: 'decor/bone_fields/spear_row', tx: 38, ty: 26 },
+    { key: 'decor/bone_fields/spear_row', tx: 41, ty: 17 },
+    { key: 'decor/bone_fields/spear_row', tx: 22, ty: 12 },
+    { key: 'decor/bone_fields/broken_column', tx: 30, ty: 7 },
+    { key: 'decor/bone_fields/broken_column', tx: 45, ty: 8 },
+    { key: 'decor/bone_fields/broken_column', tx: 15, ty: 13 },
+    { key: 'decor/bone_fields/bone_litter', tx: 26, ty: 10, flat: true },
+    { key: 'decor/bone_fields/bone_litter', tx: 38, ty: 15, flat: true },
+    { key: 'decor/bone_fields/bone_litter', tx: 10, ty: 17, flat: true },
+    { key: 'decor/bone_fields/bone_litter', tx: 34, ty: 19, flat: true },
+    { key: 'decor/bone_fields/bone_litter', tx: 23, ty: 18, flat: true },
+    { key: 'decor/bone_fields/bone_litter', tx: 14, ty: 3, flat: true },
+    { key: 'decor/bone_fields/fallen_shields', tx: 28, ty: 12, flat: true },
+    { key: 'decor/bone_fields/fallen_shields', tx: 34, ty: 25, flat: true },
+    { key: 'decor/bone_fields/fallen_shields', tx: 17, ty: 9, flat: true },
+    { key: 'decor/bone_fields/fallen_shields', tx: 43, ty: 15, flat: true },
+    { key: 'decor/bone_fields/fallen_shields', tx: 9, ty: 4, flat: true },
+  ],
   map: `
-RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
-RxxRRRRRRRRRRRRRxRRRRRbRbRRxRRRxxxxxxxxxxxxxxxxR
-RxxxRbxxxxxxxxxRxxxRxxxbbRxxRxRx#############xxR
-RxxRxxxxxxxxxxxxxxbxxxxbxbbbxxbx#^^^^^^^^^^^#xxR
+RRRRRRRRRRRRRRRRRRRRRRx==xRRRRRRRRRRRRRRRRRRRRRR
+RxxRRRRRRRRRRRRRxRRRRRb==xRxRRRxxxxxxxxxxxxxxxxR
+RxxxRbxxxxxxxxxRxxxRxxx==xxxRxRx#############xxR
+RxxRxxxxxxxxxxxxxxbxxxx==bbbxxbx#^^^^^^^^^^^#xxR
 RRRxxxbxxxxxxRxxxxxxxxxxxxxxxbxx#^^^^^^^^^^^#xxR
 RxxxxxxxxxxxxxxxxxxxbxxbxxxRxxxx#^^^^^^^^^^^xxxR
 RRRxxRxxkxxxxxxRxxxxRbbxxxxxbxxx#^^^^^^^^^^^#xxR

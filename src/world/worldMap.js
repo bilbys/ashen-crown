@@ -41,15 +41,22 @@ RR.regionAt = (px, py) => {
 
 RR.charInfo = (ch) => {
   const def = RR.LEGEND[ch] || { tile: 'missing' };
-  return { def, index: Math.max(0, RR.tileNames().indexOf(def.tile)) };
+  return { def, index: RR.Terrain.index?.get(def.tile) ?? Math.max(0, RR.tileNames().indexOf(def.tile)) };
 };
 
 RR.buildWorld = (scene, rows) => {
   const T = RR.TILE;
-  const data = rows.map((row) => [...row].map((ch) => RR.charInfo(ch).index));
+  const data = rows.map((row, y) => [...row].map((ch, x) => RR.Terrain.resolve(scene, RR.charInfo(ch).index, x, y)));
   const map = scene.make.tilemap({ data, tileWidth: T, tileHeight: T });
   const tileset = map.addTilesetImage('tileset', 'tileset', T, T, 0, 0);
   const layer = map.createLayer(0, tileset, 0, 0);
+  // Callers paint with base tile indexes (RR.charInfo, RR.tileNames); the layer shows this cell's regional art or variant.
+  const put = layer.putTileAt, baseCount = RR.Terrain.index.size;
+  layer.putTileAt = function (tile, x, y, ...rest) {
+    const t = put.call(this, typeof tile === 'number' && tile >= 0 && tile < baseCount ? RR.Terrain.resolve(scene, tile, x, y) : tile, x, y, ...rest);
+    RR.Terrain.touch(scene, x, y);
+    return t;
+  };
   const spawns = [];
   const unknown = new Set();
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
@@ -64,7 +71,7 @@ RR.buildWorld = (scene, rows) => {
   return { map, layer, rows, spawns, width, height, pixelW: width * T, pixelH: height * T };
 };
 
-// 1 pixel per tile, using each tile PNG's average color (computed at boot).
+// 1 pixel per tile, using the average color of the region's tile PNG (computed at boot).
 RR.drawMinimap = (scene, rows, key = 'minimap') => {
   if (scene.textures.exists(key)) scene.textures.remove(key);
   const w = rows[0].length, h = rows.length;
@@ -72,8 +79,8 @@ RR.drawMinimap = (scene, rows, key = 'minimap') => {
   const ctx = tex.getContext();
   const img = ctx.createImageData(w, h);
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    const c = RR.tileColors[RR.charInfo(ch).index] || [255, 0, 255];
-    const solid = RR.charInfo(ch).def.solid;
+    const { index, def: { solid } } = RR.charInfo(ch);
+    const c = RR.tileColors[RR.Terrain.art(index, RR.regionAt(x * RR.TILE, y * RR.TILE)).base] || [255, 0, 255];
     const i = (y * w + x) * 4;
     img.data[i] = c[0] * (solid ? 0.6 : 1); img.data[i + 1] = c[1] * (solid ? 0.6 : 1); img.data[i + 2] = c[2] * (solid ? 0.6 : 1); img.data[i + 3] = 255;
   }));

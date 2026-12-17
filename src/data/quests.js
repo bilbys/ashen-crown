@@ -17,6 +17,8 @@
 (() => {
 const done = (q) => ({ quest: q, is: 'done' });
 const begun = (q) => ({ quest: q, is: ['active', 'ready', 'done'] });
+// Blade quests follow the trials in src/world/trials.js: flags 'trial_<blade>_parts' and 'trial_<blade>_done'.
+// Their brazier and candle steps use getters, so the text shows the count and the atlas points at the next one.
 
 RR.QUEST_DEFS = {
   // ================================================================ ACT I: EMBERS
@@ -46,10 +48,12 @@ RR.QUEST_DEFS = {
     title: 'Blue Fire in the Ash', main: true, act: 1, giver: 'priest', turnIn: 'priest', region: 'ashen_wood',
     requires: { any: [done('mq_keeper'), begun('six_blades')] },
     summary: 'A blade that burns blue sleeps on an altar in the Ashen Wood.',
-    journal: 'West of Hollowmere the forest burned and never stopped smouldering. Somewhere in the Ashen Wood an altar still burns blue, and Brisingr lies upon it. The dead keep away from its light. Ysolde says it is the first of the six, and the one that will recognise me.',
+    journal: 'West of Hollowmere the forest burned and never stopped smouldering. Somewhere in the Ashen Wood an altar still burns blue, and Brisingr lies upon it. The dead keep away from its light. Ysolde says it is the first of the six, and the one that will recognise me. She also says it is chained: three braziers once burned around it, at Emberfall, by the Cinder Pool and in Wraith Hollow, and until they burn blue again the altar will not open. Lighting them will wake whatever was left to guard it.',
     journalDone: 'Brisingr woke in my hand with a sound like a held breath let go. One blade of six. Ysolde wept when she saw the blue light.',
     steps: [
       { type: 'reach', region: 'ashen_wood', text: 'Enter the Ashen Wood (west of Hollowmere)' },
+      { type: 'flag', flag: 'trial_brisingr_parts', get text() { const c = RR.Trials.count('brisingr'); return `Light the blue braziers of the Ashen Wood (${c.have}/${c.need})`; }, get target() { return RR.Trials.next('brisingr'); } },
+      { type: 'flag', flag: 'trial_brisingr_done', text: 'Wake and defeat the Cinder Warden at the altar', target: { region: 'ashen_wood', place: 'brisingr_clearing', tx: 6, ty: 13 } },
       { type: 'legendary', id: 'brisingr', text: 'Claim Brisingr from its altar', target: { region: 'ashen_wood', place: 'brisingr_clearing', tx: 6, ty: 13 } },
     ],
     rewards: { gold: 100, items: { potion_health: 2 } },
@@ -84,10 +88,12 @@ RR.QUEST_DEFS = {
     title: 'The Frozen Heart', main: true, act: 2, giver: 'witch', turnIn: null, region: 'frostfang',
     requires: begun('six_blades'),
     summary: 'Old Nettle dreamed of a heart of rime beating beneath Frostfang snow.',
-    journal: 'Old Nettle dreamed it three nights running: a heart of rime, still beating, under the Frostfang snow. A blade wearing the shape of a heart. Kaela the huntress keeps a lodge on the peaks; if anyone knows the paths, she does.',
+    journal: 'Old Nettle dreamed it three nights running: a heart of rime, still beating, under the Frostfang snow. A blade wearing the shape of a heart. Kaela the huntress keeps a lodge on the peaks; if anyone knows the paths, she does. Three sigils of old ice hold the altar shut. Break one and the cold starts mending it, so all three must fall in one run: the Glass Mere, the western drifts, the road to the lodge. Then the altar will send something out to meet me.',
     journalDone: 'Rimeheart is so cold it burns. The snow on the altar did not melt when I lifted it. Nothing about it will ever melt.',
     steps: [
       { type: 'reach', region: 'frostfang', text: 'Climb into the Frostfang Peaks (north)' },
+      { type: 'flag', flag: 'trial_rimeheart_parts', text: 'Break the three frost sigils within 45 seconds', get target() { return RR.Trials.next('rimeheart'); } },
+      { type: 'flag', flag: 'trial_rimeheart_done', text: 'Wake and defeat the Rime Sentinel at the summit altar', target: { region: 'frostfang', place: 'rimeheart_summit', tx: 24, ty: 3 } },
       { type: 'legendary', id: 'rimeheart', text: 'Claim Rimeheart from its altar', target: { region: 'frostfang', place: 'rimeheart_summit', tx: 24, ty: 3 } },
     ],
     rewards: { gold: 120, items: { potion_mana: 2 } },
@@ -96,10 +102,11 @@ RR.QUEST_DEFS = {
     title: 'Oath Beneath the Barrow', main: true, act: 2, giver: 'gravekeeper', turnIn: null, region: 'bone_fields',
     requires: begun('six_blades'),
     summary: 'The sexton speaks of a blade sworn to the dead, buried in the Bone Fields.',
-    journal: 'East lie the Bone Fields, where Arnhollow buried its armies and the armies did not stay buried. Sexton Hale says a blade called Grave Oath rests on an altar among the graves, and that the dead obey whoever holds it.',
+    journal: 'East lie the Bone Fields, where Arnhollow buried its armies and the armies did not stay buried. Sexton Hale says a blade called Grave Oath rests on an altar among the graves, and that the dead obey whoever holds it. They do not give it up for the asking. Speak the oath at the altar and the buried companies will rise to hear it, rank after rank, and their champion last.',
     journalDone: 'When I took Grave Oath the whole field went still, as if a thousand soldiers had come to attention.',
     steps: [
       { type: 'reach', region: 'bone_fields', text: 'Cross into the Bone Fields (east)' },
+      { type: 'flag', flag: 'trial_grave_oath_done', text: 'Speak the oath at the cemetery altar, hold against the dead and defeat their champion', target: { region: 'bone_fields', place: 'oath_cemetery', tx: 12, ty: 22 } },
       { type: 'legendary', id: 'grave_oath', text: 'Claim Grave Oath from the graveyard altar', target: { region: 'bone_fields', place: 'oath_cemetery', tx: 12, ty: 22 } },
     ],
     rewards: { gold: 120, items: { potion_soul: 1 } },
@@ -108,31 +115,38 @@ RR.QUEST_DEFS = {
     title: 'What the Fen Swallowed', main: true, act: 2, giver: 'witch', turnIn: null, region: 'weeping_fen',
     requires: begun('six_blades'),
     summary: 'A thirsting sword lies in the Drowned Crypt, watched by a colossus of bone.',
-    journal: 'The fen swallowed a crypt, and the crypt swallowed a sword that drinks souls. A colossus of bone guards it, stitched together from everyone the fen ever drowned. Nettle says the crypt key can be bought, if Pell is in a generous mood. He never is.',
+    journal: 'The fen swallowed a crypt, and the crypt swallowed a sword that drinks souls. A colossus of bone guards it, stitched together from everyone the fen ever drowned. Nettle says the crypt key can be bought, if Pell is in a generous mood. He never is. The sword was a healer\'s once, and its altar still wants the healer\'s cup: a chalice left in the crypt\'s north-west chamber. Pour it out and the drowned will come to drink.',
     journalDone: 'The Bone Colossus came apart like a collapsing house. Soulthirst was underneath, humming, hungry.',
     steps: [
       { type: 'reach', region: 'weeping_fen', text: 'Wade into the Weeping Fen (south)' },
       { type: 'boss', boss: 'boss_bone_colossus', text: 'Destroy the Bone Colossus in the Drowned Crypt', target: { region: 'weeping_fen', place: 'drowned_crypt_gate', tx: 36, ty: 23 } },
+      { type: 'flag', flag: 'trial_soulthirst_parts', text: 'Find the Healer\'s Chalice in the north-west chamber of the crypt' },
+      { type: 'flag', flag: 'trial_soulthirst_done', text: 'Pour out the chalice at the altar and outlast the drowned' },
       { type: 'legendary', id: 'soulthirst', text: 'Claim Soulthirst' },
     ],
     rewards: { gold: 200, items: { potion_soul: 2 } },
   },
   storms_edge: {
     title: "Storm's Edge", main: true, act: 2, giver: 'blacksmith', turnIn: 'blacksmith', region: 'hollowmere',
-    summary: 'Brann can reforge the shattered Stormbrand, given frost, fire and a rune to bind them.',
-    journal: 'Stormbrand hangs broken on Brann\'s wall in three pieces. He can bind it again with frost to temper it, fire to wake it and a rune to hold it: a frost shard from the peaks, an ember shard from the burning wood, and a rune stone. The dead hoard runes. So does Old Nettle.',
+    summary: 'Brann can reforge the shattered Stormbrand, given frost, fire, a rune, and the heart of a living storm.',
+    journal: 'Stormbrand hangs broken on Brann\'s wall in three pieces. He can bind it again with frost to temper it, fire to wake it and a rune to hold it: two frost shards from the peaks, two ember shards from the burning wood, and a rune stone. The dead hoard runes. So does Old Nettle. But a storm blade needs a storm. At the Field of Spears in the Bone Fields one spear has never stopped humming, and something in the clouds there answers when it is touched. Brann wants its heart.',
     journalDone: 'Brann struck the anvil once and the whole smithy flashed white. Stormbrand remembers what it is.',
-    steps: [{ type: 'collect', items: { frost_shard: 1, ember_shard: 1, rune_stone: 1 }, text: 'Find a frost shard, an ember shard and a rune stone' }],
-    rewards: { take: { frost_shard: 1, ember_shard: 1, rune_stone: 1 }, items: { stormbrand: 1 }, flags: ['stormbrand_forged'] },
+    steps: [
+      { type: 'collect', items: { storm_heart: 1 }, text: 'Call down the Tempest Warden at the Field of Spears and take its Storm Heart', get target() { return RR.Trials.next('stormbrand'); } },
+      { type: 'collect', items: { storm_heart: 1, frost_shard: 2, ember_shard: 2, rune_stone: 1 }, text: 'Gather the Storm Heart, 2 frost shards, 2 ember shards and a rune stone' },
+    ],
+    rewards: { take: { storm_heart: 1, frost_shard: 2, ember_shard: 2, rune_stone: 1 }, items: { stormbrand: 1 }, flags: ['stormbrand_forged'] },
   },
   last_cathedral: {
     title: 'The Last Cathedral', main: true, act: 2, giver: 'priest', turnIn: 'priest', region: 'bone_fields',
     requires: { all: [begun('six_blades'), { blades: 2 }] },
     summary: 'The Ash Knight holds Duskhold Cathedral, and the sixth blade with it.',
-    journal: 'Duskhold Cathedral was Ysolde\'s order\'s house until the Ash Knight took it. He was Isildur\'s sworn shield once. Now he keeps Duskreaver on his own altar and something else besides: the Sigil of the Crown, the king\'s seal, the only key to Blackspire Keep.',
+    journal: 'Duskhold Cathedral was Ysolde\'s order\'s house until the Ash Knight took it. He was Isildur\'s sworn shield once. Now he keeps Duskreaver on his own altar and something else besides: the Sigil of the Crown, the king\'s seal, the only key to Blackspire Keep. Ysolde says the blade will not leave its altar until evening is kept: two vesper candles, one in the west chapel and one in the east hall, and someone to stand the last hour.',
     journalDone: 'The Ash Knight knelt before he fell, as if someone had finally given him leave. Duskreaver was on the altar, and in his gauntlet, the Sigil of the Crown.',
     steps: [
       { type: 'boss', boss: 'boss_ash_knight', text: 'Slay the Ash Knight in Duskhold Cathedral', target: { region: 'bone_fields', place: 'duskhold_gate', tx: 38, ty: 8 } },
+      { type: 'flag', flag: 'trial_duskreaver_parts', get text() { const c = RR.Trials.count('duskreaver'); return `Light the vesper candles in the west chapel and the east hall (${c.have}/${c.need})`; } },
+      { type: 'flag', flag: 'trial_duskreaver_done', text: 'Keep the last hour at the altar of Duskreaver' },
       { type: 'legendary', id: 'duskreaver', text: 'Claim Duskreaver' },
     ],
     rewards: { gold: 300, items: { potion_health: 3 }, flags: ['ash_knight_slain'] },
@@ -375,6 +389,7 @@ if (RR.ITEMS) {
     K('tom_ring', 'Tom\'s Wedding Ring', 'items/rings/ring_bone', 'A plain brass band, worn thin on one side. Inside: "T. & E., always."'),
     K('kess_letter', 'Letter to Davin', 'items/scroll', 'Addressed in a careful hand to a man the sea took. The seal has been opened and closed many times.'),
     K('pell_manifest', 'Caravan Manifest', 'items/scroll', 'Twelve crates of glass, four of salt, one of "personal effects". Someone has underlined the last line twice.'),
+    { ...K('storm_heart', 'Storm Heart', 'guardians/storm_heart', 'It beats once for every strike, a little before the thunder. Hold it and the hair on your arms remembers the Field of Spears.'), rarity: 'epic' },
   ].forEach((it) => { if (!RR.ITEMS[it.id]) RR.ITEMS[it.id] = it; });
 }
 

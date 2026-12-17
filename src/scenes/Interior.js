@@ -32,6 +32,7 @@ RR.Interior = RR.registerScene(class extends RR.World {
     this._exitArmedAt = this.time.now + 600;
     this.autotile();
     this.dress(def);
+    this.safe('interior dressing', () => RR.Depths.dressInterior(this)); // wall trim, floor wear, window light, motes
     this.frameCamera();
     this.stopWithMenu();
     RR.bus.emit('interior:enter', { id });

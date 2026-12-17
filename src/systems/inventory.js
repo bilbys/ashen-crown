@@ -2,7 +2,8 @@
 // State lives in RR.state.inv (saved by RR.Save). Always read it through RR.Inventory getters:
 // a load replaces the contents, so never cache RR.state.inv.grid in another system.
 //
-// Slot object: {uid, id, qty, affixes?: [{id, stats}], up?: reforge level 1-5}.  Ref (drag and drop): {area:'grid', index} |
+// Slot object: {uid, id, qty, affixes?: [{id, stats}], up?: reforge level 1-5,
+// ng?: times a legendary blade was claimed again in New Game+}.  Ref (drag and drop): {area:'grid', index} |
 // {area:'equip', slot: one of RR.EQUIP_SLOTS} | {area:'hotbar', index}.
 RR.GRID_SIZE = 30;
 RR.EQUIP_SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring1', 'ring2', 'relic1', 'relic2'];
@@ -80,6 +81,9 @@ RR.Inventory = {
       Object.entries(this.upgradeStats(base, up)).forEach(([k, v]) => { stats[k] = Math.round(((stats[k] || 0) + v) * 1000) / 1000; });
       name = `+${up} ${name}`;
     }
+    // A legendary claimed again in New Game+: "Brisingr+", 5% more damage each time.
+    const ng = slotObj.ng || 0;
+    if (ng) { stats.damage = Math.round((stats.damage || 0) + Math.max(ng, (base.stats.damage || 0) * 0.05 * ng)); name += '+'.repeat(Math.min(ng, 3)); }
     return { ...base, name, baseName: base.name, stats, affixes: slotObj.affixes || [], uid: slotObj.uid, qty: slotObj.qty, up };
   },
 
@@ -138,8 +142,31 @@ RR.Inventory = {
   },
   // How many of `id` fit (without affixes).
   room(id) {
+    if (this.carried(id)) return 1; // New Game+: it is strengthened, not added
     const max = this.stackMax(id);
     return this.grid.reduce((n, s) => n + (!s ? max : s.id === id && !s.affixes && max > 1 ? max - s.qty : 0), 0);
+  },
+
+  // ---------- New Game+: a legendary weapon you already carry burns brighter instead of being doubled
+  carried(id) {
+    const it = RR.Progress?.ngPlus > 0 ? this.def(id) : null;
+    if (!it?.legendary || it.type !== 'weapon') return null;
+    return this.grid.find((s) => s?.id === id) || RR.EQUIP_SLOTS.map((k) => this.equipment[k]).find((s) => s?.id === id) || null;
+  },
+  temper(id) {
+    const it = this.def(id);
+    if (!(RR.Progress?.ngPlus > 0) || !it?.legendary || it.type !== 'weapon') return false;
+    RR.Progress.reclaim(id);
+    const s = this.carried(id);
+    if (!s) return false;
+    if ((s.ng || 0) < RR.Progress.ngPlus) {
+      s.ng = (s.ng || 0) + 1;
+      RR.bus.emit('toast', { text: `${it.name} remembers you, and burns brighter`, color: RR.RARITY.legendary.css });
+      if (this.equipment.weapon === s) RR.bus.emit('equip:changed', { slot: 'weapon', item: this.itemOf(s) });
+    }
+    RR.bus.emit('item:added', { id, qty: 1, item: it });
+    this.changed();
+    return true;
   },
 
   // ---------- add / remove
@@ -148,6 +175,7 @@ RR.Inventory = {
     if (id === 'gold') { this.addGold(qty); return true; }
     const it = this.def(id);
     if (!it || qty < 1) return false;
+    if (this.temper(id)) return true;
     if (opts.affixes?.length) {
       const i = this.firstEmpty();
       if (i < 0) return false;
@@ -166,6 +194,7 @@ RR.Inventory = {
   },
   // Put an existing slot object into the grid (keeps uid/affixes). -> bool
   addSlot(slotObj) {
+    if (!slotObj.uid && this.temper(slotObj.id)) return true;
     if (!slotObj.affixes && this.stackMax(slotObj.id) > 1) return this.add(slotObj.id, slotObj.qty);
     const i = this.firstEmpty();
     if (i < 0) return false;
@@ -473,7 +502,7 @@ RR.Inventory = {
 RR.Stats = {
   BASE: { damage: 4, speed: 1, reach: 16, armor: 0, maxHp: 100, maxStamina: 100, maxMana: 60, manaRegen: 2, spellPower: 0,
     crit: 0.05, critMult: 1.5, moveSpeed: 1, lifesteal: 0, poisonResist: 0 },
-  // Weapons set damage/speed/reach; everything else (gear, set bonuses, buffs) adds on top of BASE.
+  // Weapons set damage/speed/reach; everything else (gear, set bonuses, levels, buffs) adds on top of BASE.
   get() {
     const inv = RR.Inventory, out = { ...this.BASE };
     const weapon = inv.itemOf(inv.equipment.weapon);
@@ -482,6 +511,8 @@ RR.Stats = {
     RR.EQUIP_SLOTS.forEach((k) => { const it = inv.itemOf(inv.equipment[k]); if (it) add(it.stats); });
     const sets = RR.Sets?.bonusStats?.();
     if (sets) add(sets);
+    const grown = RR.Progress?.stats?.(); // levels and perks
+    if (grown) { add(grown); out.damage *= 1 + (grown.damagePct || 0); }
     const now = Date.now();
     inv.buffs.forEach((b) => { if (b.until > now && b.stats) add(b.stats); });
     if (weapon) { out.speed = Math.max(0.4, out.speed); out.reach = out.reach || this.BASE.reach; }

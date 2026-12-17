@@ -13,6 +13,12 @@ RR.dungeons.duskhold_cathedral = {
     { id: 'bell_ossuary', name: 'Bell Ossuary', tx: 36, ty: 24, loot: ['bonewright_gloves'], gold: 90 },
   ],
   windows: true,
+  decor: [ // the apse: a rose window between two swordbearing angels, over the eclipse of the order
+    { key: 'dungeon/props/seal_dusk', tx: 21.5, ty: 5, flat: true },
+    { key: 'dungeon/props/rose_window', tx: 21.5, ty: 1, light: { radius: 80, color: 0x9a8aff, intensity: 0.8, flicker: 'magic', oy: 20 } },
+    ...[15.5, 26.5].map((tx) => ({ key: 'dungeon/props/angel', tx, ty: 1 })),
+    ...[11, 18, 24, 31].map((tx) => ({ key: 'dungeon/props/banner_dusk', tx, ty: 1 })),
+  ],
   // key: 'cathedral_key', // uncomment to lock the door until the player carries this item
   exit: { region: 'bone_fields' }, // next to the region's D door (read at runtime)
   map: `

@@ -20,8 +20,11 @@ RR.dungeons.blackspire_keep = {
   ],
   decor: [
     { key: 'keep/ashen_throne', tx: 23.5, ty: 3, light: { radius: 90, color: 0xc03030, intensity: 0.85, flicker: 'magic', oy: -38 } },
-    ...[12, 17, 30, 35].map((tx) => ({ key: 'keep/banner_hollow', tx, ty: 1 })),
-    ...[9, 16, 31, 38].map((tx) => ({ key: 'keep/banner_hollow', tx, ty: 22 })),
+    { key: 'dungeon/props/seal_crown', tx: 23.5, ty: 7, flat: true },
+    { key: 'dungeon/props/crown_relief', tx: 23.5, ty: 1 },
+    { key: 'dungeon/props/chain_big', tx: 18.5, ty: 1 }, { key: 'dungeon/props/chain', tx: 28, ty: 1 },
+    ...[12, 16, 31, 35].map((tx) => ({ key: 'keep/banner_hollow', tx, ty: 1 })),
+    ...[8, 16, 31, 39].map((tx) => ({ key: 'keep/banner_hollow', tx, ty: 22 })),
     ...[10, 17, 30, 37].map((tx) => ({ key: 'keep/fallen_statue', tx, ty: 25 })),
   ],
   map: `

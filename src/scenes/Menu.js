@@ -1,5 +1,6 @@
 // Title screen of Ashen Crown: a slow pan over the realm at night with ash falling, the logo, "Press any key", then the main menu.
-// New Game opens the CharacterCreator scene, which starts the game itself.
+// New Game opens the CharacterCreator scene, which starts the game itself. New Game+ appears once the saved journey is finished;
+// starting over never loses the old journey: RR.Save keeps it as a backup, offered here as "Earlier Journey".
 RR.START_SCENE = 'Menu';
 
 RR.Menu = RR.registerScene(class extends Phaser.Scene {
@@ -22,10 +23,11 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     this.logo = add(this.add.image(RR.VIEW_W / 2, 22, 'ui/logo').setOrigin(0.5, 0));
     this.press = add(K.text(this, RR.VIEW_W / 2, 186, 'PRESS ANY KEY', { color: C.bone, align: 'center', fx: 'outline', letterSpacing: 1 }));
     this.tweens.add({ targets: this.press, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.4', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
+    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.6', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
     this.menuBox = null;
     this.settings = null;
     this.dialog = null;
+    this.page = null;
     this.awake = false;
     this.leaving = false;
 
@@ -106,23 +108,80 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     const hasSave = !!RR.Save?.hasSave?.();
     const items = [];
     if (hasSave) items.push({ label: 'Continue', onSelect: () => this.start(true) });
+    if (RR.Save?.canNewGamePlus?.()) items.push({ label: 'New Game+', onSelect: () => this.confirmNewPlus() });
     items.push({ label: 'New Game', onSelect: () => (hasSave ? this.confirmNew() : this.createCharacter()) });
     items.push({ label: 'Settings', onSelect: () => this.openSettings() });
+    if (RR.Feats) items.push({ label: `Feats  ${RR.Feats.count().have}/${RR.Feats.count().need}`, onSelect: () => this.openFeats() });
+    if (RR.Save?.hasBackup?.()) items.push({ label: 'Earlier Journey', onSelect: () => this.confirmRestore() });
     if (RR.Save?.exportFile) items.push({ label: 'Export Save', disabled: !hasSave, onSelect: () => { RR.Save.exportFile(); this.flash('Save exported'); } });
     if (RR.Save?.importFile) items.push({ label: 'Import Save', onSelect: () => RR.Save.importFile() });
-    this.menu = K.menu(this, RR.VIEW_W / 2, 0, items, { spacing: 15, fx: 'outline' });
+    this.menu = K.menu(this, RR.VIEW_W / 2, 0, items, { spacing: items.length > 6 ? 13 : 15, fx: 'outline' });
     this.menuBox = this.menu.container;
-    this.menuBox.y = Math.round(176 - (items.length * 15) / 2 + 8);
+    const step = items.length > 6 ? 13 : 15;
+    this.menuBox.y = Math.max(118, Math.round(184 - (items.length * step) / 2));
     this.hud.add(this.menuBox);
     this.menuBox.setAlpha(0);
     this.tweens.add({ targets: this.menuBox, alpha: 1, duration: 400 });
   }
 
-  confirmNew() {
+  ask(text, onYes, yes) {
     this.menu.setActive(false);
-    this.dialog = RR.UIKit.confirm(this, 'Begin anew? Your current journey will be lost.', () => { this.dialog = null; this.createCharacter(); },
-      () => { this.dialog = null; this.menu.setActive(true); }, { yes: 'Begin', no: 'Cancel' });
+    this.dialog = RR.UIKit.confirm(this, text, () => { this.dialog = null; onYes(); }, () => { this.dialog = null; this.menu.setActive(true); }, { yes, no: 'Cancel' });
     this.hud.add(this.dialog);
+  }
+
+  confirmNew() { this.ask('Begin anew? This replaces your current journey.', () => this.createCharacter(), 'Begin'); }
+
+  confirmNewPlus() {
+    this.ask('Begin again with your gear and skills? The story restarts and foes grow stronger. Your finished journey is kept.', () => this.startPlus(), 'Begin');
+  }
+
+  confirmRestore() {
+    const d = RR.Save.read(RR.Save.BACKUP_KEY)?.state?.progress, lv = d?.level ? ` (level ${d.level}${d.ngPlus ? ', New Game+' : ''})` : '';
+    this.ask(`Return to your earlier journey${lv}? It trades places with the current one.`, () => {
+      const ok = RR.Save.restoreBackup();
+      this.showMenu();
+      this.flash(ok ? 'Journey restored' : 'Could not restore it');
+    }, 'Return');
+  }
+
+  startPlus() {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.cameras.main.fadeOut(700, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      let ok = false;
+      try { ok = RR.Save.newGamePlus(); } catch (e) { console.warn('[Menu] New Game+ failed', e); }
+      if (!ok) { // nothing was changed: back to the menu
+        this.leaving = false;
+        this.cameras.main.fadeIn(300, 0, 0, 0);
+        this.showMenu();
+        this.flash('New Game+ could not be started');
+        return;
+      }
+      const start = RR.NEW_GAME_START;
+      if (start?.scene && this.scene.get(start.scene)) this.scene.start(start.scene, start.data); else this.scene.start('World');
+    });
+  }
+
+  // ------------------------------------------------------------ feats page: two columns of medals
+  openFeats() {
+    const K = RR.UIKit, C = K.colors, W = 456, H = 256, list = RR.Feats.list(), n = RR.Feats.count();
+    this.menu.setActive(false);
+    this.tweens.add({ targets: [this.menuBox, this.logo, this.glow], alpha: 0, duration: 120 });
+    const c = this.page = this.add.container(RR.VIEW_W / 2, RR.VIEW_H / 2), rows = Math.ceil(list.length / 3);
+    c.add([K.panel(this, -W / 2, -H / 2, W, H), ...K.header(this, 0, -H / 2 + 8, 'FEATS')]);
+    c.add(K.text(this, W / 2 - 14, -H / 2 + 12, `${n.have} / ${n.need}`, { color: C.goldHi, align: 'right' }));
+    list.forEach((f, i) => {
+      const x = -W / 2 + 12 + Math.floor(i / rows) * 146, y = -H / 2 + 33 + (i % rows) * 21;
+      c.add(this.add.image(x + 8, y + 8, f.earned ? 'growth/feat_medal' : 'growth/feat_locked'));
+      c.add(K.text(this, x + 20, y, f.name, { color: f.earned ? C.goldHi : C.muted }));
+      const more = !f.earned && f.need > 1 ? ` ${f.have}/${f.need}` : '';
+      c.add(K.text(this, x + 20, y + 10, f.text + more, { font: 'small', color: f.earned ? C.boneDim : 0x5b5864 }));
+    });
+    c.add(K.button(this, -36, H / 2 - 24, 'Back', () => this.back(), { w: 72, h: 17 }));
+    this.hud.add(c);
+    K.popIn(this, c);
   }
 
   openSettings() {
@@ -132,12 +191,13 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     this.hud.add(this.settings);
   }
 
-  // Esc / Back: closes the dialog or settings panel
+  // Esc / Back: closes the dialog, the settings panel or the feats page
   back() {
     if (this.dialog) { this.dialog.cancel(); return; }
-    if (!this.settings) return;
+    if (!this.settings && !this.page) return;
     RR.bus.emit('ui:click', {});
-    this.settings.destroy(); this.settings = null;
+    this.settings?.destroy(); this.settings = null;
+    this.page?.destroy(); this.page = null;
     this.tweens.add({ targets: [this.menuBox, this.logo], alpha: 1, duration: 160 });
     this.tweens.add({ targets: this.glow, alpha: 0.45, duration: 160 });
     this.menu.setActive(true);

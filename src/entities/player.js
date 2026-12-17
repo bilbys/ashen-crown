@@ -1,5 +1,6 @@
 // The player: tight 8-way movement, mouse aim, 3-hit light combo (LMB), charged heavy (hold RMB),
 // dodge roll with i-frames (Space/Shift), stamina, HP. Talks to the rest of the game via RR.bus player:* events.
+// Perks (the skill tree) hook in through `perks()`: RR.Perks in src/systems/progression.js.
 // States: idle | walk | swing | heavyCharge | heavy | roll | hurt | dead
 RR.PLAYER_TUNING = {
   // cancel: ms after the active frames end when the next light swing (or a roll) may cut the recovery short.
@@ -12,6 +13,9 @@ RR.PLAYER_TUNING = {
   hurt: { time: 180, iframes: 400 },
   buffer: 220, // ms an attack/roll press is remembered (presses made during an action wait for it to allow them)
 };
+
+// The fourth hit of the combo (perk Fourth Cut): a full spin.
+RR.PLAYER_TUNING.spin = { arc: 360, time: 420, active: 110, activeEnd: 230, mult: 1.7, knock: 240 };
 
 RR.WEAPON_TINT = { brisingr: 0x5aa0e8, duskreaver: 0x8a4ad0, rimeheart: 0xa8dcff, soulthirst: 0x40e0c8, stormbrand: 0xc8d0ff, grave_oath: 0x6ac070, anduril: 0xe8f0ff };
 
@@ -137,6 +141,8 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     return d;
   }
 
+  perks() { return RR.Perks || null; }
+
   restoreStamina(n) { this.stamina = Math.min(this.maxStamina, this.stamina + n); this.emitStamina(); }
 
   isInvulnerable() { return this.state === 'dead' || this.scene.time.now < this.iframesUntil || (this.state === 'roll' && this.stateT >= RR.PLAYER_TUNING.roll.iStart && this.stateT <= RR.PLAYER_TUNING.roll.iEnd); }
@@ -144,7 +150,10 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
   // Raw damage (armor is applied by RR.Combat.hit). Returns damage taken (0 when invulnerable).
   hurt(dmg, source, opts = {}) {
     if (this.state === 'dead' || (!opts.dot && this.isInvulnerable())) return 0;
-    dmg = Math.max(1, Math.round(dmg));
+    const perks = this.perks(), braced = this.state === 'heavyCharge' && perks?.r('iron_stance');
+    dmg = Math.max(1, Math.round(perks ? perks.incoming(this, dmg, opts) : dmg));
+    if (dmg >= this.hp && perks?.lastStand(this)) dmg = Math.max(0, this.hp - 1); // Last Stand: left with 1 health
+    const safeUntil = this.iframesUntil;
     this.hp = Math.max(0, this.hp - dmg);
     const scene = this.scene;
     this.emitHp(-dmg);
@@ -156,7 +165,8 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     RR.FX.shake(scene, 0.006, 150);
     RR.FX.blood(scene, this.x, this.y - 5, opts.angle, { count: 5 });
     if (this.hp <= 0) { this.die(); return dmg; }
-    this.iframesUntil = scene.time.now + RR.PLAYER_TUNING.hurt.iframes;
+    this.iframesUntil = Math.max(safeUntil, scene.time.now + RR.PLAYER_TUNING.hurt.iframes);
+    if (braced) return dmg; // Iron Stance: keep charging
     this.cancelAction();
     this.setState('hurt');
     const a = opts.angle ?? (source ? Phaser.Math.Angle.Between(source.x, source.y, this.x, this.y) : 0);
@@ -196,10 +206,10 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
   // Called by RR.Combat.hit when an attack is evaded by i-frames. Early in a roll that is a perfect dodge.
   onEvade(attacker) {
     const T = RR.PLAYER_TUNING.roll, scene = this.scene;
-    if (this.state !== 'roll' || this.perfectDone || this.stateT > T.perfect) return;
+    if (this.state !== 'roll' || this.perfectDone || this.stateT > (this.perks()?.perfectMs(T.perfect) ?? T.perfect)) return;
     this.perfectDone = true;
     this.restoreStamina(T.stamina + 10);
-    this.riposteUntil = scene.time.now + T.riposte;
+    this.riposteUntil = scene.time.now + T.riposte + (this.perks()?.r('cold_riposte') ? 1000 : 0);
     RR.FX.slowmo(scene, 0.3, 380);
     RR.FX.screenFlash(scene, 0xe8f0ff, 0.16, 160);
     RR.playOnce(scene, 'fx/parry_flash', this.x, this.y - 6, { fps: 22, depth: this.y + 60, blend: Phaser.BlendModes.ADD });
@@ -246,13 +256,14 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const T = RR.PLAYER_TUNING;
     delta *= RR.FX.timeScale(scene);
     this.stateT += delta;
+    const perks = this.perks();
     this.refreshStats(true); // RR.Stats is read fresh every frame (never cached across frames)
     const { dx, dy } = this.moveInput();
     if (this.state !== 'dead') this.updateAim(dx, dy);
 
     // Stamina regen after a short delay.
     if (this.state !== 'dead' && this.stamina < this.maxStamina && time - this.staminaUsedAt > T.stamina.delay && this.state !== 'heavyCharge' && this.state !== 'roll') {
-      this.stamina = Math.min(this.maxStamina, this.stamina + T.stamina.regen * (delta / 1000));
+      this.stamina = Math.min(this.maxStamina, this.stamina + (perks?.staminaRegen(T.stamina.regen) ?? T.stamina.regen) * (delta / 1000));
       this.emitStamina();
     }
 
@@ -275,7 +286,8 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
       if (this.stamina >= T.heavy.stamina * 0.5 && rmbHeld) this.startCharge();
     }
 
-    const speed = this.stats.moveSpeed * RR.Combat.slowOf(this);
+    const speed = this.stats.moveSpeed * RR.Combat.slowOf(this) * (perks?.travelSpeed() ?? 1);
+    const chargeMs = perks?.chargeMs(T.heavy.charge) ?? T.heavy.charge;
     let vx = 0, vy = 0;
     const len = Math.hypot(dx, dy) || 1;
     switch (this.state) {
@@ -289,8 +301,8 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
       case 'swing': case 'heavy': this.updateSwing(dx / len, dy / len, speed); break;
       case 'heavyCharge': {
         this.setVelocity((dx / len) * speed * 0.4, (dy / len) * speed * 0.4);
-        const charged = this.stateT >= T.heavy.charge;
-        this.drawChargeRing(Math.min(1, this.stateT / T.heavy.charge), time);
+        const charged = this.stateT >= chargeMs;
+        this.drawChargeRing(Math.min(1, this.stateT / chargeMs), time);
         if (charged && !this.chargeReady) {
           this.chargeReady = true;
           RR.FX.flash(this, 70);
@@ -386,7 +398,8 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
 
   // ---------------------------------------------------------------- attacks
   startSwing(heavy) {
-    const T = RR.PLAYER_TUNING, scene = this.scene;
+    const T = RR.PLAYER_TUNING, scene = this.scene, perks = this.perks();
+    this.comboMax = perks?.comboMax() ?? 3;
     this.chargeFx?.destroy(); this.chargeFx = null; this.chargeReady = false;
     this.chargeRing?.destroy(); this.chargeRing = null;
     if (heavy) {
@@ -394,10 +407,10 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
       this.combo = 0;
     } else {
       const chaining = this.state === 'swing' || scene.time.now - this.lastSwingEnd < T.light.comboWindow;
-      this.combo = chaining && this.combo < 3 ? this.combo + 1 : 1;
+      this.combo = chaining && this.combo < this.comboMax ? this.combo + 1 : 1;
     }
-    const cfg = heavy ? T.heavy : this.combo === 3 ? { ...T.light, ...T.finisher } : T.light;
-    const spd = Math.max(0.4, this.stats.speed || 1);
+    const cfg = heavy ? T.heavy : this.lightCfg();
+    const spd = Math.max(0.4, this.stats.speed || 1) * (perks?.swingSpeed(scene) ?? 1);
     this.swingTime = cfg.time / spd;
     this.swingActive = [cfg.active / spd, cfg.activeEnd / spd];
     this.swingHeavy = heavy;
@@ -406,10 +419,16 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     this.hitSet = new Set();
     this.slashDone = false;
     this.setState(heavy ? 'heavy' : 'swing');
-    const lunge = heavy ? cfg.lunge : cfg.lunge * (this.combo === 3 ? 1.5 : 1);
+    const lunge = heavy ? cfg.lunge : cfg.lunge * (this.combo >= 3 ? 1.5 : 1);
     this.setVelocity(Math.cos(this.swingAngle) * lunge, Math.sin(this.swingAngle) * lunge);
     RR.FX.dust(scene, this.x, this.y + 1, { count: heavy ? 5 : 2 });
     RR.bus.emit('player:swing', { heavy, weapon: this.stats.weapon });
+  }
+
+  // Tuning of the current light swing: 3rd hit = finisher, 4th (perk) = spin.
+  lightCfg() {
+    const T = RR.PLAYER_TUNING;
+    return this.combo >= 4 ? { ...T.light, ...T.spin } : this.combo === 3 ? { ...T.light, ...T.finisher } : T.light;
   }
 
   updateSwing(mx, my, speed) {
@@ -423,38 +442,48 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
 
     if (t >= a0 && !this.slashDone) {
       this.slashDone = true;
-      const heavy = this.swingHeavy, finisher = !heavy && this.combo === 3;
-      RR.FX.slash(this.scene, this.x, this.y - 5, this.swingAngle, {
+      const heavy = this.swingHeavy, finisher = !heavy && this.combo >= 3;
+      if (!heavy && this.combo >= 4) this.spinFx();
+      else RR.FX.slash(this.scene, this.x, this.y - 5, this.swingAngle, {
         tint: this.weaponTint, scale: heavy ? 1.35 : finisher ? 1.15 : 0.9, flip: this.swingDir < 0, offset: heavy ? 10 : 8,
       });
       if (heavy) RR.FX.shake(this.scene, 0.002, 80);
+      this.perks()?.onSlash(this, heavy, !heavy && this.combo >= this.comboMax);
     }
     if (t >= a0 && t <= a1) this.swingHits();
     if (t >= this.swingTime) {
       this.lastSwingEnd = this.scene.time.now;
-      if (this.swingHeavy || this.combo >= 3) this.combo = 0;
+      if (this.swingHeavy || this.combo >= this.comboMax) this.combo = 0;
       this.hitSet = null;
       this.setState('idle');
     }
   }
 
   swingHits() {
-    const T = RR.PLAYER_TUNING;
-    const heavy = this.swingHeavy, cfg = heavy ? T.heavy : T.light;
+    const heavy = this.swingHeavy, finisher = !heavy && this.combo >= 3;
+    const cfg = heavy ? RR.PLAYER_TUNING.heavy : this.lightCfg();
     const reachBonus = (this.stats.reach || 22) - 22;
     const targets = RR.Combat.inArc(RR.Combat.foesOf(this, this.x, this.y - 3, cfg.reach + reachBonus + 16), this.x, this.y - 3,
       this.swingAngle, Phaser.Math.DegToRad(cfg.arc / 2), cfg.reach + reachBonus);
-    const finisher = !heavy && this.combo === 3;
     for (const t of targets) {
       if (this.hitSet.has(t)) continue;
       this.hitSet.add(t);
-      let dmg = this.stats.damage * (heavy ? cfg.mult : finisher ? T.finisher.mult : 1);
+      let dmg = this.stats.damage * (cfg.mult ?? 1);
       dmg *= Phaser.Math.FloatBetween(0.9, 1.1);
       // Riposte after a perfect dodge: the first hit lands as a boosted crit.
       let crit;
-      if (this.scene.time.now < (this.riposteUntil || 0)) { crit = true; dmg *= 1.3; this.riposteUntil = 0; }
-      RR.Combat.hit(this, t, { dmg, crit, knock: finisher ? T.finisher.knock : cfg.knock, heavy, weapon: this.stats.weapon, finisher, combo: this.combo });
+      if (this.scene.time.now < (this.riposteUntil || 0)) { crit = true; dmg *= 1.3; this.riposteUntil = 0; this.riposteSwing = this.perks()?.r('cold_riposte') ? this.hitSet : null; }
+      else if (this.riposteSwing && this.riposteSwing === this.hitSet) { crit = true; dmg *= 1.3; } // Cold Riposte: the whole swing
+      RR.Combat.hit(this, t, { dmg, crit, knock: cfg.knock, heavy, weapon: this.stats.weapon, finisher, combo: this.combo, status: finisher && this.combo >= this.comboMax ? this.perks()?.finisherStatus(this) : undefined });
     }
+  }
+
+  // The spin of the fourth hit: four arcs around the player and a ring of steel.
+  spinFx() {
+    const scene = this.scene;
+    for (let i = 0; i < 4; i++) scene.time.delayedCall(i * 26, () => this.active && RR.FX.slash(scene, this.x, this.y - 5, this.swingAngle + (i * Math.PI) / 2, { tint: this.weaponTint, scale: 1, offset: 9 }));
+    RR.FX.ring(scene, this.x, this.y - 2, { r0: 8, r1: 28, color: this.weaponTint, ms: 240, width: 2 });
+    RR.FX.shake(scene, 0.003, 100);
   }
 
   startCharge() {
@@ -473,7 +502,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     if (this.state === 'heavyCharge') this.cancelAction();
     const len = Math.hypot(dx, dy);
     this.rollDir = len ? { x: dx / len, y: dy / len } : { x: Math.cos(this.aimAngle), y: Math.sin(this.aimAngle) };
-    this.useStamina(T.roll.stamina);
+    this.useStamina(this.perks()?.rollCost(T.roll.stamina) ?? T.roll.stamina);
     this.setState('roll');
     this._lastImg = -1;
     this.perfectDone = false;
@@ -481,6 +510,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const spin = this.rollDir.x < 0 ? -360 : 360;
     this.scene.tweens.add({ targets: this, angle: spin, duration: T.roll.time, onComplete: () => this.active && this.setAngle(0) });
     RR.FX.dust(this.scene, this.x, this.y + 1, { count: 4, speed: 22 });
+    this.perks()?.onRoll(this);
     RR.bus.emit('player:roll', {});
   }
 
@@ -492,7 +522,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     let ang;
     let dist = 4;
     if (this.state === 'swing' || this.state === 'heavy') {
-      const arc = Phaser.Math.DegToRad((this.swingHeavy ? RR.PLAYER_TUNING.heavy.arc : RR.PLAYER_TUNING.light.arc) / 2 + 10);
+      const arc = Phaser.Math.DegToRad((this.swingHeavy ? RR.PLAYER_TUNING.heavy.arc : this.combo >= 4 ? 340 : RR.PLAYER_TUNING.light.arc) / 2 + 10);
       const p = Phaser.Math.Clamp(this.stateT / this.swingActive[1], 0, 1);
       const e = 1 - Math.pow(1 - p, 3);
       ang = this.swingAngle + this.swingDir * (-arc + 2 * arc * e);

@@ -1,5 +1,6 @@
 // Legendary altars ('L' on the map). The sword on an altar is chosen by the region/dungeon it stands in.
-// Taking one plays a short ceremony, adds it to the inventory, equips it and remembers it in RR.ns('world').
+// An altar is sealed (chains of light) until its dungeon boss is dead and its trial is done (src/world/trials.js).
+// Taking a blade plays a short ceremony, adds it to the inventory, equips it and remembers it in RR.ns('world').
 RR.ALTAR_SWORDS = {
   ashen_wood: 'brisingr', frostfang: 'rimeheart', bone_fields: 'grave_oath',
   drowned_crypt: 'soulthirst', duskhold_cathedral: 'duskreaver',
@@ -17,6 +18,7 @@ RR.spawners.altar = (scene, s) => {
   // dungeon altars stay sealed until that dungeon's boss has fallen (if the map has a boss)
   const bossCh = scene.isDungeon && scene.world.spawns.find((sp) => (sp.ch === 'X' || sp.ch === 'O') && RR.LEGEND[sp.ch]?.spawn);
   const sealed = () => bossCh && !RR.worldState().bossesKilled[scene.dungeonId];
+  const warded = () => sealed() || !RR.Trials.done(id);
   const deco = [];
 
   const dress = () => {
@@ -35,15 +37,37 @@ RR.spawners.altar = (scene, s) => {
       }
     }
     deco.push(RR.Lights.add(scene, { x: s.x, y: by - 16 }, { radius: 72, color, intensity: 1, flicker: 'magic' }));
+    if (warded()) {
+      const ward = scene.add.sprite(s.x, by, 'guardians/ward').setOrigin(0.5, 1).setDepth(by + 3).play('guardians/ward');
+      scene.tweens.add({ targets: ward, alpha: 0.65, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      deco.push(ward);
+    }
   };
   dress();
 
+  // The chains break when the trial is won (or the boss that held the last of them falls).
+  const unseal = () => {
+    if (taken() || !deco.length) return;
+    dress();
+    if (warded()) return;
+    RR.FX?.ring?.(scene, s.x, by - 14, { r0: 6, r1: 70, color, ms: 700 });
+    RR.FX?.shake?.(scene, 0.005, 250);
+    RR.LegendaryCore?.util.burst(scene, s.x, by - 14, 'fx/blue_ember', { count: 24, speed: 80, life: 800, tint: color });
+    RR.worldMessage(scene, s.x, by - 34, 'The ward is broken', '#e8d8b0');
+  };
+  const onTrial = (e) => { if (e?.id === id) unseal(); };
+  const onBoss = (e) => { if (bossCh && e?.killed && e.enemy?.scene === scene) scene.time.delayedCall(0, unseal); };
+  RR.bus.on('trial:complete', onTrial);
+  RR.bus.on('boss:end', onBoss);
+  scene.events.once('shutdown', () => { RR.bus.off('trial:complete', onTrial); RR.bus.off('boss:end', onBoss); });
+
   RR.Interact.add(scene, altar, {
-    label: () => (sealed() ? 'Sealed by a dark ward' : `Take ${RR.ITEMS?.[id]?.name || RR.SWORD_NAMES[id]}`),
+    label: () => (sealed() ? 'Sealed by a dark ward' : warded() ? RR.Trials.altarLabel(scene, id) : `Take ${RR.ITEMS?.[id]?.name || RR.SWORD_NAMES[id]}`),
     range: 26,
-    enabled: () => !taken(),
+    enabled: () => !taken() && !scene._trials?.enc, // quiet while a trial is being fought
     onUse: () => {
       if (sealed()) { RR.worldMessage(scene, s.x, by - 34, 'Its guardian still lives', '#a3201c'); return; }
+      if (warded()) { RR.Trials.useAltar(scene, id); return; }
       // Never empty the altar into a full satchel: the blade would be lost.
       if (RR.Inventory?.room && RR.Inventory.room(id) < 1) { RR.worldMessage(scene, s.x, by - 34, 'Your satchel is full', '#a3201c'); return; }
       RR.takeLegendary(scene, altar, id, color, dress);
@@ -119,7 +143,7 @@ RR.addWorldPlugin({
   name: 'shrines',
   create(scene) {
     if (!scene.isDungeon) return;
-    const onEnd = ({ killed }) => { if (killed && scene.sys.isActive()) RR.worldState().bossesKilled[scene.dungeonId] = true; };
+    const onEnd = ({ killed, enemy }) => { if (killed && !enemy?.def?.guardian && scene.sys.isActive()) RR.worldState().bossesKilled[scene.dungeonId] = true; };
     RR.bus.on('boss:end', onEnd);
     scene.events.once('shutdown', () => RR.bus.off('boss:end', onEnd));
   },

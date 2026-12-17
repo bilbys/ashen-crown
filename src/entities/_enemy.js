@@ -2,7 +2,8 @@
 // FSM: idle -> wander -> chase -> windup (readable tell) -> attack -> recover, plus hurt (stagger), return (leash) and dead.
 // Types live in RR.ENEMY_TYPES (entities/enemies.js, bosses.js, isildur.js); spawn with RR.spawnEnemy(scene, type, x, y, opts).
 // opts: {elite, ally, small, noLoot, summoned, tier, spawn (map spawn record)}
-// Stats scale with the tier of the region/dungeon they spawn in (RR.TIER_SCALE in systems/combat.js).
+// Stats scale with the tier of the region/dungeon they spawn in (RR.TIER_SCALE in systems/combat.js). `tier` stays 1-4 (loot,
+// summons); `power` adds one per New Game+ cycle and drives health, damage and poise.
 RR.ENEMY_TYPES = RR.ENEMY_TYPES || {};
 
 // Tier (1-4) at a world position: the dungeon's tier inside a Dungeon, else the region's. Defaults to 1.
@@ -13,6 +14,14 @@ RR.tierAt = (scene, x, y) => {
     else { const id = RR.regionAt?.(x, y); t = id ? RR.regions?.[id]?.tier : 0; }
   } catch (e) { t = 0; }
   return Phaser.Math.Clamp(Math.round(t || 1), 1, 4);
+};
+
+// RR.TIER_SCALE, continued past tier 4 for New Game+.
+RR.tierScale = (kind, t) => {
+  const list = RR.TIER_SCALE?.[kind];
+  if (!list) return 1;
+  const last = list.length - 1;
+  return list[Math.min(t, last)] * Math.pow(kind === 'hp' ? 1.35 : 1.2, Math.max(0, t - last));
 };
 
 // Telegraph shapes drawn on the floor during windups (blood-red, low alpha). Each has an inner fill that grows
@@ -323,14 +332,16 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
     this.dead = false;
     this.home = { x, y };
     this.tier = opts.tier ?? RR.tierAt(scene, x, y);
-    const TS = RR.TIER_SCALE || { hp: [1, 1, 1, 1, 1], dmg: [1, 1, 1, 1, 1] };
+    this.ngPlus = RR.Progress?.ngPlus || 0;
+    this.power = this.tier + this.ngPlus;
+    const hpMul = RR.tierScale('hp', this.power), dmgMul = RR.tierScale('dmg', this.power);
     const em = this.elite ? def.eliteMul ?? 1 : 1;
-    this.maxHp = Math.round(def.hp * (this.elite && !def.alwaysElite ? 2.2 : 1) * (this.small ? 0.35 : 1) * em * TS.hp[this.tier]);
+    this.maxHp = Math.round(def.hp * (this.elite && !def.alwaysElite ? 2.2 : 1) * (this.small ? 0.35 : 1) * em * hpMul);
     this.hp = this.maxHp;
-    this.dmg = def.dmg * (this.elite ? 1.35 : 1) * (this.small ? 0.6 : 1) * TS.dmg[this.tier];
+    this.dmg = def.dmg * (this.elite ? 1.35 : 1) * (this.small ? 0.6 : 1) * dmgMul;
     this.armor = def.armor || 0;
     this.speed = def.speed * (this.elite ? 1.1 : 1) * (this.small ? 1.2 : 1);
-    this.maxPoise = (def.poise ?? 10) * (this.elite ? 2 : 1) * TS.hp[this.tier];
+    this.maxPoise = (def.poise ?? 10) * (this.elite ? 2 : 1) * hpMul;
     this.poise = this.maxPoise;
     this.lastHitAt = -1e9;
     this.hitRadius = def.hitRadius ?? 5;
@@ -389,7 +400,7 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
     if (this.state === 'idle' || this.state === 'wander') this.setState('chase');
     this.lastHitAt = this.scene.time.now;
     if (ctx.blocked || this.hp <= 0) return;
-    this.poise -= dmg * (ctx.heavy ? 2 : 1) * (ctx.combo === 3 ? 1.5 : 1) * (ctx.kind === 'hazard' ? 0.3 : 1);
+    this.poise -= dmg * (ctx.heavy ? 2 : 1) * (ctx.combo >= 3 ? 1.5 : 1) * (ctx.poiseMul || 1) * (ctx.kind === 'hazard' ? 0.3 : 1);
     if (this.poise <= 0 && this.canStagger()) this.stagger(ctx);
   }
 

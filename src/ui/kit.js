@@ -636,10 +636,10 @@
       let ky = T + 38;
       c.add(UIKit.text(scene, x1, ky, 'CONTROLS', { font: 'small', color: C.gold })); ky += 10;
       [['Move', 'WASD / Arrows'], ['Attack', 'Left mouse'], ['Heavy', 'Hold right mouse'], ['Roll', 'Space / Shift'], ['Interact', 'E'],
-        ['Inventory', 'I / Tab'], ['Hotbar', '1 - 4'], ['Spells', 'Q / R'], ['Atlas', 'M'], ['Quest book', 'J'], ['Pause', 'Esc']].forEach(([a, k]) => {
+        ['Inventory', 'I / Tab'], ['Hotbar', '1 - 4'], ['Spells', 'Q / R'], ['Atlas', 'M'], ['Quest book', 'J'], ['Skills', 'K'], ['Companion', 'F'], ['Pause', 'Esc']].forEach(([a, k]) => {
         c.add(UIKit.text(scene, x1, ky, a, { color: C.muted }));
         c.add(UIKit.text(scene, W / 2 - 16, ky, k, { color: C.bone, align: 'right' }));
-        ky += 10;
+        ky += 9;
       });
       const back = UIKit.button(scene, -36, H / 2 - 27, 'Back', () => onBack && onBack(), { w: 72 });
       c.add(back);

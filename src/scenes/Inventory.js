@@ -12,6 +12,8 @@ RR.Screens = {
     stormbrand: 'Strikes chain lightning to up to three more foes.',
     grave_oath: 'The fallen rise as your skeletal allies (up to three).',
     anduril: 'White flame: the Flame of the West burns what the ash has hollowed.',
+    wyrmglass: 'Light hits leave splinters of glass. A heavy attack calls them back through your foes.',
+    ninthbell: 'Every third hit tolls and marks nearby foes. A heavy blow bursts the marks.',
   },
   power(item) {
     if (!item || !item.legendary) return null;

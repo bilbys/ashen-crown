@@ -58,15 +58,7 @@ RR.Dungeon = RR.registerScene(class extends RR.World {
       if (RR.LEGEND[s.ch]?.solid) L.getTileAt(s.tx, s.ty).setCollision(true, true, true, true, false);
     });
     L.calculateFacesWithin(0, 0, this.world.width, this.world.height);
-    if (def.windows) {
-      rows.forEach((row, y) => [...row].forEach((ch, x) => {
-        const below = (rows[y + 1] || '')[x];
-        if (ch === '&' && below && !RR.LEGEND[below]?.solid && x % 4 === 1) {
-          this.add.image(x * RR.TILE + 8, y * RR.TILE + 8, 'props/cathedral_window').setDepth(1);
-          RR.Lights.add(this, { x: x * RR.TILE + 8, y: y * RR.TILE + 20 }, { radius: 30, color: 0x7a8aff, intensity: 0.6, flicker: 'magic' });
-        }
-      }));
-    }
+    this.safe('dungeon dressing', () => RR.Depths.dressDungeon(this, this.dungeonId, def)); // walls, floors, windows
   }
 
   regionIdAt() { return this.dungeonId; }

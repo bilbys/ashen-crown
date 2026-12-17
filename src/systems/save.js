@@ -1,9 +1,13 @@
 // Save / load (ITEMS team). Serializes ALL of RR.state plus the player's position in the overworld.
 //   RR.Save.save(), load() -> bool, hasSave(), newGame(), exportFile(), importFile(), clear()
+//   peek() -> the stored save without loading it; canNewGamePlus(), newGamePlus() -> bool
+//   hasBackup(), restoreBackup() -> bool (swaps it with the current save, so neither is lost)
+// Starting over keeps the furthest journey under BACKUP_KEY.
 // Loading writes into the existing namespace objects (keeps their identity), so systems that
 // grabbed RR.ns('x') at load time keep working. Autosaves on the contract events (throttled).
 RR.Save = {
   KEY: 'rr-save-v1',
+  BACKUP_KEY: 'rr-save-v1-backup',
   VERSION: 2,
   THROTTLE_MS: 4000,
   fresh: null,        // snapshot of every namespace's defaults, taken before the game starts
@@ -21,7 +25,9 @@ RR.Save = {
   // Position saved: the player's spot in World; inside a Dungeon or Interior, the overworld door it returns to.
   payload() {
     const sc = RR.Inventory?.scene?.();
-    const key = sc?.scene?.key;
+    const st = sc?.sys?.settings.status;
+    const live = st >= Phaser.Scenes.CREATING && st < Phaser.Scenes.SHUTDOWN; // never the spot of a scene that has ended
+    const key = live ? sc.scene.key : null;
     const door = key && key !== 'World' && sc.returnTo && Number.isFinite(sc.returnTo.x) ? { scene: 'World', x: Math.round(sc.returnTo.x), y: Math.round(sc.returnTo.y) } : null;
     const pos = sc?.player && key === 'World' ? { scene: 'World', x: Math.round(sc.player.x), y: Math.round(sc.player.y) } : door || this.lastPos;
     if (pos) this.lastPos = pos;
@@ -89,7 +95,52 @@ RR.Save = {
     return data;
   },
 
+  // ---------- starting over
+  read(key) { try { const d = JSON.parse(localStorage.getItem(key) || 'null'); return d && d.state ? d : null; } catch { return null; } },
+  peek() { return this.read(this.KEY); },
+  hasBackup() { return !!this.read(this.BACKUP_KEY); },
+  // How far a save got: cycle, then level, then quests done.
+  worth(d) {
+    const p = d?.state?.progress || {};
+    return (p.ngPlus || 0) * 1e6 + (p.level || 1) * 1e3 + Object.keys(d?.state?.quests?.done || {}).length;
+  },
+  // Keeps the current save as the backup, unless the backup got further (or `force`). False when storage refuses.
+  backup(force) {
+    const cur = this.peek(), old = this.read(this.BACKUP_KEY);
+    if (!cur || (!force && old && this.worth(old) > this.worth(cur))) return true;
+    try { localStorage.setItem(this.BACKUP_KEY, JSON.stringify(cur)); return true; } catch (e) { console.warn('backup failed', e); return false; }
+  },
+  restoreBackup() {
+    const cur = this.peek(), old = this.read(this.BACKUP_KEY);
+    if (!old) return false;
+    try {
+      localStorage.setItem(this.KEY, JSON.stringify(old));
+      if (cur) localStorage.setItem(this.BACKUP_KEY, JSON.stringify(cur)); else localStorage.removeItem(this.BACKUP_KEY);
+      return true;
+    } catch (e) { console.warn('restore failed', e); return false; }
+  },
+
+  // New Game+ opens once Corrupted Isildur has fallen in the saved journey.
+  canNewGamePlus() { const s = this.peek()?.state; return !!(s && (s.progress?.won || s.world?.bossesKilled?.boss_isildur)); },
+  // Same hero (RR.NG_KEEP: gear, gold, level, perks, relics...), fresh world, stronger foes. The finished journey stays as the backup.
+  // Returns false, and changes nothing, when there is no finished journey or it cannot be backed up.
+  newGamePlus() {
+    if (!this.canNewGamePlus() || !this.backup(true) || !this.load()) return false;
+    const keep = {};
+    (RR.NG_KEEP || []).forEach((n) => { if (RR.state[n]) keep[n] = JSON.parse(JSON.stringify(RR.state[n])); });
+    this.applyState(keep);
+    this.pendingPos = null;
+    this.lastPos = null;
+    RR.Progress.beginCycle();
+    RR.ns('quests', { active: {}, done: {}, seen: {}, pinned: null }).migrated04 = true; // not an old save: the story starts at the beginning
+    RR.bus.emit('game:loaded', {});
+    RR.bus.emit('inventory:changed', {});
+    RR.bus.emit('game:ngplus', { cycle: RR.Progress.ngPlus });
+    return this.save();
+  },
+
   newGame() {
+    this.backup();
     this.applyState({});
     this.pendingPos = null;
     this.lastPos = null;

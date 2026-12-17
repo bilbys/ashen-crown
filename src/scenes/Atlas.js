@@ -1,6 +1,7 @@
 // Atlas (M): the old, burnt, hand-inked map of Arnhollow, drawn from the region tiles by RR.AtlasMap (src/ui/atlas.js).
 // Three cameras: the table (static), the map sheet (pans and zooms) and the overlay (names, markers, hints),
 // so names and markers stay crisp at every zoom. Opened with RR.openScreen('Atlas') by the HUD; M / Esc close it there.
+// Fast travel (RR.Travel): click a lit bonfire, or press T and the arrows; Enter travels. H hides the faction standing (RR.Rep).
 RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
   constructor() { super('Atlas'); }
 
@@ -25,7 +26,9 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     this.uiL.add(this.add.image(0, 0, K.vignetteKey(this, [10, 5, 2], 90, 210)).setOrigin(0));
 
     this.buildMarks();
+    this.pick = null; this.panel = null; this.buttons = [];
     this.buildOverlay();
+    this.buildStanding();
 
     // start on the player (or the middle of the sheet), at 1:1
     const me = this.playerPos();
@@ -35,19 +38,32 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
 
     // ---- input: drag, wheel, keys
     this.drag = null;
-    this.input.on('pointerdown', (p) => { this.drag = { x: p.x, y: p.y, cx: this.cx, cy: this.cy, moved: false }; });
-    this.input.on('pointerup', () => { if (this.drag) K.setCursor('default'); this.drag = null; });
+    this.input.on('pointerdown', (p) => { if (this.overPanel(p.x, p.y)) return; this.drag = { x: p.x, y: p.y, cx: this.cx, cy: this.cy, moved: false }; });
+    this.input.on('pointerup', (p) => {
+      const d = this.drag;
+      this.drag = null;
+      if (!d) { if (this.overPanel(p.x, p.y)) this.clickPanel(p.x, p.y); return; }
+      K.setCursor('default');
+      if (!d.moved && !this.standingAt(p.x, p.y)) this.select(this.fireNear(p.x, p.y));
+    });
     this.input.on('pointermove', (p) => {
       if (this.drag && p.isDown) {
         const z = this.ZOOMS[this.zi];
         if (Math.abs(p.x - this.drag.x) + Math.abs(p.y - this.drag.y) > 2) { this.drag.moved = true; K.setCursor('hand'); this.hideTip(); }
         this.cx = this.drag.cx - (p.x - this.drag.x) / z; this.cy = this.drag.cy - (p.y - this.drag.y) / z;
         this.applyView();
-      } else this.hover(p.x, p.y);
+      } else if (this.overPanel(p.x, p.y)) { this.hideTip(); this.paintButtons(p.x, p.y); } else this.hover(p.x, p.y);
     });
     this.input.on('wheel', (p, over, dx, dy) => this.zoomTo(this.zi + (dy > 0 ? -1 : 1), p.x, p.y));
     this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT');
     this.input.keyboard.on('keydown', (e) => {
+      if (e.code === 'KeyT') { this.cycle(e.shiftKey ? -1 : 1); return; }
+      if (e.code === 'KeyH') { this.toggleStanding(); return; }
+      if (this.pick) {
+        if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'KeyE') { this.travel(); return; }
+        if (e.code === 'ArrowRight' || e.code === 'ArrowDown') { this.cycle(1); return; }
+        if (e.code === 'ArrowLeft' || e.code === 'ArrowUp') { this.cycle(-1); return; }
+      }
       if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') this.zoomTo(this.zi + 1);
       else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') this.zoomTo(this.zi - 1);
       // Lead: I/Tab (inventory) and J/L (quest book) swap the atlas for that screen.
@@ -100,11 +116,15 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
       const label = K.text(this, 0, 0, p.name, { font: 'script', color: INK, fx: 'halo', align: 'center' });
       mark({ kind: 'place', mx: x, my: y, objs: [dot, label], dot, label, tip: [p.name, this.tierLine(p.region, 'Landmark')], minZoom: 1 });
     });
-    // discovered bonfires
-    A.bonfires(this.map.rows).forEach((b) => {
-      const { x, y } = A.px(b.wx, b.wy);
-      const region = RR.regionAt(b.wx * RR.TILE, b.wy * RR.TILE);
-      mark({ kind: 'bonfire', mx: x, my: y, objs: [this.add.image(0, 0, 'ui/icon_bonfire')], tip: ['Bonfire', this.tierLine(region, RR.regions[region]?.name)] });
+    // bonfires: rested at (lit, can be travelled to) and merely seen (cold)
+    this.ring = this.add.image(0, 0, 'ways/fire_pick').setVisible(false);
+    this.uiL.add(this.ring);
+    this.tweens.add({ targets: this.ring, scale: 1.2, duration: 480, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    (RR.Travel?.all() || []).forEach((f) => {
+      if (!f.lit && (f.interior || !A.explored(f.wx, f.wy))) return;
+      const { x, y } = A.px(f.wx, f.wy);
+      mark({ kind: 'bonfire', fire: f, mx: x, my: y, oy: f.interior ? -8 : 0, objs: [this.add.image(0, 0, f.lit ? 'ways/fire_lit' : 'ways/fire_cold')],
+        tip: [f.name, f.lit ? 'Click to travel here' : 'Rest here once to travel to it'] });
     });
     // tracked quest targets: {region, tx, ty}
     let quests = [];
@@ -139,7 +159,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     // hint plate (bottom right)
     const hints = this.add.container(0, 0);
     let x = 0;
-    [['Drag', 'Pan'], ['Wheel', 'Zoom'], ['M', 'Close']].forEach(([k, label]) => {
+    [['Drag', 'Pan'], ['Wheel', 'Zoom'], ['T', 'Travel'], ['H', 'Standing'], ['M', 'Close']].forEach(([k, label]) => {
       const cap = K.keycap(this, x, 0, k);
       const t = K.text(this, x + cap.w + 3, 3, label, { font: 'small', color: C.boneDim, fx: 'outline' });
       hints.add([cap, t]);
@@ -190,7 +210,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     this.full.setVisible(z >= 1); this.half.setVisible(z < 1);
     this.zoomText.setText(z < 1 ? 'x1/2' : `x${z}`);
     this.marks.forEach((m) => {
-      const sx = Math.round((m.mx - cx) * z + W / 2), sy = Math.round((m.my - cy) * z + H / 2);
+      const sx = Math.round((m.mx - cx) * z + W / 2), sy = Math.round((m.my - cy) * z + H / 2) + (m.oy || 0);
       const on = sx > -80 && sy > -30 && sx < W + 80 && sy < H + 30 && z >= (m.minZoom || 0);
       m.sx = sx; m.sy = sy; m.on = on;
       if (m.kind === 'region') {
@@ -201,11 +221,103 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
         m.label.setVisible(on).setPosition(sx, sy + 4);
       } else m.objs.forEach((o) => o.setVisible(on).setPosition(sx, sy));
     });
+    const on = !!this.pick?.on;
+    this.ring.setVisible(on);
+    if (on) this.ring.setPosition(this.pick.sx, this.pick.sy);
+  }
+
+  // ------------------------------------------------------------ fast travel
+  fireNear(sx, sy) {
+    let best = null, bd = 10;
+    this.marks.forEach((m) => { if (!m.fire || !m.on) return; const d = Math.hypot(m.sx - sx, m.sy - sy); if (d < bd) { bd = d; best = m; } });
+    return best;
+  }
+  cycle(d) {
+    const lit = this.marks.filter((m) => m.fire?.lit);
+    if (!lit.length) { this.setReadout('Rest at a bonfire first. Then you can travel back to it.'); return; }
+    const i = lit.indexOf(this.pick), m = lit[i < 0 ? (d > 0 ? 0 : lit.length - 1) : (i + d + lit.length) % lit.length];
+    this.cx = m.mx; this.cy = m.my;
+    this.select(m);
+  }
+  select(m) {
+    const K = RR.UIKit, C = K.colors;
+    if (!m && !this.pick) return;
+    this.pick = m;
+    this.hideTip();
+    this.panel?.destroy(); this.panel = null; this.buttons = [];
+    RR.bus.emit('ui:click', {});
+    this.applyView(true);
+    if (!m) return;
+    const c = RR.Travel.check(m.fire.id), gold = RR.Inventory?.gold || 0, w = 148, P = this.panel = this.add.container(RR.VIEW_W - w - 8, 24);
+    const title = K.text(this, 10, 9, m.fire.name, { color: C.goldHi, maxWidth: w - 20 });
+    const sub = K.text(this, 10, 11 + title.height, m.fire.sub.toUpperCase(), { font: 'small', color: C.muted });
+    const parts = [title, sub];
+    let y = sub.y + 12;
+    if (m.fire.lit) {
+      const cost = K.text(this, 10, y, `Cost: ${c.cost}`, { color: gold >= c.cost ? C.bone : C.danger });
+      parts.push(cost, this.add.image(10 + cost.width + 8, y + 4, 'ui/icon_coin'), K.text(this, w - 10, y + 1, `YOU HAVE ${gold}`, { font: 'small', color: C.muted, align: 'right' }));
+      y += 14;
+    }
+    if (c.reason) { const t = K.text(this, 10, y, c.reason, { color: 0xc88040, maxWidth: w - 20 }); parts.push(t); y += t.height + 5; }
+    const button = (x, label, onPress, main) => {
+      const bg = K.panel(this, x, y, 60, 18, { style: 'pill' }), t = K.text(this, x + 30, y + 5, label, { align: 'center' });
+      this.buttons.push({ x: P.x + x, y: P.y + y, t, onPress, main });
+      parts.push(bg, t);
+    };
+    if (c.ok) button(10, 'Travel', () => this.travel(), true);
+    button(c.ok ? 78 : 44, c.ok ? 'Cancel' : 'Close', () => this.select(null), false);
+    P.add([K.panel(this, 0, 0, w, y + 27), ...parts]);
+    P.box = { w, h: y + 27 };
+    this.uiL.add(P);
+    this.paintButtons(-1, -1);
+  }
+  travel() { if (this.pick && RR.Travel.check(this.pick.fire.id).ok) RR.Travel.go(this.pick.fire.id); } // closes the atlas
+  overPanel(x, y) { const P = this.panel; return !!P && x >= P.x && y >= P.y && x < P.x + P.box.w && y < P.y + P.box.h; }
+  buttonAt(x, y) { return this.buttons.find((b) => x >= b.x && y >= b.y && x < b.x + 60 && y < b.y + 18); }
+  clickPanel(x, y) { const b = this.buttonAt(x, y); if (b) { RR.UIKit.setCursor('default'); b.onPress(); } }
+  paintButtons(x, y) {
+    const K = RR.UIKit, hot = this.buttonAt(x, y);
+    this.buttons.forEach((b) => b.t.setTextColor(b === hot ? K.colors.goldHi : b.main ? K.colors.gold : K.colors.boneDim));
+    K.setCursor(hot ? 'hand' : 'default');
+  }
+  handleEsc() { if (!this.pick) return false; this.select(null); return true; }
+
+  // ------------------------------------------------------------ faction standing (top left)
+  buildStanding() {
+    const K = RR.UIKit, C = K.colors, ids = Object.keys(RR.Rep ? RR.FACTIONS : {}), w = 122, h = ids.length * 22 + 14;
+    this.standing = this.add.container(6, 6);
+    this.uiL.add(this.standing);
+    this.standing.box = { w, h };
+    this.standing.add(K.panel(this, 0, 0, w, h));
+    ids.forEach((id, i) => {
+      const f = RR.FACTIONS[id], t = RR.Rep.tierInfo(id), v = RR.Rep.get(id), y = 8 + i * 22, x0 = 29, bw = 84;
+      const bar = this.add.graphics(), mid = x0 + bw / 2, len = Math.round(Math.abs(v) / 100 * (bw / 2));
+      bar.fillStyle(C.ink, 1).fillRect(x0 - 1, y + 15, bw + 2, 4).fillStyle(C.ironMid, 1).fillRect(x0, y + 16, bw, 2);
+      bar.fillStyle(t.color, 1).fillRect(v < 0 ? mid - len : mid, y + 16, len, 2).fillStyle(C.boneDim, 1).fillRect(mid, y + 15, 1, 4);
+      this.standing.add([this.add.image(17, y + 10, f.crest), K.text(this, x0, y + 1, f.name.toUpperCase(), { font: 'small', color: C.bone }), K.text(this, x0, y + 8, t.name.toUpperCase(), { font: 'small', color: t.color }), bar]);
+    });
+    this.standing.setVisible(ids.length > 0 && !RR.AtlasScene.hideStanding);
+  }
+  toggleStanding() {
+    RR.AtlasScene.hideStanding = !RR.AtlasScene.hideStanding;
+    this.standing.setVisible(!RR.AtlasScene.hideStanding);
+    this.hideTip();
+    RR.bus.emit('ui:click', {});
+  }
+  // The faction row under the cursor, shaped like a map mark so showTip can draw it.
+  standingAt(sx, sy) {
+    const S = this.standing, ids = Object.keys(RR.FACTIONS || {}), i = Math.floor((sy - S.y - 7) / 22);
+    if (!S.visible || sx < S.x || sx >= S.x + S.box.w || sy < S.y || sy >= S.y + S.box.h) return null;
+    const id = ids[Math.max(0, Math.min(ids.length - 1, i))], pct = Math.round((RR.Rep.tierInfo(id).price - 1) * 100);
+    this.repTips = this.repTips || {};
+    return this.repTips[id] = this.repTips[id] || { kind: 'faction', tip: [`${RR.FACTIONS[id].name}: ${RR.Rep.get(id)}`, `${RR.FACTIONS[id].about} ${pct ? `Their prices: ${pct > 0 ? '+' : ''}${pct}%.` : ''}`.trim()] };
   }
 
   // ------------------------------------------------------------ hover tooltips
   hover(sx, sy) {
     const A = RR.AtlasMap, z = this.ZOOMS[this.zi];
+    const row = this.standingAt(sx, sy);
+    if (row) { this.showTip(row, sx, sy); this.setReadout(''); return; }
     let best = null, bd = 8;
     this.marks.forEach((m) => {
       if (!m.on || !m.tip) return;
@@ -242,8 +354,9 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
 
   update(time, delta) {
     const k = this.keys, z = this.ZOOMS[this.zi];
-    const dx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
-    const dy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
+    const arrows = !this.pick; // with a bonfire picked, the arrows step through the fires
+    const dx = (k.D.isDown || (arrows && k.RIGHT.isDown) ? 1 : 0) - (k.A.isDown || (arrows && k.LEFT.isDown) ? 1 : 0);
+    const dy = (k.S.isDown || (arrows && k.DOWN.isDown) ? 1 : 0) - (k.W.isDown || (arrows && k.UP.isDown) ? 1 : 0);
     if (dx || dy) {
       const v = (260 / z) * (delta / 1000);
       this.cx += dx * v; this.cy += dy * v;

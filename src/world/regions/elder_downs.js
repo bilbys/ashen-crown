@@ -20,6 +20,38 @@ RR.regions.elder_downs = {
   decor: [
     { key: 'props/menhir', tx: 10, ty: 15, light: { radius: 40, color: 0x40e0c8, intensity: 0.6, flicker: 'magic', oy: -16 } },
     { key: 'props/watchtower_ruin', tx: 36, ty: 9 },
+    // scenery (tools/make-region-tiles.js). Nothing here is solid; `flat` art lies on the ground
+    { key: 'decor/elder_downs/cairn', tx: 19, ty: 13 },
+    { key: 'decor/elder_downs/cairn', tx: 27, ty: 12 },
+    { key: 'decor/elder_downs/cairn', tx: 14, ty: 18 },
+    { key: 'decor/elder_downs/cairn', tx: 29, ty: 27 },
+    { key: 'decor/elder_downs/cairn', tx: 20, ty: 20 },
+    { key: 'decor/elder_downs/cairn', tx: 41, ty: 28 },
+    { key: 'decor/elder_downs/fallen_menhir', tx: 12, ty: 12 },
+    { key: 'decor/elder_downs/fallen_menhir', tx: 5, ty: 17 },
+    { key: 'decor/elder_downs/fallen_menhir', tx: 13, ty: 10 },
+    { key: 'decor/elder_downs/ruined_column', tx: 32, ty: 5 },
+    { key: 'decor/elder_downs/ruined_column', tx: 41, ty: 11 },
+    { key: 'decor/elder_downs/ruined_column', tx: 35, ty: 14 },
+    { key: 'decor/elder_downs/barrow_banner', tx: 3, ty: 9 },
+    { key: 'decor/elder_downs/barrow_banner', tx: 14, ty: 9 },
+    { key: 'decor/elder_downs/barrow_banner', tx: 26, ty: 4 },
+    { key: 'decor/elder_downs/mossy_log', tx: 17, ty: 4 },
+    { key: 'decor/elder_downs/mossy_log', tx: 10, ty: 21 },
+    { key: 'decor/elder_downs/mossy_log', tx: 35, ty: 24 },
+    { key: 'decor/elder_downs/offering_stone', tx: 7, ty: 10, light: { radius: 32, color: 0x40e0c8, intensity: 0.6, flicker: 'magic', oy: -12 } },
+    { key: 'decor/elder_downs/offering_stone', tx: 35, ty: 21, light: { radius: 32, color: 0x40e0c8, intensity: 0.6, flicker: 'magic', oy: -12 } },
+    { key: 'decor/elder_downs/heather', tx: 16, ty: 3, flat: true },
+    { key: 'decor/elder_downs/heather', tx: 29, ty: 4, flat: true },
+    { key: 'decor/elder_downs/heather', tx: 40, ty: 14, flat: true },
+    { key: 'decor/elder_downs/heather', tx: 19, ty: 24, flat: true },
+    { key: 'decor/elder_downs/heather', tx: 3, ty: 24, flat: true },
+    { key: 'decor/elder_downs/heather', tx: 44, ty: 21, flat: true },
+    { key: 'decor/elder_downs/heather', tx: 30, ty: 18, flat: true },
+    { key: 'decor/elder_downs/sunken_slabs', tx: 28, ty: 10, flat: true },
+    { key: 'decor/elder_downs/sunken_slabs', tx: 32, ty: 15, flat: true },
+    { key: 'decor/elder_downs/sunken_slabs', tx: 9, ty: 19, flat: true },
+    { key: 'decor/elder_downs/sunken_slabs', tx: 41, ty: 3, flat: true },
   ],
   map: `
 RTRRRTRRRRRTTTTRRRRRRR.==.RRTTRRRRTRTTTTRRRRRRTT
@@ -36,10 +68,10 @@ R....M...s|.,,,,...,==....,......Ccccck......,.T
 T,..R.,|.,,,.|,,...,==.......,...=k.,q.y.,.,..RR
 RR,RR...,,,,,....,.,=====,..,,,,,==.....,..,,.,R
 T....,|,,,,,,,.|,...===============...,,.......R
-TR.,..,,,,,,,,,,.....,.============..,.,....,.RR
-T,.,.,,,,,|,,,,.,,,,.,.==ccc.,,.,,.,,..,,,..,..R
-RR...|,,,,,,,,,==========cBc,........,,..,,,.,.T
-T......,,,,,,,,==========ccc......,,.,.,......,T
+...,..,,,,,,,,,,.....,.============..,.,....,...
+=====,,,,,|,,,,.,,,,.,.==ccc.,,.,,.,,===========
+=====|,,,,,,,,,==========cBc,........===========
+.......,,,,,,,,==========ccc......,,.,.,......,.
 TR.,,...,,,,y...,,.,...==.......,,.y.....R....TR
 RR,...,|,,,,,|,......,,==,..,,......,,..RRRRR..T
 R,,..,RRR,|...,,..,,...==.....,....,,,,,.,,,,.TR

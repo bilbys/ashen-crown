@@ -1,0 +1,12 @@
+// Lore pages of the Wyrmspine (WYRM team). Format: src/data/lore.js.
+{
+const G = 'The Wyrmspine', ev = (event, match) => ({ event, match });
+Object.assign(RR.LORE, {
+  wyrm_tax: { group: G, title: 'The Wyrm Tax', unlock: ev('dialogue:open', { npcId: 'wyrm_hermit' }), text: 'From the tax rolls of Arnhollow: "To the Wyrmspine, yearly, forty ingots of good iron, laid on the sill of the forge. Purpose: courtesy." In the margin a later hand has added: "Is this still necessary?" And under that, in the same hand, much shakier: "Yes."' },
+  wyrm_blue: { group: G, title: 'How the Blue Was Taken', unlock: ev('wyrm:bellows', { side: 'west' }), text: 'Scratched on the west bellows: "Rhunon held the steel in its breath for nine nights. On the ninth night the breath came red, and the steel came out blue. We cheered. The wyrm looked at its own fire the way a man looks at his hand when the ring is gone. Nobody cheered after that." The sword was Brisingr.' },
+  wyrm_ombrec: { group: G, title: 'Ombrec\'s Ledger', unlock: ev('wyrm:bellows', { side: 'east' }), text: '"One thousand blades for the king, by the turn of the year. Made: nine hundred and ninety-nine. The men ask when they may go home. I have told them, when the order is filled. I have told them that for a very long time. I do not remember whether I ever counted the last one."' },
+  wyrm_rhunon: { group: G, title: 'Rhunon\'s Cairn', unlock: ev('secret:found', { id: 'wyrm_cairn' }), text: 'Cut into the underside of the top stone, where only somebody who moved it would ever read it: "I made one sword for a king and one for no reason. If you are holding the second, you had a reason. I hope it was better than his."' },
+  wyrm_caldera: { group: G, title: 'An Offering, Returned', unlock: ev('secret:found', { id: 'wyrm_island' }), text: 'A copper plate on the island: "Here the bride of the smith threw in her ring, so that the fire would give him back. In the morning the ring was lying on the stone, quite cold. We take this to mean no."' },
+  wyrm_end: { group: G, title: 'The Colour It Was', unlock: ev('boss:end', { killed: true, name: 'The Wyrm of the Blue Fire' }), text: 'At the very end the fire in it went out from the tail upward, like somebody going through a house and closing the shutters. The last of it was in the eyes. It was not blue, and it was not red either. I had never seen the colour before. I think it was simply the colour that it was.' },
+});
+}

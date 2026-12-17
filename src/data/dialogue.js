@@ -420,7 +420,8 @@ Object.assign(D, {
     choices: [{ text: 'His brother?', to: 'kaela.manifest2' }, farewell('I will tell him.')],
   },
   'kaela.manifest2': { text: '"Personal effects." Underlined twice. That crate was his brother\'s. Either way, they turned around. That is the whole story. Go and tell him.', next: 'kaela.hub' },
-  'kaela.rime': { text: 'At the summit, where the wind stops. There is an altar there that the snow will not settle on. Something on it beats, slow, like a sleeping animal. I do not go near it. You will.', next: 'kaela.hub' },
+  'kaela.rime': { text: 'At the summit, where the wind stops. There is an altar there that the snow will not settle on. Something on it beats, slow, like a sleeping animal. I do not go near it. You will.', next: 'kaela.sigils' },
+  'kaela.sigils': { text: 'It is chained. Three sigils of old ice hold it: at the Glass Mere, in the western drifts, on the road by my lodge. Break one and the cold starts healing it, so do not stop to admire your work. Forty-five breaths, no more. Run it west to east. And when the last one cracks, go up rested. Something up there has been standing guard since before the snow.', next: 'kaela.hub' },
   'kaela.caravan': { text: 'The pass closed with the first winter after the Sundering, and the caravans stopped. Pell\'s last one tried anyway. Ask him about it. Then ask him what was in the last crate.', next: 'kaela.hub' },
   'kaela.why': { text: 'Down there, everyone waits for the light to come back. Up here, the snow is white without it. I like a thing that does not need saving.', next: 'kaela.hub' },
 });
@@ -505,16 +506,24 @@ Object.assign(D, {
     ],
   },
   'smith.storm': {
-    text: 'Stormbrand. My grandfather forged it in a storm that lasted a week. Lightning in a blade, until the Sundering cracked it in three. I can bind it again. Frost to temper it, fire to wake it, a rune to hold it. A frost shard, an ember shard, a rune stone.',
+    text: 'Stormbrand. My grandfather forged it in a storm that lasted a week. Lightning in a blade, until the Sundering cracked it in three. I can bind it again. Frost to temper it, fire to wake it, a rune to hold it. Two frost shards, two ember shards, a rune stone. And a heart for it. A storm blade wants a storm.',
     choices: [
       { text: "I'll find them.", do: { start: 'storms_edge' }, to: 'smith.storm_yes', kind: 'quest' },
+      { text: 'Where do I find the heart of a storm?', to: 'smith.storm_heart' },
       farewell('Not now.'),
     ],
   },
-  'smith.storm_yes': { text: 'The peaks hold frost. The Ashen Wood still smoulders. Runes... the dead hoard them, and Nettle sells them at a witch\'s markup. Go.' },
-  'smith.storm_wait': { text: ["Frost, ember, rune. I don't forge with excuses.", "Still empty-handed? The steel won't wait forever. Neither will I."], next: 'smith.hub' },
+  'smith.storm_heart': {
+    text: 'The Field of Spears, east side of the Bone Fields. One spear out there has been struck so often it never stopped humming. Put your hand on it and the thing that does the striking comes down to see who you are. Watch the ground, not the sky. It marks where it will hit.',
+    choices: [
+      { text: "I'll bring you its heart.", if: avail('storms_edge'), do: { start: 'storms_edge' }, to: 'smith.storm_yes', kind: 'quest' },
+      farewell('Not now.'),
+    ],
+  },
+  'smith.storm_yes': { text: 'The humming spear is in the Field of Spears, in the Bone Fields. Go there armoured. The peaks hold frost. The Ashen Wood still smoulders. Runes... the dead hoard them, and Nettle sells them at a witch\'s markup. Go.' },
+  'smith.storm_wait': { text: ["Two frost, two ember, one rune, one Storm Heart. I don't forge with excuses.", "Still no heart? The humming spear, Field of Spears, Bone Fields. Touch it and stand somewhere else."], next: 'smith.hub' },
   'smith.turnin': {
-    text: 'Frost, fire and the rune. Good. Stand back from the anvil.',
+    text: 'Frost, fire, the rune. And that. You can hear it, can you not? Good. Stand back from the anvil. Further.',
     choices: [
       { text: 'Reforge it.', if: () => RR.Quests.canComplete('storms_edge'), do: { complete: 'storms_edge' }, to: 'smith.turnin_done', kind: 'turnin' },
       { text: '(You no longer carry the materials.)', if: () => !RR.Quests.canComplete('storms_edge'), to: 'smith.hub' },
@@ -574,7 +583,8 @@ Object.assign(D, {
       farewell('I need time.'),
     ],
   },
-  'priest.calling_yes': { text: 'Then go with the flame. West, through the town gate and into the burning wood. Rest at every fire you find; the flame remembers you now, and it will raise you if you fall.' },
+  'priest.calling_yes': { text: 'Then go with the flame. West, through the town gate and into the burning wood. Rest at every fire you find; the flame remembers you now, and it will raise you if you fall.', next: 'priest.ward' },
+  'priest.ward': { text: 'One thing more. We chained that altar ourselves, the night we ran. Three braziers stand cold around it: in Emberfall, by the Cinder Pool, and in Wraith Hollow. Light all three and the chains will loosen. The dead will come to the light, so be ready each time. And the Cinder Warden will wake at the altar. He was told to let no one pass, and no one is left to tell him otherwise.' },
   'priest.blue_done': {
     text: 'Blue. It burns blue in your hand. I had forgotten that colour. Come here, let me look at it. ...It knows you. I knew it would.',
     choices: [{ text: 'One of six.', do: { complete: 'blue_fire' }, to: 'priest.six', kind: 'turnin' }],
@@ -588,6 +598,8 @@ Object.assign(D, {
     text: ['The flame still burns. So do you.', 'Sit. Warm your hands. The ash will wait.', 'You have reclaimed {blades} of the six. Each one makes the flame stand taller.'],
     choices: [
       { text: 'What waits in Duskhold?', if: avail('last_cathedral'), to: 'priest.cathedral', kind: 'quest' },
+      { text: 'The altar in the Ashen Wood is chained.', if: isA('blue_fire', 'active'), to: 'priest.ward' },
+      { text: 'How do I open the altar of Duskhold?', if: isA('last_cathedral', 'active'), to: 'priest.candles' },
       ...asks(PRIEST_Q),
       { text: 'Where are the other blades?', if: isA('six_blades', 'active'), to: 'priest.six' },
       { text: 'Tell me about the Ashen Crown.', if: { any: [isA('mq_sigil', ['active', 'done']), isA('mq_hollow_king', ['active', 'ready'])] }, to: 'priest.crown' },
@@ -603,7 +615,8 @@ Object.assign(D, {
       farewell('Not yet.'),
     ],
   },
-  'priest.go': { text: ['Walk in the light.', 'The flame goes with you.'] },
+  'priest.go': { text: ['Walk in the light.', 'The flame goes with you.'], next: 'priest.candles' },
+  'priest.candles': { text: 'Duskreaver will not leave its altar until evening is kept. Light the two vesper candles, one in the west chapel and one in the east hall. Then stand at the altar and keep the last hour. We used to do it with psalms. You will need the sword.' },
   'priest.cathedral_done': {
     text: 'He is gone? Calder is truly gone? Then the bells of Duskhold may ring again, some day. And I may stop praying for him. I never knew whether I was praying for his soul or against it.',
     choices: [{ text: 'He knelt before he fell.', do: { complete: 'last_cathedral' }, to: 'priest.hub', kind: 'turnin' }],
@@ -692,15 +705,15 @@ quest('frozen_heart', {
   hub: 'witch.hub', ask: 'You spoke of a frozen heart.',
   offer: 'Three nights I dreamed it: a heart of rime, still beating, under the Frostfang snow. A blade wearing the shape of a heart. North, ashen thing, past the Downs and up. There is a huntress up there, Kaela, who knows every path. Mind the wolves.',
   accept: "I'll find it.", decline: 'Strange dreams.',
-  yes: 'Good. Bring me back a dream of my own, if you find a spare.',
-  wait: 'North. Cold. Beating. You will know it when it ignores you.',
+  yes: 'Good. There was ice in the dream, too: three sigils, and they mended as fast as I looked away. Be quick between them. Ask Kaela where they stand.',
+  wait: ['North. Cold. Beating. You will know it when it ignores you.', 'Three sigils of ice, broken in one run, or they grow back. Then the thing that guards the heart wakes up. I woke up too, at that point.'],
 });
 quest('fen_swallowed', {
   hub: 'witch.hub', ask: 'What lies in the fen?',
   offer: 'The fen swallowed a crypt, and the crypt swallowed a sword that drinks souls. A colossus of bone guards it, stitched from everyone the fen ever drowned. South, through the reeds. Find the crypt key first; Pell will sell you one, and overcharge.',
   accept: "I'll take the sword.", decline: 'Not today.',
-  yes: 'Off you go. Breathe through your mouth.',
-  wait: 'South, the crypt, the colossus. The sword is under it. They always are.',
+  yes: 'Off you go. Breathe through your mouth. And find the Healer\'s Chalice while you are down there; the altar will not open for anyone who comes without a cup.',
+  wait: ['South, the crypt, the colossus. The sword is past it. They always are.', 'The Healer\'s Chalice, north-west chamber of the crypt. Pour it out at the altar, then mind who comes to drink.'],
 });
 quest('nettle_fen_heart', {
   hub: 'witch.hub', ask: 'Your herb beds look chewed.',
@@ -750,7 +763,8 @@ quest('oath_beneath', {
   hub: 'grave.hub', ask: 'Tell me of the Bone Fields.',
   offer: "East lie the Bone Fields, where the old kingdom buried its armies. An altar stands in the Oath Cemetery, and on it a blade sworn to the dead: Grave Oath. The dead obey whoever holds it. Don't let it go to your head.",
   accept: "I'll claim it.", decline: 'Another time.',
-  yes: 'Walk soft. They are all listening for the oath.', wait: 'East, among the graves. You will feel it before you see it.',
+  yes: 'Walk soft. They are all listening for the oath. Speak it at the altar and they will get up to hear the rest: two companies, then the marshal\'s champion. Keep your back off the stones.',
+  wait: ['East, among the graves. You will feel it before you see it.', 'Speak the oath at the altar and hold your ground. What you put down there stays down, even if you have to come back for the rest.'],
 });
 quest('downs_barrow', {
   hub: 'grave.hub', ask: 'Anything else stirring?',

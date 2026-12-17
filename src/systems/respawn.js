@@ -24,7 +24,7 @@ RR.Respawn = {
     const p = scene.player;
     if (!p || p.state === 'dead') return;
     const id = target.bonfireId;
-    RR.ns('player', { hp: null, bonfire: null }).bonfire = { x: s.x, y: s.y, id, scene: scene.scene.key };
+    RR.ns('player', { hp: null, bonfire: null }).bonfire = { x: s.x, y: s.y, id, scene: scene.scene.key, place: this.placeOf(scene) };
     p.hp = p.maxHp;
     p.emitHp(0);
     p.restoreStamina(p.maxStamina);
@@ -69,6 +69,11 @@ RR.Respawn = {
     return null;
   },
 
+  // Which dungeon or interior a scene shows (they all share one scene key); null in the overworld.
+  placeOf: (scene) => scene.dungeonId && scene.isDungeon ? scene.dungeonId : scene.isInterior ? scene.interiorId : null,
+  // Is this saved fire in the map the scene shows? Saves from before `place` existed only know the scene.
+  isHere(b, scene) { return !!b && b.scene === scene.scene.key && (b.place == null || b.place === this.placeOf(scene)); },
+
   bonfire() { return RR.ns('player', { hp: null, bonfire: null }).bonfire; },
 
   onPlayerDied(scene, player) {
@@ -102,8 +107,8 @@ RR.Respawn = {
   respawn(scene, player) {
     scene._dying = false;
     const b = this.bonfire();
-    // Bonfire in another scene (died in a dungeon): go back to the overworld.
-    if (b && b.scene !== scene.scene.key) {
+    // Bonfire in another scene, dungeon or building: go back there.
+    if (b && !this.isHere(b, scene)) {
       RR.ns('player').hp = null;
       const once = (s) => {
         if (s.scene.key !== b.scene) return;
@@ -111,7 +116,7 @@ RR.Respawn = {
         RR.bus.emit('player:respawned', { x: s.player.x, y: s.player.y });
       };
       RR.bus.on('world:ready', once);
-      scene.scene.start(b.scene, { spawnAt: { x: b.x, y: b.y + 16 } });
+      scene.scene.start(b.scene, { ...(b.place ? { id: b.place } : {}), spawnAt: { x: b.x, y: b.y + 16 } });
       return;
     }
     const stairs = scene.world.spawns.find((s) => s.type === 'dungeon_exit'); // dungeon without a rested bonfire: back at the entrance
@@ -130,5 +135,5 @@ RR.Respawn = {
 // Where World puts the player when it starts (last bonfire rested at in this scene).
 RR.respawnPoint = (scene) => {
   const b = RR.Respawn.bonfire();
-  return b && b.scene === scene.scene.key ? { x: b.x, y: b.y + 16 } : null;
+  return RR.Respawn.isHere(b, scene) ? { x: b.x, y: b.y + 16 } : null;
 };

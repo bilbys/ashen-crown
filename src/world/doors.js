@@ -109,6 +109,8 @@ RR.interiorExit = (id) => {
 RR.enterInterior = (scene, id, returnTo) => {
   if (!RR.interiors[id] || scene._enteringInterior) return;
   scene._enteringInterior = true;
+  // Phaser reuses the World scene object, so clear the guard when it stops; otherwise no door opens a second time.
+  scene.events.once('shutdown', () => { scene._enteringInterior = false; });
   RR.Interact.locked = true;
   scene.player?.setVelocity?.(0, 0);
   scene.cameras.main.fadeOut(350, 0, 0, 0);

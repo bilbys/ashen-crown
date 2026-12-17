@@ -1,6 +1,7 @@
 // Shop screen (SCREENS team): RR.openScreen('Shop', {shopId}). Stock from RR.SHOPS (src/data/shops.js).
 // Click a ware to buy it; click an item in your satchel to sell it (rare and better ask first). Esc closes (HUD).
-// Prices: the shop's price, never below the item's base value (RR.ShopPrice). Legendaries are never sold here.
+// Prices: the shop's price, never below the item's base value (RR.ShopPrice), then up to 15% up or down for standing with
+// the faction that runs the shop (RR.Rep), which also puts extra wares on the shelf. Legendaries are never sold here.
 // A blacksmith shop (npc 'blacksmith') also has a Reforge page: +1..+5 on weapons and armor for gold.
 RR.ShopPrice = (entry) => {
   const it = RR.ITEMS?.[entry.id];
@@ -18,8 +19,9 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     const shop = this.shop = RR.SHOPS?.[data.shopId];
     if (!shop) { this.time.delayedCall(0, () => RR.closeScreen('Shop')); return; }
     const npc = RR.NPCS?.[shop.npc] || {};
-    this.wares = (shop.stock || []).filter((s) => { const it = RR.ITEMS?.[s.id]; return it && !it.legendary && it.rarity !== 'legendary'; })
-      .map((s) => ({ ...s, price: RR.ShopPrice(s) }));
+    const rep = RR.Rep;
+    this.wares = [...(shop.stock || []), ...(rep?.stock(this.shopId) || [])].filter((s) => { const it = RR.ITEMS?.[s.id]; return it && !it.legendary && it.rarity !== 'legendary'; })
+      .map((s) => ({ ...s, price: rep ? rep.price(RR.ShopPrice(s), this.shopId) : RR.ShopPrice(s) }));
     this.stock = this.wares;
     this.mode = 'buy';
     this.canReforge = shop.npc === 'blacksmith' || data.shopId === 'blacksmith' || !!shop.reforge;
@@ -36,6 +38,11 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     this.add.image(36, 20, 'ui/portrait_frame').setOrigin(0);
     K.text(this, 80, 21, shop.name, { font: 'title', color: C.bone });
     K.text(this, 80, 40, `${npc.name || ''}${npc.title ? ', ' + npc.title : ''}`.toUpperCase(), { font: 'small', color: C.muted });
+    const faction = rep?.shopFaction(this.shopId);
+    if (faction) {
+      const t = rep.tierInfo(faction), pct = Math.round((t.price - 1) * 100);
+      K.text(this, 80, 50, `${RR.FACTIONS[faction].name}: ${t.name}${pct ? `   prices ${pct > 0 ? '+' : ''}${pct}%` : ''}`.toUpperCase(), { font: 'small', color: t.color });
+    }
     this.goldIcon = this.add.image(0, 27, 'ui/icon_coin');
     this.goldText = K.text(this, P.x + P.w - 14, 23, '', { color: C.goldHi, align: 'right' });
     K.nine(this, 34, 60, 412, 5, 'ui/rule');
@@ -143,7 +150,7 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     row.slot.setItem(e.id).setAlpha(ok ? 1 : 0.5);
     row.name.setText(it.name).setTextColor(ok ? K.rarity(it.rarity).color : 0x5a5450);
     const owned = RR.Inventory?.count?.(e.id) || 0;
-    row.type.setText(`${RR.ITEM_TYPES?.[it.type] || it.type}${owned ? `   OWNED ${owned}` : ''}`.toUpperCase());
+    row.type.setText(`${e.tier ? 'KEPT FOR FRIENDS   ' : ''}${RR.ITEM_TYPES?.[it.type] || it.type}${owned ? `   OWNED ${owned}` : ''}`.toUpperCase());
     row.price.setText(String(e.price)).setTextColor(ok ? C.goldHi : C.danger);
     row.coin.setX(row.w - 2 - row.price.width - 6);
   }

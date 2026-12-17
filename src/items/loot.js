@@ -14,7 +14,8 @@ RR.Loot = {
 
   // Table: {rolls, chance (per roll), gold: [min, max], goldChance, rarityBonus, guaranteed: [ids], entries: [[id, weight]]}
   // Special entry ids: '@gear' (random non-legendary, non-set gear by tier/rarity), '@potion', '@material',
-  // '@set' (a rare set piece matched to the place and tier), '@once:<id>' (that id only while the player lacks it).
+  // '@set' (a rare set piece matched to the place and tier), '@once:<id>' (that id only while the player lacks it),
+  // '@recipe' (a crafting recipe of the place's tier or below that the player has not learned).
   TABLES: {
     skeleton:  { rolls: 1, chance: 0.35, gold: [2, 6], goldChance: 0.6, entries: [['bone_dust', 5], ['potion_health', 2], ['ration', 2], ['rusty_sword', 1], ['@gear', 2]] },
     ghoul:     { rolls: 1, chance: 0.4, gold: [3, 7], goldChance: 0.5, entries: [['bone_dust', 3], ['ration', 3], ['potion_health', 2], ['@gear', 2]] },
@@ -32,6 +33,17 @@ RR.Loot = {
     chest_rich: { rolls: 3, chance: 1, gold: [40, 80], goldChance: 1, rarityBonus: 2, entries: [['@gear', 7], ['@set', 0.9], ['potion_soul', 2], ['@potion', 2], ['rune_stone', 1]] },
     default:    { rolls: 1, chance: 0.3, gold: [1, 5], goldChance: 0.5, entries: [['bone_dust', 2], ['@potion', 2], ['@gear', 1]] },
   },
+  // Crafting materials by enemy type (CRAFT team): extra rolls on top of the tables above, [id, chance].
+  // Tier 3+ foes have a one in three chance of dropping a second one.
+  MATS: {
+    skeleton: [['iron_ore', 0.12]], ghoul: [['bone_dust', 0.2], ['grimleaf', 0.08]], wolf: [['beast_hide', 0.5]], bat: [['beast_hide', 0.12]],
+    spider: [['venom_sac', 0.4]], bog_slime: [['venom_sac', 0.3], ['fen_cap', 0.25]], wraith: [['soul_essence', 0.06]], cultist: [['ember_shard', 0.15]],
+    drowned_sailor: [['driftwood', 0.35], ['iron_ore', 0.15]], barrow_wight: [['frost_shard', 0.25], ['soul_essence', 0.08]],
+    blight_knight: [['dark_ore', 0.45], ['venom_sac', 0.15]], ash_wraith: [['ember_shard', 0.3], ['soul_essence', 0.08]],
+    boss_ash_knight: [['dark_ore', 1], ['ember_shard', 1]], boss_bone_colossus: [['bone_dust', 1], ['soul_essence', 1]], boss_isildur: [['dark_ore', 1], ['rune_stone', 1]],
+  },
+  // Chance of a recipe scroll the player has not learned yet, by table.
+  RECIPES: { elite: 0.25, chest: 0.2, chest_rich: 0.35, boss_ash_knight: 1, boss_bone_colossus: 1, boss_isildur: 1 },
   POTIONS: [['potion_health', 5], ['potion_mana', 3], ['ration', 3], ['potion_poison', 1], ['potion_health_greater', 0.8], ['potion_mana_greater', 0.5], ['potion_soul', 0.4]],
   MATERIALS: [['bone_dust', 4], ['ember_shard', 2], ['frost_shard', 2], ['soul_essence', 1], ['rune_stone', 0.5]],
 
@@ -87,12 +99,13 @@ RR.Loot = {
     return this.pickWeighted([['common', Math.max(8, 60 - 10 * t)], ['uncommon', 30], ['rare', 6 + 5 * t], ['epic', Math.max(0, 1 + 2 * (t - 2))]]);
   },
   gearOf(rarity) {
-    return Object.values(RR.ITEMS).filter((it) => !it.legendary && !it.set && !it.special && it.rarity === rarity && RR.GEAR_TYPES.includes(it.type));
+    return Object.values(RR.ITEMS).filter((it) => !it.legendary && !it.set && !it.special && !it.crafted && it.rarity === rarity && RR.GEAR_TYPES.includes(it.type));
   },
   // Resolve one special id ('@once:x', '@set', ...) or a plain id.
   resolve(id, tier, t = {}, scene) {
     if (id.startsWith('@once:')) { const x = id.slice(6); return this.owned(x, scene) ? null : x; }
     if (id === '@set') return this.rollSet(scene || RR.Inventory?.scene?.(), tier) || this.resolve('@gear', tier, t, scene);
+    if (id === '@recipe') { const x = RR.Craft?.unknownFor?.(tier); return x && !this.owned(`recipe_${x}`, scene) ? `recipe_${x}` : null; }
     if (id === '@potion') return this.pickWeighted(this.POTIONS);
     if (id === '@material') return this.pickWeighted(this.MATERIALS);
     if (id === '@gear') {
@@ -125,12 +138,26 @@ RR.Loot = {
     }
     const ids = (table.guaranteed || []).map((id) => this.resolve(id, tier, table, scene)).filter(Boolean);
     for (let i = 0; i < (table.rolls || 1); i++) { const id = this.roll(table, tier, scene); if (id) ids.push(id); }
+    if (typeof idOrTable === 'string') {
+      (this.MATS[idOrTable] || []).forEach(([id, chance]) => {
+        if (!RR.ITEMS[id] || Math.random() >= chance) return;
+        ids.push(id);
+        if (tier >= 3 && Math.random() < 0.33) ids.push(id);
+      });
+      const scroll = Math.random() < (this.RECIPES[idOrTable] || 0) && this.resolve('@recipe', tier, table, scene);
+      if (scroll) ids.push(scroll);
+    }
     ids.forEach((id, i) => { const pk = this.spawn(scene, x, y, id, { tier, delay: i * 90 }); if (pk) out.push(pk); });
     if (table.gold && table.gold[1] > 0 && Math.random() < (table.goldChance ?? 1)) {
       const amt = Math.round(Phaser.Math.Between(table.gold[0], table.gold[1]) * (1 + 0.5 * (tier - 1)));
       if (amt > 0) out.push(...this.dropGold(scene, x, y, amt, { delay: ids.length * 90 }));
     }
     return out;
+  },
+
+  // Materials of an enemy type that has no loot table of its own (it rolled 'default').
+  dropMats(scene, x, y, type, tier) {
+    (this.MATS[type] || []).forEach(([id, chance], i) => { if (RR.ITEMS[id] && Math.random() < chance) this.spawn(scene, x, y, id, { tier, qty: tier >= 3 && Math.random() < 0.33 ? 2 : 1, delay: 90 + i * 90 }); });
   },
 
   dropGold(scene, x, y, amount, opts = {}) {
@@ -279,6 +306,7 @@ RR.bus.on('enemy:killed', ({ enemy, type, x, y, scene, elite, noLoot }) => {
   if (!scene || !scene.sys || enemy?.ally || noLoot) return; // summons/splits/allies drop nothing
   const tier = RR.Loot.tierOf(scene, x, y);
   RR.Loot.drop(scene, x, y, RR.Loot.TABLES[type] ? type : 'default', { tier });
+  if (!RR.Loot.TABLES[type]) RR.Loot.dropMats(scene, x, y, type, tier);
   if (elite || enemy?.elite) RR.Loot.drop(scene, x, y, 'elite', { tier });
   // The Sigil of the Crown: COMBAT drops it on the Ash Knight's first kill; this is the safety net.
   if (type === 'boss_ash_knight') {

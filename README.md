@@ -2,12 +2,21 @@
 
 A pixel-art dark fantasy open-world action RPG that runs from **one HTML file**, with no install and no internet.
 
+Download it from the [latest release](https://github.com/bilbys/ashen-crown/releases/latest).
+
+## What's in it
+- 12 regions, from the town of Hollowmere to the Pale Wood, the Hollow Sea, the Wyrmspine and the Drowned City
+- 8 dungeons, including the Endless Crypt
+- A four-act story, side quests, and legendary blades to earn
+- Levels and skills, crafting, companions, reputation, fishing, a bestiary and New Game+
+
 ## Play
-Open `dist/AshenCrown.html` in Chrome or Edge (double-click it). To play on another computer, copy only that file.
+Open the HTML file in Chrome or Edge (double-click it). To play on another computer, copy only that file.
 
 - **Move:** WASD or the arrow keys. **Attack:** left mouse button for light attacks; hold the right button for a heavy attack. **Roll:** Space.
 - **E** interacts: talk, enter buildings, rest, search. **I** opens the inventory and **1–4** use the hotbar.
-- **Q / R** cast your relic spells. **M** opens the Atlas, **J** opens the quest book, and **Esc** opens the pause menu.
+- **Q / R** cast your relic spells. **M** opens the Atlas, **J** opens the quest book, **K** opens skills, **F** tells your companion to follow or hold, and **Esc** opens the pause menu.
+- If it stutters, turn on **Low effects** in the settings.
 - `?editor` opens the map editor: `AshenCrown.html?editor` (see below)
 - `?drafts` plays the world with your unsaved editor changes
 - `?debug` shows FPS and collision boxes: `AshenCrown.html?debug`

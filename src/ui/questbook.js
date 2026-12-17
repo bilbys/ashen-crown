@@ -1,9 +1,10 @@
 // Quest book helpers (STORY-B): the data view the QuestBook scene reads, tracking, and the J / L keys.
 //   RR.QuestBook.open(data) / toggle(scene) / canOpen(scene)
 //   RR.QuestBook.tabs()            -> [{id, label, ribbon}]
-//   RR.QuestBook.entries(tabId)    -> rows for the left page: {kind:'act'|'group'|'quest'|'lore'|'empty', ...}
-//   RR.QuestBook.detail(row)       -> what the right page shows for a quest or lore row
+//   RR.QuestBook.entries(tabId)    -> rows for the left page: {kind:'act'|'group'|'quest'|'lore'|'beast'|'fish'|'note'|'empty', ...}
+//   RR.QuestBook.detail(row)       -> what the right page shows for that row
 //   RR.QuestBook.isTracked(id) / toggleTrack(id) / canTrack(id)
+// The Bestiary and Angling tabs (CODEX) read RR.Bestiary and RR.Fishing (src/systems/).
 // Quest data comes from RR.Quests (src/systems/quests.js); everything is read guarded, so half-finished data never throws.
 (() => {
   const TABS = [
@@ -11,6 +12,8 @@
     { id: 'side', label: 'Side Quests', ribbon: 'questbook/ribbon_green' },
     { id: 'done', label: 'Completed', ribbon: 'questbook/ribbon_gold' },
     { id: 'lore', label: 'Lore', ribbon: 'questbook/ribbon_blue' },
+    { id: 'beasts', label: 'Bestiary', ribbon: 'codex/ribbon_violet' },
+    { id: 'fish', label: 'Angling', ribbon: 'codex/ribbon_teal' },
   ];
   const ROMAN = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' };
   const OPEN_STATES = ['active', 'ready'];
@@ -39,6 +42,8 @@
 
     entries(tab) {
       if (tab === 'lore') return this.loreEntries();
+      if (tab === 'beasts') return this.beastEntries();
+      if (tab === 'fish') return this.fishEntries();
       const qs = this.quests();
       const rows = [];
       const quest = (q) => ({ kind: 'quest', id: q.id, title: q.title || q.id, state: q.state, main: !!q.main, act: q.act || null });
@@ -81,6 +86,49 @@
       return rows;
     },
 
+    beastEntries() {
+      const B = RR.Bestiary, types = B?.types() || [];
+      if (!types.length) return [{ kind: 'empty', text: 'These pages are still blank.' }];
+      const rows = [], groups = {};
+      types.forEach((t) => { const g = B.group(t); (groups[g] = groups[g] || []).push(t); });
+      Object.entries(groups).sort(([, a], [, b]) => B.isBoss(a[0]) - B.isBoss(b[0])).forEach(([g, list]) => { // bosses last
+        rows.push({ kind: 'group', title: g, count: `${list.filter((t) => B.stage(t) >= 4).length}/${list.length}` });
+        list.forEach((t) => {
+          const st = B.stage(t);
+          rows.push({ kind: 'beast', id: t, title: st ? B.entry(t).name : '???', locked: !st, right: st >= 4 ? 'Mastered' : st && !B.isBoss(t) ? `${B.kills(t)}/${B.need(t)[2]}` : '' });
+        });
+      });
+      return rows;
+    },
+
+    fishEntries() {
+      const F = RR.Fishing, all = Object.values(RR.FISH || {});
+      if (!F || !all.length) return [{ kind: 'empty', text: 'These pages are still blank.' }];
+      const rows = [];
+      Object.entries(RR.FISH_WATERS).forEach(([w, title]) => {
+        const list = all.filter((f) => f.water === w);
+        if (!list.length) return;
+        rows.push({ kind: 'group', title, count: `${list.filter((f) => F.log(f.id)).length}/${list.length}` });
+        list.forEach((f) => { const l = F.log(f.id); rows.push({ kind: 'fish', id: f.id, title: l ? f.name : '???', locked: !l, right: l ? `${l.best} cm` : '' }); });
+      });
+      const notes = F.notes();
+      if (notes.length) {
+        rows.push({ kind: 'group', title: 'Found in Bottles' });
+        notes.forEach((n, i) => rows.push({ kind: 'note', id: `note_${n.id}`, title: `Message ${i + 1}`, text: n.text }));
+      }
+      return rows;
+    },
+
+    fishDetail(row) {
+      const f = RR.FISH[row.id], l = RR.Fishing.log(row.id), water = RR.FISH_WATERS[f.water];
+      if (!l) return { kind: 'fish', locked: true, title: '???', group: water, text: RR.Fishing.hasRod() ? f.hint : `${f.hint} You will need a rod. Old Wick, at the lighthouse on the Sunken Coast, may have one to spare.` };
+      const u = f.use || {}, eat = [u.heal && `${u.heal} health`, ...Object.entries(u.buff?.stats || {}).map(([k, v]) => `+${RR.STAT_INFO?.[k]?.fmt(v) ?? v} ${(RR.STAT_INFO?.[k]?.label || k).toLowerCase()}`)].filter(Boolean).join(', ');
+      return {
+        kind: 'fish', title: f.name, group: water, icon: f.icon, text: f.lore,
+        facts: [['Caught', String(l.n)], ['Largest', `${l.best} cm`], ['Eaten', `${eat}${u.buff ? ` for ${Math.round(u.buff.duration / 1000)} s` : ''}`]],
+      };
+    },
+
     // Right page for a quest: prefers RR.Quests.journal(id), else builds a plain view from the def.
     detail(row) {
       if (!row) return null;
@@ -90,6 +138,11 @@
           ? { kind: 'lore', locked: true, title: '???', group: l.group || 'Lore', text: 'This page is yet unwritten. Some secret, some blade, some fallen foe still keeps its words.' }
           : { kind: 'lore', title: l.title || row.id, group: l.group || 'Lore', text: l.text || '' };
       }
+      if (row.kind === 'beast') return row.locked
+        ? { kind: 'beast', locked: true, title: '???', group: RR.Bestiary.group(row.id), text: 'You have not met this one yet. Others have. They did not write it down.' }
+        : { kind: 'beast', title: row.title, ...RR.Bestiary.entry(row.id) };
+      if (row.kind === 'fish') return this.fishDetail(row);
+      if (row.kind === 'note') return { kind: 'note', title: 'A Message', group: 'Found in Bottles', icon: 'codex/bottle', text: row.text };
       if (row.kind !== 'quest') return null;
       let j = null;
       try { j = RR.Quests?.journal?.(row.id); } catch (e) { console.warn('[QuestBook] journal failed', row.id, e); }

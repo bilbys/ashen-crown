@@ -8,6 +8,8 @@ $out  = if ([IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path $root $Out 
 function Get-SafeScript([string]$code, [string]$name) {
   # A literal "</script" inside inline JS would end the <script> tag early.
   # sourceURL makes errors in DevTools point at src/<file> instead of the big HTML.
+  # Game code only: drop whole-line '// ...' comments (about 5% of the file). The empty line stays, so line numbers still match src/.
+  if ($name) { $code = [regex]::Replace($code, '(?m)^[ \t]*// [^\r\n]*', '') }
   $tail = if ($name) { "`n//# sourceURL=$name" } else { '' }
   return '<script>' + ($code -replace '</script', '<\/script') + "$tail</script>`n"
 }

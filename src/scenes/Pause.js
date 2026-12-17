@@ -1,4 +1,4 @@
-// Pause (Esc): darkens and blurs the game under an iron panel. Resume / Settings / Save & Quit.
+// Pause (Esc): darkens and blurs the game under an iron panel. Resume / Settings / Skills / Save & Quit, with the level underneath.
 // Opened with RR.openScreen('Pause') by the HUD; Esc is routed here through handleEsc().
 RR.Pause = RR.registerScene(class extends Phaser.Scene {
   constructor() { super('Pause'); }
@@ -23,17 +23,20 @@ RR.Pause = RR.registerScene(class extends Phaser.Scene {
 
   showMain() {
     const K = RR.UIKit;
-    const W = 168, H = 128;
+    const W = 168, H = 144;
     const c = this.add.container(RR.VIEW_W / 2, RR.VIEW_H / 2);
     c.add(K.panel(this, -W / 2, -H / 2, W, H));
     c.add(K.header(this, 0, -H / 2 + 10, 'PAUSED'));
     const items = [
       { label: 'Resume', onSelect: () => RR.closeScreen('Pause') },
       { label: 'Settings', onSelect: () => this.openSettings() },
+      { label: 'Skills', onSelect: () => { RR.closeScreen('Pause'); RR.openScreen('SkillTree'); } },
       { label: RR.Save?.save ? 'Save & Quit' : 'Quit to Title', onSelect: () => this.quit() },
     ];
     this.menu = K.menu(this, 0, -H / 2 + 48, items, { spacing: 16 });
     c.add(this.menu.container);
+    const P = RR.Progress;
+    if (P) c.add(K.text(this, 0, H / 2 - 19, `Level ${P.level}${P.ngPlus ? `  New Game+${P.ngPlus > 1 ? ` ${P.ngPlus}` : ''}` : ''}`, { font: 'small', color: K.colors.muted, align: 'center' }));
     this.main = c;
     K.popIn(this, c);
   }
@@ -60,7 +63,7 @@ RR.Pause = RR.registerScene(class extends Phaser.Scene {
     const sm = this.game.scene;
     RR.UIKit.stack = [];
     if (RR.Interact) RR.Interact.locked = false;
-    ['Inventory', 'Shop', 'Dialogue', 'UI', 'Dungeon', 'World'].forEach((k) => {
+    ['Inventory', 'Shop', 'Dialogue', 'SkillTree', 'UI', 'Dungeon', 'Interior', 'World'].forEach((k) => {
       const s = sm.getScene(k);
       if (s && (s.sys.isActive() || s.sys.isPaused() || s.sys.isSleeping())) sm.stop(k);
     });

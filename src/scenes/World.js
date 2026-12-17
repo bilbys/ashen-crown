@@ -39,7 +39,6 @@ RR.World = RR.registerScene(class extends Phaser.Scene {
     this.solids = layer;
     this.physics.world.setBounds(0, 0, pixelW, pixelH);
     this.webgl = this.game.renderer.type === Phaser.WEBGL;
-    if (this.scene.key === 'World') RR.drawMinimap(this, this.world.rows);
 
     this.enemies = this.physics.add.group();
     const playerSpawn = this.world.spawns.find((s) => s.type === 'player');

@@ -62,10 +62,10 @@ RR.Nodes = {
       else if (['path', 'cobble', 'floor'].includes(d.tile)) block(x - 1, y - 1, x + 1, y + 1);
       if (d.solid) block(x, y - 1, x, y - 1); // the tile behind a tree or wall is hidden by its top
     }
-    const { regionW: RW, regionH: RH, layout } = RR.WORLD, list = [];
-    layout.forEach((line, ry) => line.forEach((region, rx) => {
-      const plan = this.PLAN[region], def = RR.regions[region], ox = rx * RW, oy = ry * RH;
-      if (!plan || !def) return;
+    const { regionW: RW, regionH: RH } = RR.WORLD, list = [];
+    RR.eachRegion((region, { tx: ox, ty: oy }) => {
+      const plan = this.PLAN[region], def = RR.regions[region];
+      if (!plan) return;
       // edges, gates, and the art of big props and buildings
       block(ox, oy, ox + RW - 1, oy + 1); block(ox, oy + RH - 2, ox + RW - 1, oy + RH - 1);
       block(ox, oy, ox + 1, oy + RH - 1); block(ox + RW - 2, oy, ox + RW - 1, oy + RH - 1);
@@ -95,7 +95,7 @@ RR.Nodes = {
           list.push({ key: `${region}:${kind}:${i++}`, kind, region, tx: s.x, ty: s.y });
         }
       });
-    }));
+    });
     this._cache = { sig, list };
     return list;
   },

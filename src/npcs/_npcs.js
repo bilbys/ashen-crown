@@ -151,13 +151,11 @@ RR.npcTarget = (id) => {
 RR.spawnRegionProps = (scene, regionId) => {
   const region = RR.regions[regionId];
   if (!region?.props) return;
-  const { regionW: W, regionH: H, layout } = RR.WORLD;
-  const cy = layout.findIndex((row) => row.includes(regionId));
-  if (cy < 0) return;
-  const cx = layout[cy].indexOf(regionId), T = RR.TILE;
+  const o = RR.regionOrigin(regionId), T = RR.TILE;
+  if (!o) return;
   region.props.forEach((p) => {
     if (!scene.textures.exists(p.key)) return;
-    const x = Math.round((cx * W + p.tx + 0.5) * T), y = (cy * H + p.ty + 1) * T - 1;
+    const x = Math.round((o.tx + p.tx + 0.5) * T), y = (o.ty + p.ty + 1) * T - 1;
     const img = scene.add.sprite(x, y, p.key, 0).setOrigin(0.5, 1).setDepth(y);
     if (scene.anims.exists(p.key)) img.play(p.key);
     if (p.solid) {

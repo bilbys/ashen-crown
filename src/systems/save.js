@@ -8,7 +8,7 @@
 RR.Save = {
   KEY: 'rr-save-v1',
   BACKUP_KEY: 'rr-save-v1-backup',
-  VERSION: 2,
+  VERSION: 3,
   THROTTLE_MS: 4000,
   fresh: null,        // snapshot of every namespace's defaults, taken before the game starts
   pendingPos: null,   // position to restore when the next World starts
@@ -83,7 +83,7 @@ RR.Save = {
     return true;
   },
 
-  // Upgrade older save formats. v1 -> v2: equipment slot 'relic' became relic1/relic2, plus gloves and boots.
+  // Upgrade older save formats. v2 -> v3: the overworld changed shape (src/world/realm.js). v1 -> v2: equipment slot 'relic' became relic1/relic2, plus gloves and boots.
   migrate(data) {
     const inv = data.state?.inv;
     if ((data.v || 1) < 2 && inv?.equipment) {
@@ -91,6 +91,7 @@ RR.Save = {
       if ('relic' in eq) { eq.relic1 = eq.relic1 || eq.relic || null; delete eq.relic; }
     }
     if (inv?.equipment) (RR.EQUIP_SLOTS || []).forEach((k) => { if (inv.equipment[k] === undefined) inv.equipment[k] = null; });
+    if ((data.v || 1) < 3) RR.migrateRealm(data); // the round realm (v0.15): positions move with their region
     data.v = this.VERSION;
     return data;
   },

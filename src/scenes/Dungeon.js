@@ -32,7 +32,6 @@ RR.Dungeon = RR.registerScene(class extends RR.World {
   // Without x/y it is the walkable tile next to that region's 'D' door, read from the region map.
   exitPoint(def) {
     const e = { ...(def.exit || {}) };
-    const { regionW: W, regionH: H, layout } = RR.WORLD;
     if (e.x == null && RR.regions[e.region]?.map) {
       const rows = RR.regions[e.region].map.replace(/\r/g, '').split('\n').filter((l) => l.length);
       const dy = rows.findIndex((l) => l.includes('D')), dx = dy >= 0 ? rows[dy].indexOf('D') : -1;
@@ -40,10 +39,8 @@ RR.Dungeon = RR.registerScene(class extends RR.World {
       const n = dy >= 0 && [[0, 1], [0, -1], [-1, 0], [1, 0]].find(open);
       if (n) { e.x = dx + n[0]; e.y = dy + n[1]; }
     }
-    for (let ry = 0; ry < layout.length; ry++) for (let rx = 0; rx < layout[ry].length; rx++) {
-      if (layout[ry][rx] === e.region) return { x: (rx * W + (e.x ?? W / 2)) * RR.TILE + 8, y: (ry * H + (e.y ?? H / 2)) * RR.TILE + 8 };
-    }
-    return null;
+    const o = RR.regionOrigin(e.region);
+    return o && { x: (o.tx + (e.x ?? RR.WORLD.regionW / 2)) * RR.TILE + 8, y: (o.ty + (e.y ?? RR.WORLD.regionH / 2)) * RR.TILE + 8 };
   }
 
   // Spawns (torches, enemies, chests...) get dungeon stone under them instead of their overworld tile.

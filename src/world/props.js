@@ -150,8 +150,8 @@ RR.addWorldPlugin({
   create(scene) {
     if (scene.isDungeon) { RR.spawnDecor(scene, RR.dungeons[scene.dungeonId]?.decor, 0, 0); return; }
     if (scene.scene.key !== 'World') return;
-    const { regionW: W, regionH: H, layout } = RR.WORLD;
-    layout.forEach((row, cy) => row.forEach((id, cx) => { if (id) RR.spawnDecor(scene, RR.regions[id]?.decor, cx * W, cy * H); }));
+    RR.eachRegion((id, o) => RR.spawnDecor(scene, RR.regions[id].decor, o.tx, o.ty));
+    RR.spawnDecor(scene, RR.Realm.get(RR.USE_DRAFTS).decor, 0, 0); // the open land between the regions
     scene.world.spawns.forEach((s) => RR.blendSpawnTile(scene, s));
     scene.world.layer.calculateFacesWithin(0, 0, scene.world.width, scene.world.height);
   },

@@ -71,6 +71,7 @@ Object.assign(RR.ANIM_FPS, {
 
 // Top-left tile of a region in the composed world, or null.
 RR.regionOrigin = (regionId) => {
+  if (!RR.EDITOR) return RR.Realm.origin(regionId);
   const { regionW: W, regionH: H, layout } = RR.WORLD;
   for (let ry = 0; ry < layout.length; ry++) {
     const rx = layout[ry].indexOf(regionId);
@@ -88,11 +89,9 @@ RR.doorWorldPos = (regionId, tx, ty) => {
 
 // Which interior the door at world tile (tx, ty) leads to.
 RR.interiorAtDoor = (tx, ty) => {
-  const { regionW: W, regionH: H, layout } = RR.WORLD;
-  const regionId = (layout[Math.floor(ty / H)] || [])[Math.floor(tx / W)];
-  const region = RR.regions[regionId];
-  if (!region) return null;
-  const lx = tx - Math.floor(tx / W) * W, ly = ty - Math.floor(ty / H) * H;
+  const regionId = RR.regionAt(tx * RR.TILE, ty * RR.TILE), region = RR.regions[regionId], o = region && RR.regionOrigin(regionId);
+  if (!o) return null;
+  const lx = tx - o.tx, ly = ty - o.ty;
   const hit = (region.doors || []).find((d) => d.tx === lx && d.ty === ly);
   if (hit) return hit.interior;
   // fallback: an interior that names this door as its exit, or the region's only interior

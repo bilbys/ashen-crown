@@ -4,14 +4,14 @@
 //   events: emits 'place:discovered' {id, name}
 // Reveal runs in a world plugin (World scene only). The map texture is cached and only recomposited when the fog changes.
 (() => {
-  const S = 4;        // texture px per tile
+  const S = 3;        // texture px per tile
   const CELL = 2;     // a fog cell covers CELL x CELL tiles
   const REVEAL = 9;   // tiles revealed around the player
   const M = 34;       // parchment margin around the world, px
   const INK = [42, 28, 16], RUBRIC = [138, 42, 24];
 
   const state = () => RR.ns('atlas', { visited: {}, places: {}, fog: '', last: null });
-  const dims = () => { const w = RR.WORLD; return { tw: w.layout[0].length * w.regionW, th: w.layout.length * w.regionH }; };
+  const dims = () => ({ tw: RR.Realm.SIZE, th: RR.Realm.SIZE });
   const fogDims = () => { const { tw, th } = dims(); return { fw: Math.ceil(tw / CELL), fh: Math.ceil(th / CELL) }; };
   const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) ^ 0x5bd1e995; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -46,27 +46,22 @@
   }
 
   // ---------------------------------------------------------------- world lookups
-  const regionPos = (id) => {
-    const L = RR.WORLD.layout;
-    for (let ry = 0; ry < L.length; ry++) for (let rx = 0; rx < L[ry].length; rx++) if (L[ry][rx] === id) return { rx, ry };
-    return null;
-  };
   // Region-local tile coords -> world tiles (coords already past the region size are taken as world coords).
   const toWorld = (region, tx, ty) => {
-    const { regionW, regionH } = RR.WORLD, p = regionPos(region);
+    const { regionW, regionH } = RR.WORLD, p = RR.regionOrigin(region);
     if (!p || tx >= regionW || ty >= regionH) return { wx: tx, wy: ty };
-    return { wx: p.rx * regionW + tx, wy: p.ry * regionH + ty };
+    return { wx: p.tx + tx, wy: p.ty + ty };
   };
   const tierOf = (id) => RR.regions[id]?.tier ?? null;
   function places() {
     const out = [];
-    RR.WORLD.layout.forEach((row) => row.forEach((id) => {
-      (id && RR.regions[id]?.places || []).forEach((p) => {
+    RR.eachRegion((id) => {
+      (RR.regions[id].places || []).forEach((p) => {
         if (!p || !p.id) return;
         const { wx, wy } = toWorld(id, p.tx ?? 0, p.ty ?? 0);
         out.push({ id: p.id, name: p.name || p.id, region: id, wx, wy, r: p.r ?? 4, tier: tierOf(id) });
       });
-    }));
+    });
     return out;
   }
 
@@ -370,12 +365,13 @@
     stamps.sort((a, b) => a.y - b.y || a.x - b.x);
     stamps.forEach((s) => stampArt(ink, washed, s.g, s.x - Math.floor(s.g.w / 2), s.y - s.g.h));
     // 7) region borders: a red dash-dot line between neighbouring regions
-    const { regionW, regionH, layout } = RR.WORLD;
-    layout.forEach((row, ry) => row.forEach((id, rx) => {
-      if (!id) return;
-      if (row[rx + 1]) for (let py = M + ry * regionH * S; py < M + (ry + 1) * regionH * S; py++) { const p = py % 9; if (p < 4 || p === 6) blend(ink, M + (rx + 1) * regionW * S, py, RUBRIC, 0.6); }
-      if (layout[ry + 1]?.[rx]) for (let px = M + rx * regionW * S; px < M + (rx + 1) * regionW * S; px++) { const p = px % 9; if (p < 4 || p === 6) blend(ink, px, M + (ry + 1) * regionH * S, RUBRIC, 0.6); }
-    }));
+    const { owner, land } = RR.Realm.get(RR.USE_DRAFTS);
+    for (let ty = 0; ty < th - 1; ty++) for (let tx = 0; tx < tw - 1; tx++) {
+      const i = ty * tw + tx;
+      if (!land[i]) continue;
+      if (land[i + 1] && owner[i + 1] !== owner[i]) for (let k = 0; k < S; k++) if ((ty * S + k + tx) % 6 < 3) blend(ink, M + (tx + 1) * S, M + ty * S + k, RUBRIC, 0.5);
+      if (land[i + tw] && owner[i + tw] !== owner[i]) for (let k = 0; k < S; k++) if ((tx * S + k + ty) % 6 < 3) blend(ink, M + tx * S + k, M + (ty + 1) * S, RUBRIC, 0.5);
+    }
     // 8) decorations shown through the fog: neat-line border, cartouche, compass, scale of leagues
     const deco = (fn) => { fn(ink, washed); fn(paper, paper); };
     deco((b) => {
@@ -385,13 +381,9 @@
       for (let y = M - 12; y < H - M + 12; y++) if (Math.floor((y - M) / 12) % 2 === 0) for (let k = 0; k < 3; k++) { blend(b, M - 11 + k, y, INK, 0.75); blend(b, W - M + 8 + k, y, INK, 0.75); }
       [[M - 14, M - 14], [W - M + 4, M - 14], [M - 14, H - M + 4], [W - M + 4, H - M + 4]].forEach(([x, y]) => { for (let j = 0; j < 10; j++) for (let i = 0; i < 10; i++) blend(b, x + i, y + j, (i + j) % 3 ? RUBRIC : INK, 0.9); });
     });
-    const nulls = [];
-    layout.forEach((row, ry) => row.forEach((id, rx) => { if (!id) nulls.push({ rx, ry, cx: M + (rx + 0.5) * regionW * S, cy: M + (ry + 0.5) * regionH * S }); }));
     const fTitle = fontGlyphs(scene, 'ui/atlas/font_script_title', 13, 14), fBody = fontGlyphs(scene, 'ui/atlas/font_script', 9, 9);
     const cart = pixelsOf(scene, 'ui/atlas/cartouche'), compass = pixelsOf(scene, 'ui/atlas/compass');
-    const spots = { cartouche: nulls[0], compass: nulls[nulls.length - 1], scale: nulls.length > 2 ? nulls[nulls.length - 2] : null };
-    const cartAt = spots.cartouche || { cx: M + 110, cy: M + 40 };
-    const compAt = spots.compass || { cx: W - M - 50, cy: H - M - 50 };
+    const cartAt = { cx: M + 112, cy: M + 44 }, compAt = { cx: W - M - 62, cy: M + 62 }, scaleAt = { cx: M + 70, cy: H - M - 34 }; // the sea corners
     deco((b, under) => {
       if (cart) {
         const x0 = Math.round(cartAt.cx - cart.w / 2), y0 = Math.round(cartAt.cy - cart.h / 2);
@@ -400,11 +392,11 @@
         drawText(b, fBody, 'the Sundered Realm', cartAt.cx, y0 + 26, INK);
       }
       if (compass) stampArt(b, under, compass, Math.round(compAt.cx - compass.w / 2), Math.round(compAt.cy - compass.h / 2));
-      if (spots.scale) {
-        const x0 = Math.round(spots.scale.cx - 40), y0 = Math.round(spots.scale.cy);
+      {
+        const x0 = Math.round(scaleAt.cx - 40), y0 = Math.round(scaleAt.cy);
         for (let x = 0; x <= 80; x++) { blend(b, x0 + x, y0, INK, 0.9); blend(b, x0 + x, y0 + 4, INK, 0.9); if (Math.floor(x / 16) % 2 === 0) for (let k = 1; k < 4; k++) blend(b, x0 + x, y0 + k, INK, 0.85); }
         for (let i = 0; i <= 5; i++) for (let k = -2; k <= 4; k++) blend(b, x0 + i * 16, y0 + k, INK, 0.9);
-        drawText(b, fBody, 'Leagues', spots.scale.cx, y0 - 13, INK);
+        drawText(b, fBody, 'Leagues', scaleAt.cx, y0 - 13, INK);
       }
     });
     // 9) burnt, torn edge: alpha mask + scorch ramp, and a soft shadow on the table
@@ -431,10 +423,9 @@
   let composed = null; // {sig, fog}
   function compose(scene) {
     const b = base, { W, H, tw, th } = b, { fw, fh } = fogDims(), fb = fogBits();
-    // what the map shows: explored cells, plus the unreachable mountains next to them (seen from afar)
+    // what the map shows: explored cells, plus the sea next to them (seen from afar)
     const show = new Float32Array(fw * fh);
-    const { regionW, regionH, layout } = RR.WORLD;
-    const wild = (cx, cy) => !layout[Math.floor(cy * CELL / regionH)]?.[Math.floor(cx * CELL / regionW)];
+    const wild = (cx, cy) => RR.Realm.isSea(cx * CELL, cy * CELL);
     for (let cy = 0; cy < fh; cy++) for (let cx = 0; cx < fw; cx++) {
       let v = fb[cy * fw + cx];
       if (!v && wild(cx, cy)) for (let j = -3; j <= 3 && !v; j++) for (let i = -3; i <= 3 && !v; i++) { const x = cx + i, y = cy + j; if (x >= 0 && y >= 0 && x < fw && y < fh && fb[y * fw + x] && !wild(x, y)) v = 1; }
@@ -475,7 +466,7 @@
   }
 
   RR.AtlasMap = {
-    S, CELL, M, REVEAL, state, reveal, explored, places, toWorld, regionPos, tierOf,
+    S, CELL, M, REVEAL, state, reveal, explored, places, toWorld, tierOf,
     // -> {key, half, W, H}: builds the inked map once, recomposites only when the fog (or the world) changed.
     build(scene) {
       const rows = RR.composeWorld(RR.USE_DRAFTS);

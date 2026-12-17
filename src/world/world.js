@@ -1,4 +1,4 @@
-// World layout: a grid of regions. null = impassable filler (mountains).
+// The grid of region maps the editor (?editor) shows; null = nothing there. In the game src/world/realm.js places the regions.
 // Every region map is REGION_W x REGION_H tiles. Gates sit in the middle of each shared edge:
 // north/south gates at columns 22-25, west/east gates at rows 14-17.
 RR.WORLD = {

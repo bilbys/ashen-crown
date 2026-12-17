@@ -22,8 +22,9 @@ RR.regionLines = (id, useDrafts) => {
   return out;
 };
 
-// Whole world as an array of row strings.
+// Whole world as an array of row strings: the round realm (realm.js), or in the map editor the plain grid of region maps.
 RR.composeWorld = (useDrafts) => {
+  if (!RR.EDITOR) return RR.Realm.get(useDrafts).rows;
   const { regionW: W, regionH: H, layout, fill } = RR.WORLD;
   const rows = [];
   layout.forEach((layoutRow) => {
@@ -34,6 +35,7 @@ RR.composeWorld = (useDrafts) => {
 };
 
 RR.regionAt = (px, py) => {
+  if (!RR.EDITOR) return RR.Realm.ownerAt(Math.floor(px / RR.TILE), Math.floor(py / RR.TILE));
   const { regionW: W, regionH: H, layout } = RR.WORLD;
   const cx = Math.floor(px / (W * RR.TILE)), cy = Math.floor(py / (H * RR.TILE));
   return (layout[cy] && layout[cy][cx]) || null;
@@ -69,22 +71,4 @@ RR.buildWorld = (scene, rows) => {
   const width = rows[0].length, height = rows.length;
   layer.calculateFacesWithin(0, 0, width, height);
   return { map, layer, rows, spawns, width, height, pixelW: width * T, pixelH: height * T };
-};
-
-// 1 pixel per tile, using the average color of the region's tile PNG (computed at boot).
-RR.drawMinimap = (scene, rows, key = 'minimap') => {
-  if (scene.textures.exists(key)) scene.textures.remove(key);
-  const w = rows[0].length, h = rows.length;
-  const tex = scene.textures.createCanvas(key, w, h);
-  const ctx = tex.getContext();
-  const img = ctx.createImageData(w, h);
-  rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    const { index, def: { solid } } = RR.charInfo(ch);
-    const c = RR.tileColors[RR.Terrain.art(index, RR.regionAt(x * RR.TILE, y * RR.TILE)).base] || [255, 0, 255];
-    const i = (y * w + x) * 4;
-    img.data[i] = c[0] * (solid ? 0.6 : 1); img.data[i + 1] = c[1] * (solid ? 0.6 : 1); img.data[i + 2] = c[2] * (solid ? 0.6 : 1); img.data[i + 3] = 255;
-  }));
-  ctx.putImageData(img, 0, 0);
-  tex.refresh();
-  return tex;
 };

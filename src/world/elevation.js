@@ -15,7 +15,7 @@
 //   - G (fake wall): the secrets system's own image is given the matching cliff art, so it still fades as before.
 //     Q (cracked wall): its cracks are lifted onto the face.
 // MATERIALS: cliffs/rock_<region>.png and cliffs/wall_<region>.png, else cliffs/rock.png and cliffs/wall.png;
-//   A new region needs no code: until its sheets exist it uses the two fallbacks. keep_wall tiles use cliffs/keep_wall.png. Filler mountains between regions take the nearest region's rock.
+//   A new region needs no code: until its sheets exist it uses the two fallbacks. keep_wall tiles use cliffs/keep_wall.png.
 RR.Elevation = (() => {
   const T = 16, BOX_H = 24, LIP = 8, CHUNK = 16, EXTRA_Y = 72, VARIANTS = 3, RUN = 3;
   const N = 1, E = 2, S = 4, W = 8;
@@ -102,21 +102,7 @@ RR.Elevation = (() => {
   };
 
   // ---------------------------------------------------------------- materials
-  const regionFor = (x, y) => {
-    const { regionW: RW, regionH: RH, layout } = RR.WORLD;
-    const own = layout[Math.floor(y / RH)]?.[Math.floor(x / RW)];
-    if (own) return own;
-    // filler mountains: the nearest region, with a wavering border
-    const wx = x + (noise(x, y, 31) - 0.5) * 9, wy = y + (noise(x, y, 32) - 0.5) * 9;
-    let best = null, bd = Infinity;
-    layout.forEach((row, cy) => row.forEach((id, cx) => {
-      if (!id) return;
-      const dx = Math.max(cx * RW - wx, 0, wx - (cx + 1) * RW), dy = Math.max(cy * RH - wy, 0, wy - (cy + 1) * RH);
-      const d = dx * dx + dy * dy;
-      if (d < bd) { bd = d; best = id; }
-    }));
-    return best;
-  };
+  const regionFor = (x, y) => RR.regionAt(x * T, y * T);
   const image = (scene, key) => (scene.textures.exists(key) ? scene.textures.get(key).getSourceImage() : null);
   const sheetFor = (scene, k, x, y) => {
     if (k === KEEP) { const s = image(scene, 'cliffs/keep_wall'); if (s) return s; }

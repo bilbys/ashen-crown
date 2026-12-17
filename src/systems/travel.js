@@ -17,11 +17,11 @@
     return bd <= 7 ? best.name : `Near ${best.name.replace(/^The /, 'the ')}`;
   }
   function build() {
-    const { regionW: W, regionH: H } = RR.WORLD, out = [];
+    const out = [];
     firesIn(RR.composeWorld(RR.USE_DRAFTS)).forEach(({ tx, ty }) => {
-      const region = RR.regionAt(tx * T, ty * T);
-      if (!region) return;
-      const lx = tx % W, ly = ty % H;
+      const region = RR.regionAt(tx * T, ty * T), o = region && RR.regionOrigin(region);
+      if (!o) return;
+      const lx = tx - o.tx, ly = ty - o.ty;
       out.push({ id: `${region}:${lx},${ly}`, scene: 'World', region, interior: null, x: tx * T + T / 2, y: ty * T + T / 2, wx: tx, wy: ty,
         name: landmark(region, lx, ly), sub: RR.regions[region].name });
     });

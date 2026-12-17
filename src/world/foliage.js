@@ -41,14 +41,11 @@ RR.Foliage = {
     const { width: W, height: H, spawns } = scene.world, b = new Uint8Array(W * H);
     const mark = (x0, y0, x1, y1) => { for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) b[y * W + x] = 1; };
     spawns.forEach((s) => { const m = /^(skeleton|wolf|bog_slime|ghoul|wraith|cultist|spider|bat)$/.test(s.type) ? 0 : 1; mark(s.tx - m, s.ty - m, s.tx + m, s.ty + m); });
-    const { regionW: RW, regionH: RH, layout } = RR.WORLD;
-    layout.forEach((row, cy) => row.forEach((id, cx) => {
+    RR.eachRegion((id, { tx: ox, ty: oy }) => {
       const r = RR.regions[id];
-      if (!r) return;
-      const ox = cx * RW, oy = cy * RH;
       (r.doors || []).forEach((d) => mark(ox + d.tx - 1, oy + d.ty - 1, ox + d.tx + 1, oy + d.ty + 2));
       [...(r.props || []), ...(r.decor || [])].forEach((p) => { const tx = ox + Math.floor(p.tx), ty = oy + Math.floor(p.ty); mark(tx - 1, ty - 1, tx + 1, ty); });
-    }));
+    });
     return b;
   },
 

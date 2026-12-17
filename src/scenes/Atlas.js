@@ -9,7 +9,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     const K = RR.UIKit, A = RR.AtlasMap, W = RR.VIEW_W, H = RR.VIEW_H;
     K.init(this);
     this.map = A.build(this);
-    this.ZOOMS = [0.5, 1, 2, 3];
+    this.ZOOMS = [1 / 3, 0.5, 1, 2, 3]; // the first shows the whole realm
 
     this.bgL = this.add.layer(); this.mapL = this.add.layer(); this.uiL = this.add.layer();
     this.mapCam = this.cameras.add(0, 0, W, H);
@@ -32,7 +32,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
 
     // start on the player (or the middle of the sheet), at 1:1
     const me = this.playerPos();
-    this.zi = 1;
+    this.zi = 2;
     this.cx = me ? me.x : this.map.W / 2; this.cy = me ? me.y : this.map.H / 2;
     this.applyView(true);
 
@@ -95,19 +95,19 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
 
   // ------------------------------------------------------------ names and markers (overlay camera)
   buildMarks() {
-    const K = RR.UIKit, A = RR.AtlasMap, st = A.state(), { regionW, regionH, layout } = RR.WORLD;
+    const K = RR.UIKit, A = RR.AtlasMap, st = A.state(), { regionW, regionH } = RR.WORLD;
     const RUBRIC = 0x8a2a18, INK = K.colors.parchmentInk;
     this.marks = [];
     const mark = (o) => { this.marks.push(o); (o.objs || []).forEach((g) => this.uiL.add(g)); return o; };
     // region names: once visited
-    layout.forEach((row, ry) => row.forEach((id, rx) => {
-      if (!id || !st.visited[id] || !RR.regions[id]) return;
+    RR.eachRegion((id, o) => {
+      if (!st.visited[id]) return;
       const name = RR.regions[id].name || id;
-      const mx = A.M + (rx + 0.5) * regionW * A.S, my = A.M + (ry + 0.36) * regionH * A.S;
+      const mx = A.M + (o.tx + 0.5 * regionW) * A.S, my = A.M + (o.ty + 0.36 * regionH) * A.S;
       const big = K.text(this, 0, 0, name.toUpperCase(), { font: 'scriptTitle', color: RUBRIC, fx: 'halo', align: 'center', letterSpacing: 2 });
       const small = K.text(this, 0, 0, name.toUpperCase().replace(/ /g, '\n'), { font: 'script', color: RUBRIC, fx: 'halo', align: 'center' });
       mark({ kind: 'region', mx, my, objs: [big, small], big, small });
-    }));
+    });
     // discovered landmarks
     A.places().forEach((p) => {
       if (!st.places[p.id]) return;
@@ -131,7 +131,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     try { quests = [RR.Quests?.current?.()].filter(Boolean); } catch (e) { quests = []; }
     quests.forEach((q) => {
       const t = q.target || RR.Quests?.get?.(q.id)?.target;
-      if (!t || (t.region && !A.regionPos(t.region))) return;
+      if (!t || (t.region && !RR.regionOrigin(t.region))) return;
       const { wx, wy } = A.toWorld(t.region, t.tx ?? 0, t.ty ?? 0);
       const { x, y } = A.px(wx, wy);
       const img = this.add.image(0, 0, this.textures.exists('ui/atlas/marker_quest') ? 'ui/atlas/marker_quest' : 'ui/icon_quest');
@@ -208,7 +208,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     this.vx = cx; this.vy = cy;
     this.mapCam.setZoom(z).centerOn(cx, cy);
     this.full.setVisible(z >= 1); this.half.setVisible(z < 1);
-    this.zoomText.setText(z < 1 ? 'x1/2' : `x${z}`);
+    this.zoomText.setText(z < 1 ? `x1/${Math.round(1 / z)}` : `x${z}`);
     this.marks.forEach((m) => {
       const sx = Math.round((m.mx - cx) * z + W / 2), sy = Math.round((m.my - cy) * z + H / 2) + (m.oy || 0);
       const on = sx > -80 && sy > -30 && sx < W + 80 && sy < H + 30 && z >= (m.minZoom || 0);
@@ -328,9 +328,9 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     // region readout under the cursor
     const mx = (sx - RR.VIEW_W / 2) / z + this.cx, my = (sy - RR.VIEW_H / 2) / z + this.cy;
     const tx = Math.floor((mx - A.M) / A.S), ty = Math.floor((my - A.M) / A.S);
-    const { regionW, regionH, layout } = RR.WORLD;
-    const id = tx >= 0 && ty >= 0 ? layout[Math.floor(ty / regionH)]?.[Math.floor(tx / regionW)] : null;
-    if (!id) this.setReadout(tx >= 0 && ty >= 0 && layout[Math.floor(ty / regionH)] && tx < layout[0].length * regionW ? 'The Wilds' : '');
+    const id = RR.Realm.ownerAt(tx, ty);
+    if (!id) this.setReadout('');
+    else if (RR.Realm.isSea(tx, ty) && id !== 'drowned_city') this.setReadout('The Grey Sea');
     else if (A.state().visited[id]) this.setReadout(this.tierLine(id, RR.regions[id]?.name));
     else this.setReadout(A.explored(tx, ty) ? 'Uncharted' : 'Unexplored');
   }

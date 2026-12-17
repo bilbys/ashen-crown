@@ -94,7 +94,7 @@ RR.Admin = {
     },
     revealMap() {
       const M = RR.AtlasMap, st = M.state(), W = RR.WORLD;
-      M.reveal(W.layout[0].length * W.regionW / 2, W.layout.length * W.regionH / 2, 9999);
+      M.reveal(RR.Realm.SIZE / 2, RR.Realm.SIZE / 2, 9999);
       M.places().forEach((p) => { st.places[p.id] = true; });
       W.layout.flat().filter(Boolean).forEach((id) => { st.visited[id] = true; });
     },

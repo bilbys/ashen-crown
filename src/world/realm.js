@@ -1,0 +1,310 @@
+// The realm: composes the overworld from the hand-made region maps into ONE round landmass in a sea.
+//
+// Each region map (src/world/regions/<id>.js, 48x32) is a "core" placed at ORIGINS[id]. Everything else is grown here:
+//   - biomes: every land tile belongs to the nearest core, measured with a warped distance, so the biomes are uneven blobs
+//   - the tree and rock borders of the region maps are dropped (only what hides a secret stays); WILD fills in open land
+//   - roads wind between the old gates (ROADS); beaches and shallows line the coast
+// Region-local coordinates (places, doors, secrets, props) still count from the core's top-left tile: use RR.regionOrigin(id).
+// The result depends only on the maps and on SEED, so saved tile positions stay valid. Moving a core or changing SEED moves
+// things in old saves: raise RR.Save.VERSION and remap them (see migrateRealm at the end).
+// The map editor (?editor) still shows the plain grid of RR.WORLD.layout, because only the region maps can be edited.
+RR.Realm = (() => {
+  const SIZE = 232, MID = SIZE / 2, RADIUS = 102, SEED = 7;
+  const W = 48, H = 32;
+  const ORIGINS = { // tile of each core's top-left corner
+    pale_wood: [36, 48], frostfang: [88, 24], blackspire: [148, 46],
+    hollow_sea: [18, 88], elder_downs: [92, 66], wyrmspine: [166, 88],
+    ashen_wood: [26, 128], hollowmere: [92, 108], bone_fields: [158, 128],
+    sunken_coast: [32, 166], weeping_fen: [96, 164], drowned_city: [150, 196],
+  };
+  const IDS = Object.keys(ORIGINS);
+  const ROADS = [ // gate to gate: [region, side, region, side]
+    ['pale_wood', 'E', 'frostfang', 'W'], ['pale_wood', 'S', 'hollow_sea', 'N'], ['frostfang', 'E', 'blackspire', 'W'], ['frostfang', 'S', 'elder_downs', 'N'],
+    ['hollow_sea', 'E', 'elder_downs', 'W'], ['elder_downs', 'E', 'wyrmspine', 'W'], ['elder_downs', 'S', 'hollowmere', 'N'], ['hollow_sea', 'S', 'ashen_wood', 'N'],
+    ['wyrmspine', 'S', 'bone_fields', 'N'], ['ashen_wood', 'E', 'hollowmere', 'W'], ['hollowmere', 'E', 'bone_fields', 'W'], ['ashen_wood', 'S', 'sunken_coast', 'N'],
+    ['hollowmere', 'S', 'weeping_fen', 'N'], ['sunken_coast', 'E', 'weeping_fen', 'W'],
+  ];
+  const GATE = { N: [23, 0, 0, -1], S: [23, 31, 0, 1], W: [0, 15, -1, 0], E: [47, 15, 1, 0] };
+  // Open land per biome. ground: [char, weight]; tree: char and how thick the groves get; pool: water in hollows;
+  // foes: who roams there (map characters), decor: art from assets/decor/ scattered about.
+  const WILD = {
+    hollowmere: { ground: '..,', tree: 'T', grove: 0.3, pool: '~', decor: ['hollowmere/fallen_leaves', 'hollowmere/puddle', 'hollowmere/woodpile'] },
+    elder_downs: { ground: '.,,', tree: 'T', grove: 0.16, rock: 0.03, pool: '~', foes: 'sMy', decor: ['elder_downs/heather', 'elder_downs/heather', 'elder_downs/cairn', 'elder_downs/sunken_slabs', 'elder_downs/mossy_log', 'elder_downs/fallen_menhir'] },
+    ashen_wood: { ground: 'a', tree: 'Y', grove: 0.34, foes: 'SSj', decor: ['ashen_wood/ash_drift', 'ashen_wood/cinder_crack', 'ashen_wood/charred_log', 'ashen_wood/ember_stump', 'ashen_wood/burnt_fence'] },
+    weeping_fen: { ground: 'mmmr', tree: 'T', grove: 0.22, pool: 'w', foes: 'ggzu', decor: ['weeping_fen/gnarled_root', 'weeping_fen/fungus_log', 'weeping_fen/algae_mat', 'weeping_fen/rotten_planks', 'weeping_fen/skull_totem'] },
+    bone_fields: { ground: 'xxxb', tree: 'T', grove: 0.06, rock: 0.05, foes: 'kkq', decor: ['bone_fields/bone_litter', 'bone_fields/rusted_swords', 'bone_fields/fallen_shields', 'bone_fields/spear_row', 'bone_fields/war_banner', 'bone_fields/ribcage'] },
+    frostfang: { ground: '*', tree: 'A', grove: 0.3, rock: 0.07, pool: 'i', foes: 'Kv', decor: ['frostfang/snow_drift', 'frostfang/wolf_tracks', 'frostfang/snow_cairn', 'frostfang/frozen_log', 'frostfang/frozen_column'] },
+    pale_wood: { ground: '*', tree: 'A', grove: 0.36, rock: 0.02, pool: 'i', foes: 'εη', decor: ['pale_wood/moonpetals', 'pale_wood/moonpetals', 'pale_wood/column_fallen', 'pale_wood/column'] },
+    blackspire: { ground: '///xa', tree: 'T', grove: 0.14, rock: 0.08, foes: 'jqU', decor: ['blackspire/red_vein', 'blackspire/black_thorns', 'blackspire/ruined_column', 'blackspire/fallen_masonry', 'blackspire/chained_post'] },
+    hollow_sea: { ground: '---a', tree: 'T', grove: 0.04, rock: 0.05, foes: 'ãä', decor: ['hollow_sea/dune_ripple', 'hollow_sea/dune_ripple', 'hollow_sea/waymark', 'hollow_sea/tiny_bones', 'hollow_sea/broken_column', 'hollow_sea/giant_rib'] },
+    wyrmspine: { ground: 'aaб', tree: 'Y', grove: 0.1, rock: 0.12, foes: 'вв', decor: ['wyrmspine/obsidian'] },
+    sunken_coast: { ground: '.,,x', tree: 'T', grove: 0.14, foes: 'sJ', decor: ['sunken_coast/driftwood', 'sunken_coast/shells', 'sunken_coast/seaweed'] },
+    drowned_city: { ground: '-', tree: 'T', grove: 0 },
+  };
+  const NATURAL = /^(dead_tree|burnt_tree|pine|rock)$/; // what a region's border is made of
+
+  const hash = (x, y, s) => {
+    let h = Math.imul(x + 211, 374761393) ^ Math.imul(y + 97, 668265263) ^ Math.imul(s + SEED, 1274126177);
+    h = Math.imul(h ^ (h >>> 13), 1103515245);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const noise = (x, y, size, s) => { // smooth 0..1, one bump about every `size` tiles
+    const gx = Math.floor(x / size), gy = Math.floor(y / size), u = x / size - gx, v = y / size - gy, fx = u * u * (3 - 2 * u), fy = v * v * (3 - 2 * v);
+    const a = hash(gx, gy, s), b = hash(gx + 1, gy, s), c = hash(gx, gy + 1, s), d = hash(gx + 1, gy + 1, s);
+    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+  };
+  const def = (ch) => RR.LEGEND[ch] || {};
+  const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  // Which cells of a region map stay: everything but the natural rock and trees that close it in. A sealed pocket with
+  // something in it (a secret) keeps its walls.
+  function coreMask(id, lines) {
+    const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? null : lines[y][x]);
+    const natural = (x, y) => { const d = def(at(x, y)); return d.solid && !d.spawn && NATURAL.test(d.tile); };
+    const keep = new Uint8Array(W * H).fill(1), open = new Uint8Array(W * H), drop = [];
+    const flood = (starts) => {
+      const q = starts.slice(), out = [];
+      q.forEach(([x, y]) => { open[y * W + x] = 1; });
+      while (q.length) {
+        const [x, y] = q.pop(); out.push([x, y]);
+        N4.forEach(([dx, dy]) => {
+          const nx = x + dx, ny = y + dy, c = at(nx, ny);
+          if (c === null || open[ny * W + nx] || def(c).solid || c === 'G' || c === 'Q') return; // fake and cracked walls count as shut
+          open[ny * W + nx] = 1; q.push([nx, ny]);
+        });
+      }
+      return out;
+    };
+    flood([[23, 0], [23, 31], [0, 15], [47, 15]].filter(([x, y]) => !def(at(x, y)).solid));
+    // the border, from the edge inwards: 3 to 6 tiles deep, uneven
+    const depth = new Int8Array(W * H).fill(-1);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if ((!x || !y || x === W - 1 || y === H - 1) && natural(x, y)) { depth[y * W + x] = 0; drop.push([x, y]); }
+    for (let i = 0; i < drop.length; i++) {
+      const [x, y] = drop[i];
+      N4.forEach(([dx, dy]) => {
+        const nx = x + dx, ny = y + dy;
+        if (at(nx, ny) === null || depth[ny * W + nx] >= 0 || !natural(nx, ny)) return;
+        const d = Math.min(nx, ny, W - 1 - nx, H - 1 - ny);
+        if (d > 2 + noise(nx, ny, 5, 40 + IDS.indexOf(id)) * 5) return;
+        depth[ny * W + nx] = d; drop.push([nx, ny]);
+      });
+    }
+    const guard = new Uint8Array(W * H);
+    const secrets = new Set((RR.regions[id]?.secrets || []).map((s) => `${s.tx},${s.ty}`));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (open[y * W + x] || def(at(x, y)).solid) continue;
+      const pocket = flood([[x, y]]);
+      if (!pocket.some(([a, b]) => secrets.has(`${a},${b}`) || def(at(a, b)).spawn)) continue;
+      pocket.forEach(([a, b]) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (at(a + i, b + j) !== null) guard[(b + j) * W + a + i] = 1; });
+    }
+    drop.forEach(([x, y]) => { if (!guard[y * W + x]) keep[y * W + x] = 0; });
+    return keep;
+  }
+
+  // Cheapest way from a to b over `cost` (one number per tile, Infinity = closed); uneven costs make it wind.
+  const N8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.45], [1, -1, 1.45], [-1, 1, 1.45], [-1, -1, 1.45]];
+  function route(a, b, cost) {
+    const N = SIZE * SIZE, g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), heap = RR.Heap();
+    const s = a[1] * SIZE + a[0], t = b[1] * SIZE + b[0];
+    g[s] = 0; heap.push(s, 0);
+    while (heap.size()) {
+      const i = heap.pop();
+      if (i === t) break;
+      const x = i % SIZE, y = (i - x) / SIZE;
+      if (x < 1 || y < 1 || x > SIZE - 2 || y > SIZE - 2) continue;
+      for (let n = 0; n < 8; n++) {
+        const d = N8[n], j = i + d[1] * SIZE + d[0], c = (j === t ? 1 : cost[j]) * d[2];
+        if (n > 3 && (cost[i + d[0]] === Infinity || cost[i + d[1] * SIZE] === Infinity)) continue; // no cutting corners
+        if (g[i] + c >= g[j]) continue;
+        g[j] = g[i] + c; from[j] = i;
+        heap.push(j, g[j] + Math.hypot(x + d[0] - b[0], y + d[1] - b[1]));
+      }
+    }
+    const path = [];
+    if (from[t] < 0) return path;
+    for (let i = t; i >= 0; i = from[i]) path.push([i % SIZE, Math.floor(i / SIZE)]);
+    return path.reverse();
+  }
+
+  function grow(useDrafts) {
+    const N = SIZE * SIZE, out = new Array(N), owner = new Uint8Array(N), core = new Uint8Array(N), land = new Uint8Array(N), decor = [];
+    const I = (x, y) => y * SIZE + x, inside = (x, y) => x >= 0 && y >= 0 && x < SIZE && y < SIZE;
+    // 1) the cores
+    IDS.forEach((id, n) => {
+      const [ox, oy] = ORIGINS[id], lines = RR.regionLines(id, useDrafts), keep = coreMask(id, lines);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (keep[y * W + x]) {
+        const i = I(ox + x, oy + y), ch = lines[y][x];
+        out[i] = ch; core[i] = 1; owner[i] = n; land[i] = ch === 'E' ? 0 : 1;
+      }
+    });
+    // 2) who owns the rest: the nearest core, by a distance that wavers at three scales
+    const nearest = (x, y) => {
+      const wx = x + (noise(x, y, 23, 1) - 0.5) * 26 + (noise(x, y, 9, 2) - 0.5) * 10 + (noise(x, y, 3, 3) - 0.5) * 4;
+      const wy = y + (noise(x, y, 23, 4) - 0.5) * 26 + (noise(x, y, 9, 5) - 0.5) * 10 + (noise(x, y, 3, 6) - 0.5) * 4;
+      let best = 0, bd = Infinity;
+      IDS.forEach((id, n) => {
+        if (id === 'drowned_city') return; // it lies in the sea and has no land of its own
+        const [ox, oy] = ORIGINS[id], dx = Math.abs(wx - ox - W / 2) / W, dy = Math.abs(wy - oy - H / 2) / H * 0.86;
+        const d = Math.hypot(Math.max(0, dx - 0.3), Math.max(0, dy - 0.3)) + Math.max(dx, dy) * 0.05;
+        if (d < bd) { bd = d; best = n; }
+      });
+      return best;
+    };
+    const coast = ORIGINS.sunken_coast, city = ORIGINS.drowned_city, CITY = IDS.indexOf('drowned_city');
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const i = I(x, y);
+      if (core[i]) continue;
+      owner[i] = nearest(x, y);
+      const wob = (noise(x, y, 17, 10) - 0.5) * 12 + (noise(x, y, 6, 11) - 0.5) * 6;
+      let dry = Math.hypot(x + 0.5 - MID, y + 0.5 - MID) < RADIUS + wob;
+      const lx = x - coast[0], ly = y - coast[1]; // the Sunken Coast keeps its sea, south and west
+      if ((lx < 9 + wob * 0.5 && ly > -3 + wob * 0.4) || (ly > 24 + wob * 0.4 && lx < 40 + wob)) dry = false;
+      const cx = Math.max(city[0] - x, 0, x - city[0] - W + 1), cy = Math.max(city[1] - y, 0, y - city[1] - H + 1);
+      if (Math.hypot(cx, cy) < 3 + wob * 0.4) { dry = false; owner[i] = cx + cy < 4 ? CITY : owner[i]; } // the bay of the Drowned City
+      land[i] = dry ? 1 : 0;
+    }
+    // land right around a core's own ground is always there, so no region ends in a straight cliff into the sea
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const i = I(x, y);
+      if (core[i] || land[i] || owner[i] === CITY) continue;
+      for (let j = -3; j <= 3 && !land[i]; j++) for (let k = -3; k <= 3; k++) {
+        if (k * k + j * j > 10 || !inside(x + k, y + j)) continue;
+        const o = I(x + k, y + j);
+        if (core[o] && out[o] !== 'E' && out[o] !== 'e' && out[o] !== '-' && owner[o] !== CITY) { land[i] = 1; break; }
+      }
+    }
+    // tiles from the sea (capped at 9) and from a core's lakes
+    const spread = (test, cap) => {
+      const d = new Uint8Array(N).fill(cap), q = [];
+      for (let i = 0; i < N; i++) if (test(i)) { d[i] = 0; q.push(i); }
+      for (let n = 0; n < q.length; n++) {
+        const i = q[n], x = i % SIZE, v = d[i] + 1;
+        if (v >= cap) continue;
+        if (x && d[i - 1] > v) { d[i - 1] = v; q.push(i - 1); }
+        if (x < SIZE - 1 && d[i + 1] > v) { d[i + 1] = v; q.push(i + 1); }
+        if (i >= SIZE && d[i - SIZE] > v) { d[i - SIZE] = v; q.push(i - SIZE); }
+        if (i < N - SIZE && d[i + SIZE] > v) { d[i + SIZE] = v; q.push(i + SIZE); }
+      }
+      return d;
+    };
+    const sea = spread((i) => !land[i], 9);
+    const lake = spread((i) => core[i] && (out[i] === '~' || out[i] === 'w'), 9);
+    // 3) roads
+    const road = new Uint8Array(N);
+    const cost = new Float32Array(N);
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const i = I(x, y);
+      cost[i] = core[i] ? (def(out[i]).solid || owner[i] === CITY ? Infinity : 7) : !land[i] ? Infinity : 1 + Math.max(0, noise(x, y, 9, 20) - 0.3) * 9 + (sea[i] < 6 ? 5 : 0) + (lake[i] < 5 ? 8 : 0);
+    }
+    ROADS.forEach(([a, sa, b, sb]) => {
+      const p = (id, side) => { const [gx, gy, dx, dy] = GATE[side], o = ORIGINS[id]; return [o[0] + gx + dx, o[1] + gy + dy]; };
+      route(p(a, sa), p(b, sb), cost).forEach(([x, y]) => {
+        for (let j = 0; j < 2; j++) for (let k = 0; k < 2; k++) { const i = I(x + k, y + j); if (!core[i] && land[i]) road[i] = 1; }
+      });
+    });
+    const way = spread((i) => road[i], 9), used = spread((i) => core[i] && !!def(out[i]).spawn, 9);
+    // 4) the open land
+    const foeAt = [];
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const i = I(x, y);
+      if (core[i]) continue;
+      const B = WILD[IDS[owner[i]]], s = sea[i] + (noise(x, y, 5, 12) - 0.5) * 2.4;
+      if (!land[i]) { // shallows near the shore, then open sea
+        let near = 9;
+        for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) if (inside(x + k, y + j) && land[I(x + k, y + j)]) near = Math.min(near, Math.abs(j) + Math.abs(k));
+        out[i] = near + (noise(x, y, 5, 13) - 0.5) * 2 < 1.9 ? 'e' : 'E';
+        continue;
+      }
+      if (road[i]) { out[i] = '='; continue; }
+      const clear = way[i] > 2, r = hash(x, y, 30);
+      if (s < 2.6) { out[i] = '-'; if (clear && B.decor && hash(x, y, 31) < 0.02) decor.push({ key: `decor/sunken_coast/${['driftwood', 'shells', 'seaweed'][Math.floor(r * 3)]}`, tx: x, ty: y }); continue; }
+      // a lake or bog of the region runs on past the edge of its map
+      const wet = lake[i] < 9 && lake[i] < noise(x, y, 6, 14) * 7 && way[i] > 2;
+      if (wet) { out[i] = B.pool && B.pool !== 'i' ? B.pool : '~'; continue; }
+      if (B.pool && way[i] > 3 && used[i] > 3 && noise(x, y, 11, 15) > 0.8) { out[i] = B.pool; continue; }
+      const g = B.ground[Math.floor(noise(x, y, 4, 16) * 0.6 * B.ground.length + hash(x, y, 32) * 0.4 * B.ground.length)] || B.ground[0];
+      out[i] = g;
+      if (!clear || used[i] < 3) continue;
+      // groves: trees gather where the noise is high, and never stand shoulder to shoulder
+      const thick = Math.max(0, noise(x, y, 10, 17) - 0.48) * 2, free = !N4.some(([dx, dy]) => def(out[I(x + dx, y + dy)] || '.').solid);
+      if (free && r < B.grove * thick + 0.004) { out[i] = B.tree; continue; }
+      if (B.rock && noise(x, y, 5, 18) > 0.8 - B.rock && noise(x, y, 14, 19) > 0.5) { out[i] = 'R'; continue; } // crags
+      if (B.foes && way[i] > 3 && sea[i] > 5 && r > 0.985 && !foeAt.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 9)) { foeAt.push([x, y]); out[i] = B.foes[Math.floor(hash(x, y, 33) * B.foes.length)]; continue; }
+      if (B.decor && r > 0.55 && r < 0.566) decor.push({ key: `decor/${B.decor[Math.floor(hash(x, y, 34) * B.decor.length)]}`, tx: x, ty: y });
+    }
+    const rows = [];
+    for (let y = 0; y < SIZE; y++) rows.push(out.slice(y * SIZE, y * SIZE + SIZE).join(''));
+    return { rows, owner, core, land, road, decor };
+  }
+
+  let made = null, sig = null;
+  return {
+    SIZE, IDS, ORIGINS, ROADS, WILD, hash, noise,
+    // The composed realm: { rows, owner (index into IDS), core, land, road, decor }. Grown once, again only when drafts change.
+    get(useDrafts) {
+      const s = useDrafts ? JSON.stringify(RR.loadDrafts()) : '';
+      if (!made || s !== sig) { made = grow(useDrafts); sig = s; }
+      return made;
+    },
+    route,
+    origin(id) { const o = ORIGINS[id]; return o ? { tx: o[0], ty: o[1] } : null; },
+    ownerAt(tx, ty) { return tx < 0 || ty < 0 || tx >= SIZE || ty >= SIZE ? null : IDS[(made || this.get(RR.USE_DRAFTS)).owner[ty * SIZE + tx]]; },
+    isSea(tx, ty) { return tx < 0 || ty < 0 || tx >= SIZE || ty >= SIZE || !(made || this.get(RR.USE_DRAFTS)).land[ty * SIZE + tx]; },
+  };
+})();
+
+// A small binary heap of [value, priority], used by the route finders.
+RR.Heap = () => {
+  const v = [], p = [];
+  const swap = (a, b) => { const x = v[a], y = p[a]; v[a] = v[b]; p[a] = p[b]; v[b] = x; p[b] = y; };
+  return {
+    size: () => v.length,
+    push(val, pri) { let i = v.push(val) - 1; p.push(pri); while (i && p[(i - 1) >> 1] > p[i]) { swap(i, (i - 1) >> 1); i = (i - 1) >> 1; } },
+    pop() {
+      const top = v[0], lv = v.pop(), lp = p.pop();
+      if (v.length) {
+        v[0] = lv; p[0] = lp;
+        for (let i = 0; ;) { let m = i; const l = 2 * i + 1, r = l + 1; if (l < v.length && p[l] < p[m]) m = l; if (r < v.length && p[r] < p[m]) m = r; if (m === i) break; swap(i, m); i = m; }
+      }
+      return top;
+    },
+  };
+};
+
+// Calls fn(id, {tx, ty}) for every region on the map, with the tile its local coordinates count from.
+RR.eachRegion = (fn) => RR.WORLD.layout.flat().forEach((id) => { const o = id && RR.regions[id] && RR.regionOrigin(id); if (o) fn(id, o); });
+
+// Saves from before v0.14 hold positions on the old 3x4 grid of regions: move them along with their region.
+RR.migrateRealm = (data) => {
+  const grid = RR.WORLD.layout, T = RR.TILE, W = RR.WORLD.regionW, H = RR.WORLD.regionH, st = data.state;
+  const tile = (tx, ty) => { const id = grid[Math.floor(ty / H)]?.[Math.floor(tx / W)], o = id && RR.Realm.origin(id); return o ? { tx: o.tx + (tx % W), ty: o.ty + (ty % H) } : null; };
+  const spot = (p) => { const t = tile(Math.floor(p.x / T), Math.floor(p.y / T)); return t && { x: t.tx * T + (p.x % T), y: t.ty * T + (p.y % T) }; };
+  const key = (k) => { const m = /^World:(\d+),(\d+)$/.exec(k), t = m && tile(+m[1], +m[2]); return t ? `World:${t.tx},${t.ty}` : k; };
+  const walk = (o) => {
+    if (!o || typeof o !== 'object') return;
+    if (o.scene === 'World' && Number.isFinite(o.x) && Number.isFinite(o.y)) Object.assign(o, spot(o) || {});
+    const moved = {};
+    Object.keys(o).forEach((k) => {
+      if (typeof o[k] === 'string') o[k] = key(o[k]); else walk(o[k]);
+      const n = key(k);
+      if (n !== k) { moved[n] = o[k]; delete o[k]; }
+    });
+    Object.assign(o, moved);
+  };
+  walk(st);
+  if (data.pos?.scene === 'World') data.pos = { ...data.pos, ...(spot(data.pos) || {}) };
+  const A = st.atlas;
+  if (!A) return;
+  if (A.last) A.last = spot(A.last) || null;
+  // the charted land: every explored 2x2 cell of the old map, seen again where it lies now
+  const fw = grid[0].length * W / 2, n = Math.ceil(RR.Realm.SIZE / 2), raw = (() => { try { return atob(A.fog || ''); } catch { return ''; } })(), bytes = new Uint8Array(Math.ceil(n * n / 8));
+  for (let i = 0; i < raw.length * 8; i++) {
+    if (!((raw.charCodeAt(i >> 3) >> (i & 7)) & 1)) continue;
+    const t = tile((i % fw) * 2, Math.floor(i / fw) * 2);
+    if (!t) continue;
+    for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const j = Math.min(n - 1, (t.ty >> 1) + b) * n + Math.min(n - 1, (t.tx >> 1) + a); bytes[j >> 3] |= 1 << (j & 7); }
+  }
+  let s = '';
+  bytes.forEach((b) => { s += String.fromCharCode(b); });
+  A.fog = btoa(s);
+};

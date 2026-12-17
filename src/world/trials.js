@@ -162,14 +162,14 @@ RR.Trials = {
   px(scene, d, tx, ty) {
     let ox = 0, oy = 0;
     if (!scene.isDungeon) {
-      const { regionW: W, regionH: H, layout } = RR.WORLD, row = layout.findIndex((r) => r.includes(d.place));
-      ox = layout[row].indexOf(d.place) * W; oy = row * H;
+      const o = RR.regionOrigin(d.place);
+      ox = o.tx; oy = o.ty;
     }
     return { x: (ox + tx) * RR.TILE + RR.TILE / 2, y: (oy + ty) * RR.TILE + RR.TILE / 2 };
   },
   here(scene, d) {
     if (scene.isDungeon) return scene.dungeonId === d.place;
-    return RR.WORLD.layout.some((r) => r.includes(d.place));
+    return !!RR.regionOrigin(d.place);
   },
 
   create(scene) {

@@ -52,9 +52,8 @@ RR.Secrets = {
       const id = scene.interiorId || scene.sceneData?.id || key;
       return { def: RR.interiors?.[id] || {}, where: id, ox: 0, oy: 0 };
     }
-    const where = RR.regionAt(s.x, s.y), { regionW: W, regionH: H, layout } = RR.WORLD;
-    const cy = layout.findIndex((row) => row.includes(where)), cx = cy >= 0 ? layout[cy].indexOf(where) : 0;
-    return { def: RR.regions[where] || {}, where, ox: cx * W, oy: Math.max(0, cy) * H };
+    const where = RR.regionAt(s.x, s.y), o = RR.regionOrigin(where) || { tx: 0, ty: 0 };
+    return { def: RR.regions[where] || {}, where, ox: o.tx, oy: o.ty };
   },
   secretOf(scene, s) {
     const m = this.mapOf(scene, s), lx = s.tx - m.ox, ly = s.ty - m.oy;

@@ -12,8 +12,8 @@ RR.SandsStorm = () => RR.Weather?.kind === 'ashstorm';
 
 // Region origin in world pixels.
 const origin = () => {
-  const { layout, regionW: W, regionH: H } = RR.WORLD, cy = layout.findIndex((r) => r.includes(HERE));
-  return cy < 0 ? null : { x: layout[cy].indexOf(HERE) * W * RR.TILE, y: cy * H * RR.TILE };
+  const o = RR.regionOrigin(HERE);
+  return o && { x: o.tx * RR.TILE, y: o.ty * RR.TILE };
 };
 // Pixels around the camp fire that enemies will not enter. The Warden's bell, hung over the camp, pushes them further out.
 const safeRadius = () => (flags().sands_bell_hung ? 13 : 9.5) * RR.TILE;

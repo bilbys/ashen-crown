@@ -5,7 +5,7 @@ A pixel-art dark fantasy open-world action RPG that runs from **one HTML file**,
 Download it from the [latest release](https://github.com/bilbys/ashen-crown/releases/latest).
 
 ## What's in it
-- 12 regions, from the town of Hollowmere to the Pale Wood, the Hollow Sea, the Wyrmspine and the Drowned City
+- One large round land of 12 regions that run into each other, from the town of Hollowmere to the Pale Wood, the Hollow Sea, the Wyrmspine and the Drowned City out in the bay
 - 8 dungeons, including the Endless Crypt
 - A four-act story, side quests, and legendary blades to earn
 - A character creator with five races and six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent and wretch
@@ -27,7 +27,7 @@ Open the HTML file in Chrome or Edge (double-click it). To play on another compu
 
 ## Edit
 - **Art:** PNGs in `assets/` (see `assets/README.md`). Edit them in Paint.NET.
-- **Map:** the ASCII maps in `src/world/regions/`. Each region is 48×32 characters, each character is one tile, and the legend is in `src/world/tiles.js`. `src/world/world.js` sets which region sits where. Keep the gates open: columns 22–25 on the north and south edges, rows 14–17 on the west and east edges.
+- **Map:** the ASCII maps in `src/world/regions/`. Each region is 48×32 characters, each character is one tile, and the legend is in `src/world/tiles.js`. `src/world/realm.js` places the regions in the round world (`ORIGINS`), joins them with roads (`ROADS`) and grows the open land between them. Keep the gates open: columns 22–25 on the north and south edges, rows 14–17 on the west and east edges.
 - **Map editor:** open `dist/AshenCrown.html?editor`.
   - Controls: left-drag paints, right-click picks a tile, F flood-fills, Ctrl+Z undoes, WASD pans, and the mouse wheel zooms.
   - Edits are saved as drafts in your browser. "Play with drafts" lets you test them.

@@ -1,0 +1,10 @@
+# Build output (published as GitHub release assets instead)
+dist/
+# Test tooling
+tests/node_modules/
+tests/artifacts/
+# IDE / OS
+.idea/workspace.xml
+.idea/shelf/
+*.log
+Thumbs.db

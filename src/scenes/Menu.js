@@ -1,0 +1,165 @@
+// Title screen: a slow pan over the realm at night with ash falling, the logo, "Press any key", then the main menu.
+RR.START_SCENE = 'Menu';
+
+RR.Menu = RR.registerScene(class extends Phaser.Scene {
+  constructor() { super('Menu'); }
+
+  create() {
+    const K = RR.UIKit, C = K.colors;
+    K.init(this);
+    K.stack = [];
+    if (RR.Interact) RR.Interact.locked = false;
+    this.subs = [];
+    this.lowFx = RR.LOW_FX || RR.Settings.get().lowFx;
+    this.buildBackdrop();
+
+    // ---- title layer
+    this.hud = this.add.container(0, 0).setDepth(2e6);
+    const add = (o) => { this.hud.add(o); return o; };
+    this.glow = add(this.add.image(RR.VIEW_W / 2, 52, 'ui/glow').setScale(2.6, 1.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.45));
+    this.tweens.add({ targets: this.glow, alpha: 0.7, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.logo = add(this.add.image(RR.VIEW_W / 2, 22, 'ui/logo').setOrigin(0.5, 0));
+    this.press = add(K.text(this, RR.VIEW_W / 2, 186, 'PRESS ANY KEY', { color: C.bone, align: 'center', fx: 'outline', letterSpacing: 1 }));
+    this.tweens.add({ targets: this.press, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.3', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
+    this.menuBox = null;
+    this.settings = null;
+    this.dialog = null;
+    this.awake = false;
+    this.leaving = false;
+
+    // logo and prompt rise out of the dark
+    [this.logo, this.press].forEach((o, i) => { o.setAlpha(0); this.tweens.add({ targets: o, alpha: 1, duration: 1600, delay: 400 + i * 900 }); });
+
+    const wake = () => {
+      if (this.awake || this.leaving) return;
+      this.awake = true;
+      RR.bus.emit('ui:click', {}); // first gesture: lets the audio system unlock
+      this.tweens.killTweensOf(this.press);
+      this.tweens.add({ targets: this.press, alpha: 0, duration: 200 });
+      this.showMenu();
+    };
+    this.input.keyboard.on('keydown', (e) => {
+      if (e.code === 'Escape') { this.back(); return; }
+      wake();
+    });
+    this.input.on('pointerdown', wake);
+    this.listen('game:loaded', () => { if (this.menuBox) this.showMenu(); this.flash('Save imported'); });
+    this.events.once('shutdown', () => { this.subs.forEach(([e, f]) => RR.bus.off(e, f)); K.setCursor('default'); });
+  }
+
+  listen(e, f) { RR.bus.on(e, f); this.subs.push([e, f]); }
+
+  // ------------------------------------------------------------ night-time realm behind the title
+  buildBackdrop() {
+    const K = RR.UIKit;
+    const cam = this.cameras.main;
+    cam.setBackgroundColor('#07060a');
+    let world = null;
+    try { world = RR.buildWorld(this, RR.composeWorld(false)); } catch (e) { console.warn('[Menu] backdrop world failed', e); }
+    // The camera stays still (so menus need no scroll factors); the world itself slides underneath.
+    this.bg = [];
+    if (world) {
+      this.bg.push(world.layer);
+      const fires = world.spawns.filter((s) => s.type === 'bonfire');
+      const start = world.spawns.find((s) => s.type === 'player') || fires[0] || { x: world.pixelW / 2, y: world.pixelH / 2 };
+      fires.forEach((f) => {
+        const s = this.add.sprite(f.x, f.y, 'props/bonfire').setOrigin(0.5, 0.75).setDepth(f.y);
+        if (this.anims.exists('props/bonfire')) s.play('props/bonfire');
+        const g = this.add.image(f.x, f.y - 2, 'ui/glow').setScale(1.3, 2.6).setBlendMode(Phaser.BlendModes.ADD).setDepth(5e5).setAlpha(0.8);
+        this.bg.push(s, g);
+        this.tweens.add({ targets: g, alpha: 0.6, duration: 140 + Math.random() * 90, yoyo: true, repeat: -1 });
+      });
+      this.bg.forEach((o) => { o.bx = o.x; o.by = o.y; });
+      this.view = { x: start.x - 140 - RR.VIEW_W / 2, y: start.y - 30 - RR.VIEW_H / 2, maxX: world.pixelW - RR.VIEW_W, maxY: world.pixelH - RR.VIEW_H };
+      this.tweens.add({ targets: this.view, x: this.view.x + 280, y: this.view.y + 40, duration: 60000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
+    // night: cold blue wash, then a dark vignette
+    this.add.rectangle(0, 0, RR.VIEW_W, RR.VIEW_H, 0x0a0c20, 0.62).setOrigin(0).setDepth(4e5);
+    this.add.image(0, 0, K.vignetteKey(this, [5, 3, 8], 110, 235)).setOrigin(0).setDepth(9e5);
+    // ash drifting down, embers rising
+    const ash = this.add.particles(0, 0, 'fx/ash', {
+      x: { min: -20, max: RR.VIEW_W + 20 }, y: -4, lifespan: 14000, speedY: { min: 7, max: 16 }, speedX: { min: -8, max: 3 },
+      frequency: this.lowFx ? 400 : 110, alpha: { start: 0.9, end: 0 }, maxAliveParticles: this.lowFx ? 25 : 90,
+    }).setDepth(9.5e5);
+    ash.fastForward?.(8000);
+    if (!this.lowFx) {
+      this.add.particles(0, 0, 'fx/ember', {
+        x: { min: 120, max: 360 }, y: RR.VIEW_H + 4, lifespan: 6000, speedY: { min: -26, max: -12 }, speedX: { min: -6, max: 6 },
+        frequency: 260, alpha: { start: 1, end: 0 }, blendMode: 'ADD', maxAliveParticles: 30,
+      }).setDepth(9.6e5);
+    }
+  }
+
+  update() {
+    if (!this.view) return;
+    const v = this.view;
+    const x = Math.round(Phaser.Math.Clamp(v.x, 0, Math.max(0, v.maxX))), y = Math.round(Phaser.Math.Clamp(v.y, 0, Math.max(0, v.maxY)));
+    this.bg.forEach((o) => o.setPosition(o.bx - x, o.by - y));
+  }
+
+  // ------------------------------------------------------------ main menu
+  showMenu() {
+    const K = RR.UIKit;
+    if (this.menuBox) this.menuBox.destroy();
+    const hasSave = !!RR.Save?.hasSave?.();
+    const items = [];
+    if (hasSave) items.push({ label: 'Continue', onSelect: () => this.start(true) });
+    items.push({ label: 'New Game', onSelect: () => (hasSave ? this.confirmNew() : this.start(false)) });
+    items.push({ label: 'Settings', onSelect: () => this.openSettings() });
+    if (RR.Save?.exportFile) items.push({ label: 'Export Save', disabled: !hasSave, onSelect: () => { RR.Save.exportFile(); this.flash('Save exported'); } });
+    if (RR.Save?.importFile) items.push({ label: 'Import Save', onSelect: () => RR.Save.importFile() });
+    this.menu = K.menu(this, RR.VIEW_W / 2, 0, items, { spacing: 15, fx: 'outline' });
+    this.menuBox = this.menu.container;
+    this.menuBox.y = Math.round(176 - (items.length * 15) / 2 + 8);
+    this.hud.add(this.menuBox);
+    this.menuBox.setAlpha(0);
+    this.tweens.add({ targets: this.menuBox, alpha: 1, duration: 400 });
+  }
+
+  confirmNew() {
+    this.menu.setActive(false);
+    this.dialog = RR.UIKit.confirm(this, 'Begin anew? Your current journey will be lost.', () => { this.dialog = null; this.start(false); },
+      () => { this.dialog = null; this.menu.setActive(true); }, { yes: 'Begin', no: 'Cancel' });
+    this.hud.add(this.dialog);
+  }
+
+  openSettings() {
+    this.menu.setActive(false);
+    this.tweens.add({ targets: [this.menuBox, this.logo, this.glow], alpha: 0, duration: 120 });
+    this.settings = RR.UIKit.settingsPanel(this, RR.VIEW_W / 2, RR.VIEW_H / 2, () => this.back());
+    this.hud.add(this.settings);
+  }
+
+  // Esc / Back: closes the dialog or settings panel
+  back() {
+    if (this.dialog) { this.dialog.cancel(); return; }
+    if (!this.settings) return;
+    RR.bus.emit('ui:click', {});
+    this.settings.destroy(); this.settings = null;
+    this.tweens.add({ targets: [this.menuBox, this.logo], alpha: 1, duration: 160 });
+    this.tweens.add({ targets: this.glow, alpha: 0.45, duration: 160 });
+    this.menu.setActive(true);
+  }
+
+  flash(text) {
+    const K = RR.UIKit;
+    const t = K.text(this, RR.VIEW_W / 2, RR.VIEW_H - 22, text, { color: K.colors.goldHi, align: 'center', fx: 'outline' });
+    this.hud.add(t);
+    this.tweens.add({ targets: t, alpha: 0, delay: 1600, duration: 600, onComplete: () => t.destroy() });
+  }
+
+  start(cont) {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.menu?.setActive(false);
+    this.cameras.main.fadeOut(600, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      try {
+        if (cont) RR.Save?.load?.();
+        else RR.Save?.newGame?.();
+      } catch (e) { console.warn('[Menu] save system error', e); }
+      this.scene.start('World');
+    });
+  }
+});

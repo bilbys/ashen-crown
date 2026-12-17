@@ -1,0 +1,24 @@
+# Load order for build.ps1 (relative to src/). Lines starting with # are ignored.
+# A line may be a folder pattern like "systems/*.js": matching files load in ordinal (A-Z, then _ , then a-z) order.
+# Files that `extends` a class from another file in the same folder: name the base file with a leading "_" (e.g. entities/_enemy.js)
+# so it loads first ("_" sorts before lowercase letters). Each file is loaded once even if matched twice.
+core.js
+art/*.js
+data/*.js
+systems/*.js
+world/tiles.js
+world/world.js
+world/worldMap.js
+world/*.js
+world/regions/*.js
+world/dungeons/*.js
+world/interiors/*.js
+items/*.js
+entities/*.js
+npcs/*.js
+legendaries/*.js
+ui/*.js
+scenes/Boot.js
+scenes/World.js
+scenes/*.js
+main.js

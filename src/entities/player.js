@@ -30,8 +30,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     // Scenes are reused on restart: reset per-run combat bookkeeping (the player is created before map spawns).
     Object.assign(scene, { _enemySpawns: [], _projectiles: [], _hazards: [], _decals: [], _dmgNums: [], _burstAlive: 0, _hitstop: null, _dying: false });
     RR.FX.endSlowmo(scene);
-    this.setOrigin(0.5, 0.75);
-    this.body.setSize(8, 5).setOffset(4, 11); // feet only, so you can walk "behind" things
+    this.fitFrame();
     this.setCollideWorldBounds(true);
     this.skin = 'characters/player';
     this.state = 'idle';
@@ -80,7 +79,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     });
 
     // Held weapon + blob shadow
-    this.shadow = scene.add.image(x, y, RR.FX.key(scene, 'fx/shadow_blob', 'fx/ash')).setDepth(4).setAlpha(0.8);
+    this.shadow = scene.add.image(x, y, RR.FX.key(scene, 'fx/shadow_blob', 'fx/ash')).setDepth(4).setAlpha(0.8).setDisplaySize(15, 6);
     this.weapon = scene.add.image(x, y, 'items/swords/iron_sword').setOrigin(0.2, 0.8);
     this.weaponKey = null;
     this.updateWeaponSprite();
@@ -111,11 +110,19 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     this.weaponTint = RR.WEAPON_TINT[w?.id] ?? RR.WEAPON_TINT[w?.effect] ?? 0xe8e4f0;
   }
 
+  // The soles are 4 px below (x, y) and the body is the feet only, so you can walk "behind" things. Works for any frame size.
+  fitFrame() {
+    const w = this.frame.realWidth, h = this.frame.realHeight;
+    this.setOrigin(0.5, (h - 4) / h);
+    this.body.setSize(8, 5).setOffset(w / 2 - 4, h - 5);
+  }
+
   setSkin(prefix) {
     if (!this.scene.textures.exists(prefix + '_idle')) { console.warn('setSkin: missing', prefix + '_idle'); return; }
     this.skin = prefix;
     this.anims.stop();
     this.playBody(true);
+    this.fitFrame();
   }
 
   // ---------------------------------------------------------------- events
@@ -142,7 +149,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const before = this.hp;
     this.hp = Math.min(this.maxHp, this.hp + n);
     const d = this.hp - before;
-    if (d > 0) { this.emitHp(d); RR.FX.damageNumber(this.scene, this.x, this.y - 14, '+' + Math.round(d), { color: 0x7ad07a }); }
+    if (d > 0) { this.emitHp(d); RR.FX.damageNumber(this.scene, this.x, this.y - 18, '+' + Math.round(d), { color: 0x7ad07a }); }
     return d;
   }
 
@@ -163,7 +170,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const scene = this.scene;
     this.emitHp(-dmg);
     RR.bus.emit('player:hurt', { dmg, hp: this.hp, maxHp: this.maxHp, source: source || null });
-    RR.FX.damageNumber(scene, this.x, this.y - 14, dmg, { color: 0xd04040 });
+    RR.FX.damageNumber(scene, this.x, this.y - 18, dmg, { color: 0xd04040 });
     if (opts.dot) { if (this.hp <= 0) this.die(); return dmg; }
     RR.FX.flash(this, 70);
     RR.FX.vignette(scene);
@@ -219,7 +226,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     RR.FX.screenFlash(scene, 0xe8f0ff, 0.16, 160);
     RR.playOnce(scene, 'fx/parry_flash', this.x, this.y - 6, { fps: 22, depth: this.y + 60, blend: Phaser.BlendModes.ADD });
     RR.FX.ring(scene, this.x, this.y, { r0: 4, r1: 30, color: 0xe8f0ff, ms: 320 });
-    RR.FX.callout(scene, this.x, this.y - 18, 'PERFECT', 0xe8f0ff);
+    RR.FX.callout(scene, this.x, this.y - 22, 'PERFECT', 0xe8f0ff);
     RR.bus.emit('player:perfect_dodge', { x: this.x, y: this.y, attacker: attacker || null });
   }
 
@@ -535,25 +542,25 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     this.shadow.setPosition(Math.round(this.x), Math.round(this.y + 3));
     if (!w.visible) return;
     let ang;
-    let dist = 4;
+    let dist = 5;
     if (this.state === 'swing' || this.state === 'heavy') {
       const arc = Phaser.Math.DegToRad((this.swingHeavy ? RR.PLAYER_TUNING.heavy.arc : this.combo >= 4 ? 340 : RR.PLAYER_TUNING.light.arc) / 2 + 10);
       const p = Phaser.Math.Clamp(this.stateT / this.swingActive[1], 0, 1);
       const e = 1 - Math.pow(1 - p, 3);
       ang = this.swingAngle + this.swingDir * (-arc + 2 * arc * e);
-      dist = 6;
+      dist = 7;
     } else if (this.state === 'heavyCharge') {
       ang = this.aimAngle + Math.PI * 0.75 * (Math.cos(this.aimAngle) < 0 ? 1 : -1);
-      dist = 3 + Math.sin(this.scene.time.now / 40) * 0.5;
+      dist = 4 + Math.sin(this.scene.time.now / 40) * 0.5;
     } else if (this.state === 'roll' || this.state === 'hurt') {
       ang = this.facing > 0 ? -Math.PI / 4 : -Math.PI * 0.75;
-      dist = 3;
+      dist = 4;
     } else {
       // Idle/walk: blade held low toward the aim, a little bob.
       ang = this.aimAngle + (Math.cos(this.aimAngle) < 0 ? -0.9 : 0.9);
-      dist = 5;
+      dist = 6;
     }
-    const cx = this.x, cy = this.y - 5;
+    const cx = this.x, cy = this.y - 6;
     w.setPosition(Math.round(cx + Math.cos(ang) * dist), Math.round(cy + Math.sin(ang) * dist));
     w.setRotation(ang + Math.PI / 4);
     w.setDepth(Math.sin(ang) < -0.2 ? this.y - 1 : this.y + 1);

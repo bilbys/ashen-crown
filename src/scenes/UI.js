@@ -127,6 +127,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.rollPips = this.add.graphics();
     this.portrait = this.add.image(17, 17, 'characters/player_idle', 0);
     this.portraitKey = 'characters/player_idle';
+    this.framePortrait();
     this.hpText = K.text(this, 145, 9, '', { font: 'small', color: C.muted, fx: 'outline' });
     this.manaBar = K.bar(this, 26, 25, 72, 9, { frame: 'ui/bar_frame_small', color: C.mana, ghostColor: 0xa8c8f0 });
     this.manaBar.setVisible(false);
@@ -134,6 +135,14 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.goldText = K.text(this, 41, 29, '0', { color: C.goldHi, fx: 'outline' });
     this.add.image(2, 2, 'ui/medallion').setOrigin(0);
     this.portrait.setDepth(1);
+  }
+
+  // Only the head and shoulders fit the medallion; dwarves carry theirs 4 px lower.
+  framePortrait() {
+    const p = this.portrait, h = p.frame.realHeight;
+    if (h <= 16) { p.setCrop().setPosition(17, 17); return; }
+    const low = this.portraitKey.startsWith('characters/custom') && RR.Appearance?.get?.()?.race === 'dwarf' ? 4 : 0;
+    p.setCrop(p.frame.realWidth / 2 - 8, h - 22 + low, 16, 16).setPosition(17, 17 + h / 2 - (h - 14 + low));
   }
 
   // ------------------------------------------------------------ level badge (under the medallion) and XP line (above the hotbar)
@@ -594,6 +603,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
         this.portraitKey = key;
         const base = key.replace(/_(walk|swing|roll|hurt|attack)$/, '_idle');
         this.portrait.setTexture(this.textures.exists(base) ? base : key, 0);
+        this.framePortrait();
       }
     }
     this.hpBar.set(Math.max(0, this.hp), this.maxHp);

@@ -8,6 +8,7 @@ Download it from the [latest release](https://github.com/bilbys/ashen-crown/rele
 - 12 regions, from the town of Hollowmere to the Pale Wood, the Hollow Sea, the Wyrmspine and the Drowned City
 - 8 dungeons, including the Endless Crypt
 - A four-act story, side quests, and legendary blades to earn
+- A character creator with five races and six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent and wretch
 - Levels and skills, crafting, companions, reputation, fishing, a bestiary and New Game+
 
 ## Play

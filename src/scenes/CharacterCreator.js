@@ -35,6 +35,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     return [
       { key: 'race', label: 'Race', opts: names(A.RACES) },
       { key: 'body', label: 'Body', opts: names(A.BODIES) },
+      { key: 'outfit', label: 'Attire', opts: names(A.OUTFITS) },
       { key: 'skin', label: 'Skin', opts: names(A.SKIN), swatch: true },
       { key: 'hairStyle', label: 'Hair', opts: names(A.HAIR_STYLES) },
       { key: 'hairColor', label: 'Hair Colour', opts: names(A.HAIR), swatch: true },
@@ -96,8 +97,8 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     K.text(this, 34, 245, '1x', { font: 'small', color: C.muted }).setDepth(10);
     // idle for a while, then walk for a while
     this.time.addEvent({ delay: 2800, loop: true, callback: () => { this.walking = !this.walking; this.playFigure(); } });
-    this.nameText = K.text(this, cx, 104, '', { font: 'title', align: 'center' }).setDepth(10);
-    this.subText = K.text(this, cx, 121, '', { font: 'small', color: C.boneDim, align: 'center' }).setDepth(10);
+    this.nameText = K.text(this, cx, 90, '', { font: 'title', align: 'center' }).setDepth(10);
+    this.subText = K.text(this, cx, 107, '', { font: 'small', color: C.boneDim, align: 'center' }).setDepth(10);
     this.caption = K.text(this, cx, 248, '', { font: 'small', color: C.muted, align: 'center' }).setDepth(10);
   }
 
@@ -116,7 +117,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     this.valueCx = Math.round((vx0 + vx1) / 2);
     this.hl = this.add.graphics().setDepth(11);
     this.rowObjs = [];
-    const rowY = (i) => P.y + 10 + i * 16;
+    const rowY = (i) => P.y + 10 + i * 14;
     this.rowY = rowY;
     this.rowX = { ix, iw, vx0, vx1 };
 
@@ -162,7 +163,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     });
 
     // race description
-    const dy = rowY(8) + 2;
+    const dy = rowY(this.ROWS.length + 1) + 3;
     this.add.image(P.x + P.w / 2, dy, 'ui/rule').setOrigin(0.5, 0).setDepth(12).setDisplaySize(iw - 20, this.textures.get('ui/rule').getSourceImage().height);
     this.raceTitle = K.text(this, ix + 2, dy + 6, '', { color: C.goldHi }).setDepth(12);
     this.raceBonus = K.text(this, ix + 2, dy + 17, '', { font: 'small', color: C.ember }).setDepth(12);
@@ -172,7 +173,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
   // invisible hit area over a whole row: hover focuses, click / wheel changes it
   hitRow(i, onClick) {
     const { ix, iw } = this.rowX;
-    const z = this.add.zone(ix, this.rowY(i) - 2, iw, 16).setOrigin(0).setInteractive().setDepth(11.5);
+    const z = this.add.zone(ix, this.rowY(i) - 1, iw, 14).setOrigin(0).setInteractive().setDepth(11.5);
     z.on('pointerover', () => this.setFocus(i));
     z.on('pointerup', onClick);
     z.on('wheel', (p, dx, dy) => { if (i > 0) this.step(this.ROWS[i - 1], dy > 0 ? 1 : -1); });
@@ -263,7 +264,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     this.playFigure();
     const R = A.RACES[this.app.race];
     this.nameText.setText(this.app.name || 'Wanderer').setTextColor(this.app.name ? C.bone : C.boneDim);
-    this.subText.setText(`${R.name}, ${A.BODIES[this.app.body].toLowerCase()}`);
+    this.subText.setText(`${R.name}, ${A.OUTFITS[this.app.outfit].toLowerCase()}`);
     this.nameField.setText(this.app.name || (this.focus === 0 ? '' : 'Wanderer')).setTextColor(this.app.name ? C.bone : C.muted);
     this.rowObjs.forEach((o) => {
       if (!o.row) return;
@@ -300,9 +301,9 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     const { ix, iw } = this.rowX;
     this.hl.clear();
     if (this.focus < last) {
-      const y = this.rowY(this.focus) - 2;
-      this.hl.fillStyle(C.goldDark, 0.28).fillRect(ix, y, iw, 16);
-      this.hl.fillStyle(C.gold, 0.8).fillRect(ix, y, 1, 16);
+      const y = this.rowY(this.focus) - 1;
+      this.hl.fillStyle(C.goldDark, 0.28).fillRect(ix, y, iw, 14);
+      this.hl.fillStyle(C.gold, 0.8).fillRect(ix, y, 1, 14);
     }
     this.rowObjs.forEach((o, i) => o.label.setTextColor(i === this.focus ? C.goldHi : C.boneDim));
     this.buttons?.forEach((b, i) => b.setFocus(this.focus === last && i === this.btnFocus));

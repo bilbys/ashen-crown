@@ -1,5 +1,5 @@
 // RR.Appearance (CHARACTER team): the player's created look, composed at runtime from layered part PNGs.
-//   RR.state.appearance = {race, body, skin, hairStyle, hairColor, eyeColor, beard, name}  (absent until a character is made)
+//   RR.state.appearance = {race, body, outfit, skin, hairStyle, hairColor, eyeColor, beard, name}  (absent until a character is made)
 //   RR.Appearance.get() -> that object or null;  set(a) saves it into state;  random() -> a random appearance
 //   RR.Appearance.build(scene, a?, {apply}) composes textures 'characters/custom_idle' / '_walk' (same frames as
 //   characters/player_*), registers their frames + looping animations like Boot does, and (apply !== false) calls
@@ -19,7 +19,7 @@
       text: 'Hardy folk of the lowland holds. They endure what others flee.', bonus: 'Resolute: +3% damage, -3% damage taken' },
     elf: { name: 'Elf', headDy: -1, skin: 'porcelain', beard: 'none', overlay: 'elf_ears',
       text: 'Tall and pale, the last of the twilight courts. Their eyes miss nothing.', bonus: 'Keen-eyed: +5% critical chance' },
-    dwarf: { name: 'Dwarf', headDy: 2, skin: 'olive', beard: 'braided',
+    dwarf: { name: 'Dwarf', headDy: 4, skin: 'olive', beard: 'braided',
       text: 'Stocky delvers from under the mountains, as stubborn as their stone.', bonus: 'Stoneblood: -5% damage taken' },
     orc: { name: 'Orc-blooded', headDy: 0, skin: 'orc', beard: 'none', overlay: 'orc_tusks',
       text: 'Half-kin of the war tribes. Broad, tusked and hard to stop.', bonus: 'Bloodrage: +5% melee damage' },
@@ -30,6 +30,8 @@
   const HAIR_STYLES = { bald: 'Bald', short: 'Short', long: 'Long', braided: 'Braided', ponytail: 'Ponytail', mohawk: 'Mohawk', topknot: 'Topknot', wild: 'Wild', hood: 'Hood' };
   const HIDES_EARS = { hood: true };
   const BEARDS = { none: 'None', stubble: 'Stubble', short: 'Short', full: 'Full', braided: 'Braided' };
+  // What they wore when the sky broke. Looks only: armour from the satchel does not change it.
+  const OUTFITS = { vagabond: 'Vagabond', warrior: 'Warrior', bandit: 'Bandit', seer: 'Seer', penitent: 'Penitent', wretch: 'Wretch' };
   // 4-tone ramps, dark -> light, hue-shifted (cool shadows, warm lights)
   const SKIN = {
     porcelain: { name: 'Elf porcelain', ramp: ['#4e4460', '#86788e', '#c4b4bc', '#ece2de'] },
@@ -63,7 +65,7 @@
     ember: { name: 'Glowing ember', ramp: ['#6a1a08', '#d4481a', '#ff8a2a', '#ffd06a'], glow: true },
     spectral: { name: 'Spectral blue', ramp: ['#1a3a9a', '#2f6ae0', '#7ac0ff', '#c8ecff'], glow: true },
   };
-  const DEFAULT = { race: 'human', body: 'average', skin: 'fair', hairStyle: 'short', hairColor: 'brown', eyeColor: 'blue', beard: 'stubble', name: 'Wanderer' };
+  const DEFAULT = { race: 'human', body: 'average', outfit: 'vagabond', skin: 'fair', hairStyle: 'short', hairColor: 'brown', eyeColor: 'blue', beard: 'stubble', name: 'Wanderer' };
   const BONUS = {
     human: (ctx) => { if (ctx.byPlayer) ctx.dmg *= 1.03; if (ctx.target?.isPlayer) ctx.dmg *= 0.97; },
     elf: (ctx) => { if (ctx.byPlayer && !ctx.crit && Math.random() < 0.05) ctx.crit = true; },
@@ -126,7 +128,7 @@
     const skin = (SKIN[a.skin] || SKIN[R.skin]).ramp, hair = (HAIR[a.hairColor] || HAIR.brown).ramp, eye = (EYES[a.eyeColor] || EYES.brown).ramp;
     const list = [
       { key: `body/${race}_${body}`, ramp: skin, skin: true },
-      { key: `clothing/${race}_${body}` },
+      { key: `clothing/${OUTFITS[a.outfit] ? a.outfit : DEFAULT.outfit}/${race === 'ashborn' ? 'human' : race}_${body}` }, // saves from before 0.11 have no outfit
       { key: 'eyes/eyes', ramp: eye, dy: R.headDy },
     ];
     if (a.beard && a.beard !== 'none' && BEARDS[a.beard]) list.push({ key: `beard/${a.beard}`, ramp: hair, dy: R.headDy });
@@ -149,7 +151,7 @@
 
   function bakeAnim(scene, a, anim) {
     const ref = scene.textures.exists(`characters/player_${anim}`) ? scene.textures.get(`characters/player_${anim}`).getSourceImage() : null;
-    const fh = ref ? ref.height : 16, frames = ref ? Math.max(1, Math.round(ref.width / fh)) : anim === 'walk' ? 4 : 2, fw = fh;
+    const fh = ref ? ref.height : 24, frames = ref ? Math.max(1, Math.round(ref.width / fh)) : anim === 'walk' ? 4 : 2, fw = fh;
     const layers = [];
     layerList(a, anim).forEach((l) => {
       const px = partPixels(scene, l.key);
@@ -176,7 +178,7 @@
   Object.assign(RR.ANIM_FPS, { 'characters/custom_walk': RR.ANIM_FPS['characters/player_walk'] || 8, 'characters/custom_idle': RR.ANIM_FPS['characters/player_idle'] || 2 });
 
   RR.Appearance = {
-    RACES, BODIES, HAIR_STYLES, BEARDS, SKIN, HAIR, EYES, DEFAULT, HIDES_EARS, PREFIX,
+    RACES, BODIES, OUTFITS, HAIR_STYLES, BEARDS, SKIN, HAIR, EYES, DEFAULT, HIDES_EARS, PREFIX,
     composite, layerList,
 
     get() { const a = RR.state.appearance; return a && a.race ? a : null; },
@@ -195,7 +197,7 @@
     random(name) {
       const pick = (o) => { const k = keys(o); return k[Math.floor(Math.random() * k.length)]; };
       const race = pick(RACES);
-      const a = { race, body: pick(BODIES), hairStyle: pick(HAIR_STYLES), hairColor: pick(HAIR), eyeColor: pick(EYES), beard: pick(BEARDS), name: name || DEFAULT.name };
+      const a = { race, body: pick(BODIES), outfit: pick(OUTFITS), hairStyle: pick(HAIR_STYLES), hairColor: pick(HAIR), eyeColor: pick(EYES), beard: pick(BEARDS), name: name || DEFAULT.name };
       // lean towards each race's own skin, but allow any
       a.skin = Math.random() < 0.6 ? RACES[race].skin : pick(SKIN);
       if (race === 'elf' && Math.random() < 0.8) a.beard = 'none';

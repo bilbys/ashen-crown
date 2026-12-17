@@ -379,7 +379,7 @@ RR.Depths = (() => {
         const seen = f.x0 < vx + RR.VIEW_W && f.x0 + f.w > vx && f.y0 < vy + RR.VIEW_H && f.y0 + f.h > vy;
         if (f.i.visible !== seen) f.i.setVisible(seen);
         if (!seen) continue;
-        const behind = p.y < f.base && p.x + 6 > f.x0 && p.x - 6 < f.x0 + f.w && p.y + 4 > f.y0 && p.y - 11 < f.y0 + f.h, want = behind ? 0.35 : 1, a = f.i.alpha;
+        const behind = p.y < f.base && p.x + 6 > f.x0 && p.x - 6 < f.x0 + f.w && p.y + 4 > f.y0 && p.y - 15 < f.y0 + f.h, want = behind ? 0.35 : 1, a = f.i.alpha;
         if (a !== want) f.i.setAlpha(Math.abs(a - want) < 0.03 ? want : a + (want - a) * 0.2);
       }
     },

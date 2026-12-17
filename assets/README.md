@@ -3,7 +3,7 @@
 Every PNG in this folder is built into the game. Edit them in Paint.NET, save, double-click `build.bat`, then reload the game.
 
 ## Rules
-- **Size:** tiles and characters are **16×16** pixels. Keep the canvas size when you edit.
+- **Size:** tiles and most characters are **16×16** pixels. The player is **24×24**, with the feet on the bottom row (`characters/`, `characters/parts/`). Keep the canvas size when you edit.
 - **Transparency:** use transparent pixels (alpha 0) for empty space. Save as 32-bit PNG.
 - **Animations:** frames go side by side in one horizontal strip. The game counts frames as width ÷ height.
   - `player_walk.png` at 64×16 has 4 frames.

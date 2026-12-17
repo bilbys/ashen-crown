@@ -8,6 +8,7 @@ Download it from the [latest release](https://github.com/bilbys/ashen-crown/rele
 - One large round land of 12 regions that run into each other, from the town of Hollowmere to the Pale Wood, the Hollow Sea, the Wyrmspine and the Drowned City out in the bay
 - 8 dungeons, including the Endless Crypt
 - A four-act story, side quests, and legendary blades to earn
+- Part two, the Underworld: a portal opens in Hollowmere when the story ends and leads down through the Cinder Shelf, the Bone Orchard and the Black Sun, to the last boss of the game
 - A character creator with five races and six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent and wretch
 - Levels and skills, crafting, companions, reputation, fishing, a bestiary and New Game+
 
@@ -18,7 +19,8 @@ Open the HTML file in Chrome or Edge (double-click it). To play on another compu
 - **E** interacts: talk, enter buildings, rest, search. **I** opens the inventory and **1–4** use the hotbar.
 - **Satchel:** items stack to 50. **Q / E** switch category, **Sort** tidies up by type, rarity, value or newest, **F** locks an item (never sold or dropped), **X** marks junk and **S** splits a stack. **Del** drops an item at once; quest items and legendaries stay with you, and one-time finds ask first. Every vendor sells extra slots (30 up to 60) and buys all your junk with one click. In shops, hold **Shift** to buy five or sell a whole stack.
 - **Q / R** cast your relic spells (21 of them). With the Stormcaller's Rod, each left click calls lightning down where you click. **M** opens the Atlas (a red dashed line shows the way to your tracked quest), **J** opens the quest book (pick one quest to track), **K** opens skills, **F** tells your companion to follow or hold, and **Esc** opens the pause menu.
-- **Admin menu:** the small seal at the bottom left of the title screen asks for a password. Once it is on, **F8** or **`** opens the menu in the game (arrow keys, Enter and Backspace, or the mouse). It stays on until you close the tab.
+- **Admin menu:** the small seal at the bottom left of the title screen asks for a password. Once it is on, **F8** or **`** opens the menu in the game (arrow keys, Enter and Backspace, or the mouse). It stays on until you close the tab. Beating the last boss of the Underworld unlocks it for good in that browser, with no password.
+- **In the Underworld:** your torment rises while you are down there, and at the top the Pit sends hunters. Blue ward fires, the bonfire and kills calm it. Glowing cracks blow fire a second later, and they burn foes too.
 - If it stutters, turn on **Low effects** in the settings.
 - `?editor` opens the map editor: `AshenCrown.html?editor` (see below)
 - `?drafts` plays the world with your unsaved editor changes

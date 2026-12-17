@@ -99,7 +99,7 @@ RR.Loot = {
     return this.pickWeighted([['common', Math.max(8, 60 - 10 * t)], ['uncommon', 30], ['rare', 6 + 5 * t], ['epic', Math.max(0, 1 + 2 * (t - 2))]]);
   },
   gearOf(rarity) {
-    return Object.values(RR.ITEMS).filter((it) => !it.legendary && !it.set && !it.special && !it.crafted && it.rarity === rarity && RR.GEAR_TYPES.includes(it.type));
+    return Object.values(RR.ITEMS).filter((it) => !it.legendary && !it.set && !it.special && !it.noSell && !it.crafted && it.rarity === rarity && RR.GEAR_TYPES.includes(it.type));
   },
   // Can this item be found only once? (The drop key asks first.) Keys, legendaries and `special` gear; the rest
   // comes back from shops, crafting, chests or foes.

@@ -2,7 +2,7 @@
 //   RR.Act4.sync()             sets the chapter flags from what has really happened (bosses dead, crypt depth); safe to call any time
 //   RR.Act4.cryptDepth()       deepest floor of the Endless Crypt reached so far
 //   RR.Act4.choose(id)         'quench' | 'guard' | 'wear': decides the last shard, then queues the epilogue
-//   RR.Act4.pages(id)          the cards of an ending: [{art, title?, text}]; id may also be 'nameless' (after the Crownless King)
+//   RR.Act4.pages(id)          the cards of an ending: [{art, title?, text}]; id may also be 'nameless' (after the Crownless King) or 'underworld' (after Vael)
 //   RR.openScreen('Epilogue', {id})   plays them
 // Events: story:act4_end {ending} (the choice), story:epilogue_done {id} (the cards were read).
 // The quests are in src/data/quests_act4.js, the conversations in src/data/dialogue_act4.js.
@@ -99,6 +99,12 @@ RR.Act4 = {
       { art, text: 'So you sit down on the step beside him and tell him the story. All of it. The tavern, the six blades, the king, the morning. And when you come to the part where somebody ought to have a name, you stop, and you give him one. It is nobody\'s business but yours and his.' },
       { art: 'act4/ending_quench', title: 'THE END OF THE TELLING', text: `In Hollowmere, Maren looks up from the bar. The lantern in the window has gone out by itself, for the first time since she lit it. She reaches for a match, and stops, and looks at the street, full of sun. "Well," she says. "${hero} will find the way."` },
     ];
+    if (id === 'underworld') return [
+      { title: 'THE LIGHT GOES OUT', text: 'Vael does not roar. The ring breaks, and the fire runs down into the rock, and for the first time since there were kings it is simply dark at the bottom of the world.' },
+      { text: 'Then the chains start to fall, all over the Pit. It sounds like rain. The rows of the Orchard stand up, look about them, and leave.' },
+      { title: 'THE WAY UP', text: `You climb for a long time. In Lantern Square somebody has put a chair beside the door, and a blanket, and a bowl that is still warm. ${hero} sits down.` },
+      { title: 'ASHEN CROWN', text: 'You have beaten the game. One last gift: the admin menu is yours for good in this browser. Press F8 or ` while you play.' },
+    ].map((p) => ({ art: 'under/ending', ...p }));
     const out = { // the choice itself
       quench: [
         { title: 'THE LAST OF THE OLD SUN', text: 'Ysolde lets you do it. The shard goes into the flame, and for one breath the chapel is brighter than noon. Everyone there sees the same thing: a man with no crown, walking away from them down a long road, not looking back. Then there is a hiss, and a smell of rain.' },

@@ -12,8 +12,8 @@ RR.Boot = class extends Phaser.Scene {
       const tex = this.textures.get(key);
       const n = RR.frameCount(tex);
       if (n < 2) return;
-      const h = tex.getSourceImage().height;
-      for (let i = 0; i < n; i++) tex.add(i, 0, i * h, 0, h, h);
+      const { width, height: h } = tex.getSourceImage(), w = Math.floor(width / n);
+      for (let i = 0; i < n; i++) tex.add(i, 0, i * w, 0, w, h);
       this.anims.create({
         key,
         frames: [...Array(n)].map((_, i) => ({ key, frame: i })),

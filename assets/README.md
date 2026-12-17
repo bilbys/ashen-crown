@@ -5,7 +5,7 @@ Every PNG in this folder is built into the game. Edit them in Paint.NET, save, d
 ## Rules
 - **Size:** tiles and most characters are **16×16** pixels. The player is **24×24**, with the feet on the bottom row (`characters/`, `characters/parts/`). Keep the canvas size when you edit.
 - **Transparency:** use transparent pixels (alpha 0) for empty space. Save as 32-bit PNG.
-- **Animations:** frames go side by side in one horizontal strip. The game counts frames as width ÷ height.
+- **Animations:** frames go side by side in one horizontal strip. The game counts frames as width ÷ height. Strips whose frames are not square (the Underworld creatures) have a fixed number of frames instead, listed under `RR.STRIPS` in `src/`.
   - `player_walk.png` at 64×16 has 4 frames.
   - To add a frame, widen the canvas by 16 px (Image → Canvas Size, anchored left) and draw it.
   - Animation speed per file is set in `RR.ANIM_FPS` in `src/scenes/Boot.js`.

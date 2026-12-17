@@ -68,7 +68,7 @@ RR.WyrmLava = {
     scene._wyrmLava = null;
     if (!scene.world?.rows || !scene.player) return;
     const T = RR.TILE, inForge = scene.isDungeon;
-    if (inForge ? scene.dungeonId !== 'lava_forge' : scene.scene.key !== 'World') return;
+    if (inForge ? scene.dungeonId !== 'lava_forge' && !RR.dungeons[scene.dungeonId]?.lava : scene.scene.key !== 'World') return; // lava: true on a dungeon gives it molten ground (л)
     const o = inForge ? { tx: 0, ty: 0 } : RR.regionOrigin('wyrmspine');
     if (!o) return;
     const W = inForge ? scene.world.width : RR.WORLD.regionW, H = inForge ? scene.world.height : RR.WORLD.regionH;

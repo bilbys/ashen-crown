@@ -19,14 +19,27 @@ RR.Admin = {
   },
   unlock(password) {
     if (this.hash(`ashen:${password}`) !== this.HASH) return false;
+    this.start();
+    return true;
+  },
+  // Beating the last boss opens admin mode for good in this browser; "Turn off" then only lasts until the tab is closed.
+  EARNED: 'rr-admin-earned',
+  earned() { try { return localStorage.getItem(this.EARNED) === this.HASH; } catch (e) { return false; } },
+  earn() {
+    try { localStorage.setItem(this.EARNED, this.HASH); } catch (e) { /* this page only */ }
+    this.start();
+    const s = this.scene();
+    if (s && !s.scene.isActive('ModMenu')) s.scene.launch('ModMenu');
+    RR.bus.emit('toast', { text: 'You beat the game. The admin menu is yours: F8 or `', color: 0xf0d080 });
+  },
+  start() {
     this.on = true;
     try { sessionStorage.setItem(this.KEY, this.HASH); } catch (e) { /* this page only */ }
-    return true;
   },
   lock() {
     this.on = false;
     this.cheats = { ...this.DEFAULTS };
-    try { sessionStorage.removeItem(this.KEY); } catch (e) { /* nothing stored */ }
+    try { sessionStorage.setItem(this.KEY, 'off'); } catch (e) { /* nothing stored */ }
   },
   // What a cheat is set to right now (always its harmless default while admin mode is off).
   c(name) { return this.on ? this.cheats[name] : this.DEFAULTS[name]; },
@@ -157,7 +170,7 @@ RR.Admin = {
   },
 };
 RR.Admin.cheats = { ...RR.Admin.DEFAULTS };
-try { RR.Admin.on = sessionStorage.getItem(RR.Admin.KEY) === RR.Admin.HASH; } catch (e) { /* storage blocked: off */ }
+try { const was = sessionStorage.getItem(RR.Admin.KEY); RR.Admin.on = was === RR.Admin.HASH || (was !== 'off' && RR.Admin.earned()); } catch (e) { /* storage blocked: off */ }
 
 RR.addWorldPlugin({
   name: 'admin',

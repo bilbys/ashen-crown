@@ -91,14 +91,14 @@ RR.Respawn = {
     }
     RR.bus.emit('player:died', {});
     const finish = () => {
-      if (!scene.sys || !scene.sys.settings.active) return; // scene was replaced; its start handles the player
+      if (!scene.sys || !scene.sys.settings.active || scene.player !== player) return; // scene was replaced; its start handles the player
       if (scene.sys.isPaused()) { setTimeout(finish, 300); return; } // a menu is open: wait, never give up
       restoreTime();
       const cam = scene.cameras.main;
       cam.fadeOut(600, 0, 0, 0);
       cam.once('camerafadeoutcomplete', () => {
         if (grey) { if (grey.destroy && grey.type === 'Rectangle') grey.destroy(); else scene.cameras.main.postFX.remove(grey); }
-        this.respawn(scene, player);
+        if (scene.player === player) this.respawn(scene, player);
       });
     };
     setTimeout(finish, RR.DEATH_SCREEN_MS ?? 3500);

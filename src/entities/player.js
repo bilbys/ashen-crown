@@ -162,6 +162,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
   // Raw damage (armor is applied by RR.Combat.hit). Returns damage taken (0 when invulnerable).
   hurt(dmg, source, opts = {}) {
     if (this.state === 'dead' || (!opts.dot && this.isInvulnerable())) return 0;
+    if (RR.Interact.locked && this.scene.cameras.main.fadeEffect.isRunning) return 0; // on the way to another map
     const perks = this.perks(), braced = this.state === 'heavyCharge' && perks?.r('iron_stance');
     dmg = Math.max(1, Math.round(perks ? perks.incoming(this, dmg, opts) : dmg));
     if (dmg >= this.hp && perks?.lastStand(this)) dmg = Math.max(0, this.hp - 1); // Last Stand: left with 1 health

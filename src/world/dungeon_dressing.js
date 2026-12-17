@@ -23,6 +23,9 @@ RR.Depths = (() => {
     lava_forge: { pool: ['chain', 'weapons', 'sconce', 'chain', 'weapons'], every: 0.45, webs: 0, sconce: 0xff6a3a },
     endless_crypt: { pool: ['alcove_crypt', 'chain', 'sconce', 'alcove_crypt'], every: 0.45, webs: 0.6, sconce: 0xe0b070 },
     drowned_cathedral: { pool: ['alcove_saint', 'banner_drowned', 'drip_pipe', 'sconce', 'chain'], every: 0.5, webs: 0.1, sconce: 0x8ad0b0, glass: 'window', light: 'glass' },
+    uw_shelf: { pool: ['chain', 'chain', 'weapons'], every: 0.3, webs: 0, sconce: 0xff6a3a },
+    uw_orchard: { pool: ['alcove_crypt', 'roots', 'chain', 'roots'], every: 0.45, webs: 0.4, sconce: 0xe0a080 },
+    uw_sun: { pool: ['alcove_knight', 'chain', 'chain'], every: 0.35, webs: 0, sconce: 0xff5a3a },
     hollow_throne: { pool: ['alcove_knight', 'chain', 'sconce', 'chain'], every: 0.4, webs: 0.3, sconce: 0x9a8ad0 },
   };
   const MAX_SCONCES = 12;

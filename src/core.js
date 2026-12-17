@@ -42,8 +42,10 @@ RR.ns = (name, defaults) => {
   return RR.state[name];
 };
 
-// Horizontal strips of square frames become animations automatically.
+// Horizontal strips of square frames become animations automatically. Other shapes: name the strip here, key -> number of frames.
+RR.STRIPS = {};
 RR.frameCount = (tex) => {
+  if (RR.STRIPS[tex.key]) return RR.STRIPS[tex.key];
   const src = tex.getSourceImage();
   return src.width > src.height && src.width % src.height === 0 ? src.width / src.height : 1;
 };

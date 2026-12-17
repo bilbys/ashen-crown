@@ -61,7 +61,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
       if (RR.Admin?.open && RR.game.scene.getScene('ModMenu')?.over(p)) return;
       this.mouseAim = true;
       if (p.rightButtonDown()) { this.rmbDownAt = scene.time.now; this.buffer('heavy'); }
-      else if (p.leftButtonDown()) this.buffer('light');
+      else if (p.leftButtonDown() && !(this.state !== 'dead' && RR.Magic?.click?.(p))) this.buffer('light'); // Stormcall takes the click
     };
     const onUp = (p) => { if (p.button === 2) this.rmbDownAt = null; };
     const onMove = () => { this.mouseAim = true; };

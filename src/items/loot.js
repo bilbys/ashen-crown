@@ -101,6 +101,10 @@ RR.Loot = {
   gearOf(rarity) {
     return Object.values(RR.ITEMS).filter((it) => !it.legendary && !it.set && !it.special && !it.crafted && it.rarity === rarity && RR.GEAR_TYPES.includes(it.type));
   },
+  // Can this item be found only once? (The drop key asks first.) Keys, legendaries and `special` gear; the rest
+  // comes back from shops, crafting, chests or foes.
+  once(id) { const it = RR.ITEMS[id]; return !!it && (it.type === 'key' || it.rarity === 'legendary' || !!it.legendary || !!it.special || (!!it.set && !RR.SETS?.[it.set]?.places?.length)); },
+
   // Resolve one special id ('@once:x', '@set', ...) or a plain id.
   resolve(id, tier, t = {}, scene) {
     if (id.startsWith('@once:')) { const x = id.slice(6); return this.owned(x, scene) ? null : x; }
@@ -189,7 +193,7 @@ RR.Loot = {
     if (isGold && !opts.pile && scene.anims.exists('items/coin_spin')) spr.play({ key: 'items/coin_spin', frameRate: 10, startFrame: Phaser.Math.Between(0, 3) });
     if (isGold && !opts.pile) spr.setScale(0.75);
     if (def?.tint) spr.setTint(def.tint);
-    const pk = { spr, id, slot, gold: opts.gold || 0, rarity, def, persistKey: opts.persistKey, scene, landed: false, born: scene.time.now + (opts.delay || 0), fx: [] };
+    const pk = { spr, id, slot, gold: opts.gold || 0, rarity, def, persistKey: opts.persistKey, scene, dropped: !!opts.dropped, landed: false, born: scene.time.now + (opts.delay || 0), fx: [] };
     spr.lootPickup = pk;
     (scene.loot = scene.loot || []).push(pk);
 
@@ -329,6 +333,7 @@ RR.addWorldPlugin({
     for (const pk of scene.loot.slice()) {
       if (!pk.landed || now < pk.born + 250) continue;
       const s = pk.spr, d = Phaser.Math.Distance.Between(p.x, p.y, s.x, s.y);
+      if (pk.dropped) { if (d > 30) pk.dropped = false; continue; } // thrown away on purpose: not picked up until you have stepped back
       if (d < RR.Loot.REACH) { RR.Loot.collect(pk); continue; }
       if (pk.label && pk.rarity !== 'legendary') { pk.label.setVisible(false); if (d < nearD) { nearest = pk; nearD = d; } }
       if (pk.magnet && d < RR.Loot.MAGNET && !(pk.warnAt > now)) {

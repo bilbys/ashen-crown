@@ -416,18 +416,19 @@ RR.Inventory = {
     if (!s || !scene?.player || !RR.Loot) return false;
     const d = this.def(s.id);
     if (s.lock) { RR.bus.emit('toast', { text: `${d.name} is locked` }); return false; }
-    // Keys and legendaries can't be dropped: world pickups aren't saved, so they would be lost for good.
-    if ((d?.noSell && d?.type === 'key') || d?.legendary || d?.rarity === 'legendary') { RR.bus.emit('toast', { text: `${d.name} will not leave your side` }); return false; }
+    // Quest items and legendaries can't be dropped: world pickups aren't saved, so they would be lost for good.
+    if (d?.type === 'key' || d?.legendary || d?.rarity === 'legendary') { RR.bus.emit('toast', { text: `${d.name} will not leave your side` }); return false; }
     this.grid[gridIndex] = null;
     this.changed();
-    RR.Loot.drop(scene, scene.player.x, scene.player.y + 6, s.id, { slot: s, delay: 900 });
+    RR.Loot.drop(scene, scene.player.x, scene.player.y + 6, s.id, { slot: s, dropped: true });
     return true;
   },
 
   // ---------- use
+  // The game scene the player stands in, also while a screen pauses it (never the HUD, which has a player() too).
   scene() {
-    return this._scene && this._scene.sys && this._scene.sys.isActive() ? this._scene
-      : RR.game?.scene.getScenes(true).find((sc) => sc.player) || this._scene || null;
+    const s = this._scene;
+    return s?.sys && (s.sys.isActive() || s.sys.isPaused()) ? s : RR.UIKit?.gameScene?.() || s || null;
   },
   // use(gridIndex | id) -> bool. Consumables are applied; gear is equipped.
   use(ref) {

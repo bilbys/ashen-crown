@@ -23,7 +23,7 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     this.logo = add(this.add.image(RR.VIEW_W / 2, 22, 'ui/logo').setOrigin(0.5, 0));
     this.press = add(K.text(this, RR.VIEW_W / 2, 186, 'PRESS ANY KEY', { color: C.bone, align: 'center', fx: 'outline', letterSpacing: 1 }));
     this.tweens.add({ targets: this.press, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.12', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
+    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.13', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
     this.buildSeal(add);
     this.menuBox = null;
     this.settings = null;

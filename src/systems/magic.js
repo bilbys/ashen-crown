@@ -13,6 +13,7 @@ RR.Magic = {
   clock: 0,       // ms of unpaused World/Dungeon time; cooldowns run on it
   readyAt: {},    // spellId -> clock
   gcdUntil: 0,
+  click: null,    // (pointer) -> true when a running spell uses the left click instead of the sword
   forced: [null, null], // test hook: spell ids forced into the slots when no relic is equipped
 
   get st() { return RR.ns('magic', { mana: null, starter: false }); },
@@ -269,6 +270,7 @@ RR.Magic.giveStarter = function () {
     name: 'magic',
     create(scene) {
       M.scene = scene;
+      M.click = null;
       scene._spellObjs = [];
       M.pending = null;
       M.giveStarter();

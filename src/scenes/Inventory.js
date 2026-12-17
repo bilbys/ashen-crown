@@ -817,7 +817,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
       }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') { RR.bus.emit('ui:click'); this.showTab((this.tabIndex + 2) % 3); }
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') { RR.bus.emit('ui:click'); this.showTab((this.tabIndex + 1) % 3); }
-      else if ((e.code === 'Delete' || e.code === 'Backspace') && this.hover?.ref.area === 'grid') this.confirmDrop(this.hover.ref.index);
+      else if ((e.code === 'Delete' || e.code === 'Backspace') && this.hover?.ref.area === 'grid') this.dropItem(this.hover.ref.index);
       else if (/^Digit[1-4]$/.test(e.code) && this.hover && this.hover.ref.area === 'grid') {
         const ok = inv()?.move(this.hover.ref, { area: 'hotbar', index: +e.code[5] - 1 });
         RR.bus.emit(ok ? 'ui:click' : 'ui:hover');
@@ -910,7 +910,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     if (to && !this.sameRef(to.ref, from.ref) && to.valid) {
       if (RR.Inventory.move(from.ref, to.ref)) RR.bus.emit('ui:click');
     } else if (removing && !to) {
-      if (from.ref.area === 'grid') this.confirmDrop(from.ref.index);
+      if (from.ref.area === 'grid') this.dropItem(from.ref.index);
       else if (from.ref.area === 'hotbar') { RR.Inventory.move(from.ref, { area: 'none' }); RR.bus.emit('ui:click'); }
       else RR.bus.emit('toast', { text: 'Unequip it before dropping it', color: RR.UIKit.colors.muted });
     }
@@ -926,20 +926,15 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     this.drawDropZone(false);
   }
 
-  confirmDrop(index) {
+  // Drops at once. Quest items and legendaries stay with you; something found only once asks first.
+  dropItem(index) {
     const inv = RR.Inventory, obj = inv?.grid[index];
     if (!obj) return;
     const item = inv.itemOf(obj);
-    if (obj.lock) { RR.bus.emit('toast', { text: `${item.name} is locked`, color: RR.UIKit.colors.muted }); return; }
-    if (item.type === 'key' && item.noSell) { RR.bus.emit('toast', { text: 'You cannot part with that', color: RR.UIKit.colors.muted }); return; }
+    const go = () => { if (inv.grid[index] === obj && inv.drop(index)) RR.bus.emit('ui:click'); };
+    if (obj.lock || item.type === 'key' || item.rarity === 'legendary' || item.legendary || !RR.Loot?.once(obj.id)) { go(); return; }
     this.tip.hide();
-    const what = obj.qty > 1 ? `${item.name} x${obj.qty}` : item.name;
-    const warn = item.legendary ? `\nA legendary blade. Are you sure?` : '';
-    this.confirmBox = RR.UIKit.confirm(this, `Drop ${what}?${warn}`, () => {
-      this.confirmBox = null;
-      if (inv.grid[index] !== obj) return;
-      if (!inv.drop(index)) { inv.grid[index] = null; inv.changed(); } // no world to drop into: destroy
-    }, () => { this.confirmBox = null; }, { yes: 'Drop', no: 'Keep' });
+    this.confirmBox = RR.UIKit.confirm(this, `Drop ${item.name}?\nYou will not find another.`, () => { this.confirmBox = null; go(); }, () => { this.confirmBox = null; }, { yes: 'Drop', no: 'Keep' });
   }
 
   // Esc: close a confirm or a drag first.

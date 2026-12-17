@@ -25,6 +25,8 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     this.mapL.add([this.half, this.full]);
     this.uiL.add(this.add.image(0, 0, K.vignetteKey(this, [10, 5, 2], 90, 210)).setOrigin(0));
 
+    this.routeG = this.add.graphics(); // the way to the tracked quest, under every name and marker
+    this.uiL.add(this.routeG);
     this.buildMarks();
     this.pick = null; this.panel = null; this.buttons = [];
     this.buildOverlay();
@@ -140,6 +142,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     });
     // the player
     const me = this.playerPos();
+    this.route = me ? RR.Route.toQuest((me.x - A.M) / A.S * RR.TILE, (me.y - A.M) / A.S * RR.TILE).map((p) => A.px(p.wx, p.wy)) : [];
     if (me) {
       const key = this.textures.exists('ui/atlas/marker_player') ? 'ui/atlas/marker_player' : 'ui/icon_player';
       const img = this.add.image(0, 0, key).setOrigin(0.5, 1);
@@ -209,6 +212,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     this.mapCam.setZoom(z).centerOn(cx, cy);
     this.full.setVisible(z >= 1); this.half.setVisible(z < 1);
     this.zoomText.setText(z < 1 ? `x1/${Math.round(1 / z)}` : `x${z}`);
+    this.drawRoute(cx, cy, z);
     this.marks.forEach((m) => {
       const sx = Math.round((m.mx - cx) * z + W / 2), sy = Math.round((m.my - cy) * z + H / 2) + (m.oy || 0);
       const on = sx > -80 && sy > -30 && sx < W + 80 && sy < H + 30 && z >= (m.minZoom || 0);
@@ -224,6 +228,24 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     const on = !!this.pick?.on;
     this.ring.setVisible(on);
     if (on) this.ring.setPosition(this.pick.sx, this.pick.sy);
+  }
+
+  // Small red dashes along the route: 4 px on, 3 px off, measured along the line so they keep their place while panning.
+  drawRoute(cx, cy, z) {
+    const g = this.routeG.clear(), W = RR.VIEW_W, H = RR.VIEW_H, w = z >= 2 ? 2 : 1;
+    if (!this.route.length) return;
+    g.fillStyle(0xd01818, 1);
+    let run = 0;
+    for (let i = 1; i < this.route.length; i++) {
+      const a = this.route[i - 1], b = this.route[i], len = Math.hypot(b.x - a.x, b.y - a.y) * z, n = Math.max(1, Math.ceil(len));
+      for (let k = 0; k < n; k++) {
+        const t = k / n, at = run + len * t;
+        if (at % (7 * w) >= 4 * w) continue;
+        const x = Math.round((a.x + (b.x - a.x) * t - cx) * z + W / 2), y = Math.round((a.y + (b.y - a.y) * t - cy) * z + H / 2);
+        if (x > -2 && y > -2 && x < W && y < H) g.fillRect(x, y, w, w);
+      }
+      run += len;
+    }
   }
 
   // ------------------------------------------------------------ fast travel

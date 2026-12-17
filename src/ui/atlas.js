@@ -364,13 +364,13 @@
     }
     stamps.sort((a, b) => a.y - b.y || a.x - b.x);
     stamps.forEach((s) => stampArt(ink, washed, s.g, s.x - Math.floor(s.g.w / 2), s.y - s.g.h));
-    // 7) region borders: a red dash-dot line between neighbouring regions
+    // 7) region borders: a faint broken ink line between neighbouring regions
     const { owner, land } = RR.Realm.get(RR.USE_DRAFTS);
     for (let ty = 0; ty < th - 1; ty++) for (let tx = 0; tx < tw - 1; tx++) {
       const i = ty * tw + tx;
       if (!land[i]) continue;
-      if (land[i + 1] && owner[i + 1] !== owner[i]) for (let k = 0; k < S; k++) if ((ty * S + k + tx) % 6 < 3) blend(ink, M + (tx + 1) * S, M + ty * S + k, RUBRIC, 0.5);
-      if (land[i + tw] && owner[i + tw] !== owner[i]) for (let k = 0; k < S; k++) if ((tx * S + k + ty) % 6 < 3) blend(ink, M + tx * S + k, M + (ty + 1) * S, RUBRIC, 0.5);
+      if (land[i + 1] && owner[i + 1] !== owner[i]) for (let k = 0; k < S; k++) if ((ty * S + k + tx) % 6 < 3) blend(ink, M + (tx + 1) * S, M + ty * S + k, INK, 0.28);
+      if (land[i + tw] && owner[i + tw] !== owner[i]) for (let k = 0; k < S; k++) if ((tx * S + k + ty) % 6 < 3) blend(ink, M + tx * S + k, M + (ty + 1) * S, INK, 0.28);
     }
     // 8) decorations shown through the fog: neat-line border, cartouche, compass, scale of leagues
     const deco = (fn) => { fn(ink, washed); fn(paper, paper); };

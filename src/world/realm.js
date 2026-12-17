@@ -102,8 +102,9 @@ RR.Realm = (() => {
   }
 
   // Cheapest way from a to b over `cost` (one number per tile, Infinity = closed); uneven costs make it wind.
+  // near: when b cannot be reached, go to the reachable tile closest to it instead of giving up.
   const N8 = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.45], [1, -1, 1.45], [-1, 1, 1.45], [-1, -1, 1.45]];
-  function route(a, b, cost) {
+  function route(a, b, cost, near) {
     const N = SIZE * SIZE, g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), heap = RR.Heap();
     const s = a[1] * SIZE + a[0], t = b[1] * SIZE + b[0];
     g[s] = 0; heap.push(s, 0);
@@ -121,8 +122,13 @@ RR.Realm = (() => {
       }
     }
     const path = [];
-    if (from[t] < 0) return path;
-    for (let i = t; i >= 0; i = from[i]) path.push([i % SIZE, Math.floor(i / SIZE)]);
+    let end = t;
+    if (from[t] < 0) {
+      if (!near) return path;
+      let bd = Infinity;
+      for (let i = 0; i < N; i++) if (g[i] < Infinity) { const x = i % SIZE, d = Math.hypot(x - b[0], (i - x) / SIZE - b[1]); if (d < bd) { bd = d; end = i; } }
+    }
+    for (let i = end; i >= 0; i = from[i]) path.push([i % SIZE, Math.floor(i / SIZE)]);
     return path.reverse();
   }
 

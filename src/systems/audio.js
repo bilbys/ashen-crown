@@ -99,6 +99,13 @@
     lfo(param, rate, depth, type = 'sine') { const o = this.osc(type, rate), g = this.gain(depth); o.connect(g); g.connect(param); return o; }
     // A decaying sine partial (bells, chimes, pings).
     ping(f, peak, d, st = 0, type = 'sine', dest = this.out) { const o = this.osc(type, f, st, st + d + 0.05); this.c(o, this.env(peak, 0.003, d, st), dest); return o; }
+    // A dark bell: low, uneven partials and a soft strike. f is the note you hear.
+    toll(f, peak, d, st = 0) {
+      [[0.5, 0.35], [1, 1], [1.19, 0.5], [1.5, 0.45], [2.02, 0.4], [2.52, 0.2]].forEach(([r, a], i) => this.ping(f * r, peak * a, d / (1 + i * 0.35), st));
+      this.burst('lowpass', 420, 0.8, peak * 0.8, 0.004, 0.09, st, 'brown');
+    }
+    // Breath: a slow swell of filtered air.
+    breath(f, peak, a, d, st = 0) { const b = this.burst('bandpass', f, 2.5, peak, a, d, st, 'pink'); this.sweep(b.frequency, f * 0.7, f * 1.3, st, a + d); return b; }
     // A pitch-dropping sine thump (kicks, impacts, heartbeats).
     thump(f0, f1, peak, d, st = 0, dest = this.out) {
       const o = this.osc('sine', f0, st, st + d + 0.05); this.sweep(o.frequency, f0, f1, st, d);
@@ -116,6 +123,7 @@
   }
 
   // ---------- Synth recipes: (v, pitch, opts) => duration in seconds ----------
+  // House style: dark and heavy. Use low tolls, dull iron, leather, stone and breath. No bright chimes: keep clear tones under about 900 Hz.
   const R = A.recipes;
   R.swing = (v, p) => {
     const b = v.burst('bandpass', 2000 * p, 1.6, 0.9, 0.025, 0.12);
@@ -138,27 +146,27 @@
     return 0.16;
   };
   R.hit_bone = (v, p) => {
-    v.ping(1800 * p, 0.18, 0.025, 0, 'square');
-    v.ping(2400 * p, 0.14, 0.03, 0.012, 'square');
-    v.burst('highpass', 2500 * p, 0.8, 0.5, 0.001, 0.05);
+    v.ping(640 * p, 0.16, 0.03, 0, 'triangle');
+    v.ping(880 * p, 0.1, 0.03, 0.012, 'triangle');
+    v.burst('bandpass', 1500 * p, 1.2, 0.6, 0.001, 0.045);
     const o = v.ping(230 * p, 0.45, 0.07, 0, 'triangle'); v.sweep(o.frequency, 230 * p, 120 * p, 0, 0.07);
-    v.ping(3100 * p, 0.05, 0.12, 0.01); // faint ring
+    v.burst('lowpass', 500 * p, 1, 0.35, 0.002, 0.08, 0.01, 'brown');
     return 0.14;
   };
-  R.hit_metal = (v, p) => {
-    [1, 2.71, 4.13, 5.9].forEach((r, i) => v.ping(620 * p * r, 0.16 / (i + 1), 0.45 / (1 + i * 0.4)));
-    v.burst('highpass', 3000 * p, 0.8, 0.5, 0.001, 0.04);
-    v.thump(120 * p, 60, 0.5, 0.08);
+  R.hit_metal = (v, p) => { // a blade on old plate: more clank than ring
+    [1, 1.47, 2.09, 2.71].forEach((r, i) => v.ping(255 * p * r, 0.2 / (i + 1), 0.24 / (1 + i * 0.4), 0, 'triangle'));
+    v.burst('bandpass', 1500 * p, 0.9, 0.6, 0.001, 0.045);
+    v.thump(120 * p, 55, 0.65, 0.1);
     v.wet = 0.3;
-    return 0.5;
+    return 0.35;
   };
-  R.crit = (v, p) => {
-    [1, 2.76, 5.4, 8.9].forEach((r, i) => v.ping(700 * p * r, 0.22 / (i + 1), 0.6 / (1 + i * 0.5), 0.01));
-    v.burst('lowpass', 3500 * p, 0.7, 0.9, 0.001, 0.09);
-    v.thump(130 * p, 35, 1, 0.3);
-    const b = v.burst('bandpass', 4000 * p, 1, 0.25, 0.005, 0.3); v.sweep(b.frequency, 5000 * p, 1500 * p, 0, 0.3);
+  R.crit = (v, p) => { // a deep crunch and a sub drop
+    [1, 1.47, 2.2].forEach((r, i) => v.ping(260 * p * r, 0.3 / (i + 1), 0.4 / (1 + i * 0.5), 0.01, 'triangle'));
+    v.burst('lowpass', 2200 * p, 0.7, 0.9, 0.001, 0.1);
+    v.thump(130 * p, 30, 1, 0.38);
+    for (let i = 0; i < 3; i++) v.burst('bandpass', (500 + Math.random() * 700) * p, 2.5, 0.45, 0.001, 0.04, 0.02 + i * 0.025);
     v.wet = 0.4;
-    return 0.7;
+    return 0.6;
   };
   R.roll = (v, p) => {
     const n = v.noise('brown', 0, 0.26), lp = v.filt('lowpass', 400 * p, 1.2), e = v.env(0.9, 0.08, 0.15);
@@ -215,31 +223,35 @@
     v.wet = 0.35;
     return 2.1;
   };
-  R.pickup = (v, p) => {
-    v.ping(659 * p, 0.28, 0.25, 0, 'triangle'); v.ping(1318 * p, 0.06, 0.15);
-    v.ping(988 * p, 0.28, 0.35, 0.07, 'triangle'); v.ping(1976 * p, 0.05, 0.2, 0.07);
-    v.wet = 0.2;
-    return 0.45;
+  R.pickup = (v, p) => { // into the satchel: leather and a soft knock
+    v.burst('bandpass', 800 * p, 1.2, 1.1, 0.015, 0.1, 0, 'pink');
+    v.thump(150 * p, 70, 0.5, 0.09, 0.05);
+    v.ping(293.7 * p, 0.16, 0.14, 0.05, 'triangle');
+    v.burst('lowpass', 420 * p, 1, 0.35, 0.004, 0.08, 0.05, 'brown');
+    return 0.28;
   };
-  R.pickup_gold = (v, p) => {
+  R.pickup_gold = (v, p) => { // worn coins dropped in a purse
     for (let i = 0; i < 3; i++) {
-      const st = i * 0.045 + Math.random() * 0.03, f = (2300 + Math.random() * 600) * p;
-      v.ping(f, 0.18, 0.12, st); v.ping(f * 1.48, 0.1, 0.09, st); v.ping(f * 2.6, 0.05, 0.05, st);
-      v.burst('highpass', 6000, 0.7, 0.15, 0.001, 0.015, st);
+      const st = i * 0.05 + Math.random() * 0.03, f = (520 + Math.random() * 240) * p;
+      v.ping(f, 0.16, 0.05, st, 'triangle'); v.ping(f * 1.48, 0.07, 0.04, st);
+      v.burst('bandpass', 1500 * p, 1.6, 0.28, 0.001, 0.02, st);
     }
-    return 0.32;
+    v.burst('lowpass', 500 * p, 1, 0.45, 0.005, 0.09, 0.06, 'brown');
+    v.thump(120 * p, 65, 0.25, 0.07, 0.1);
+    return 0.3;
   };
-  R.pickup_rare = (v, p) => {
-    [880, 1318.5, 1760, 2637].forEach((f, i) => { v.ping(f * p, 0.2, 0.6, i * 0.06, 'triangle'); v.ping(f * p * 2.01, 0.04, 0.4, i * 0.06); });
-    v.ping(440 * p, 0.12, 0.9, 0);
-    v.wet = 0.5;
-    return 1.1;
+  R.pickup_rare = (v, p) => { // a distant toll and a cold breath
+    v.toll(146.8 * p, 0.24, 1.3);
+    [146.8, 174.6, 220].forEach((f, i) => v.c(v.osc('triangle', f * p, 0.05, 1.5), v.env(0.08, 0.35, 0.8, 0.05 + i * 0.05), v.out));
+    v.breath(520 * p, 0.45, 0.3, 0.7, 0.05);
+    v.wet = 0.6;
+    return 1.5;
   };
   R.legendary_sting = (v, p) => {
     const lp = v.filt('lowpass', 400, 2); lp.frequency.setValueAtTime(350, v.t); lp.frequency.exponentialRampToValueAtTime(2600, v.t + 0.35); lp.frequency.exponentialRampToValueAtTime(700, v.t + 2.2);
     v.c(lp, v.env(0.32, 0.25, 2.1, 0, 0.15), v.out);
     [110, 220, 261.6, 329.6, 440].forEach((f) => [-7, 7].forEach((d) => { const o = v.osc('sawtooth', f * p, 0, 2.6); o.detune.value = d; o.connect(lp); }));
-    [1, 2, 2.76, 5.4].forEach((r, i) => v.ping(880 * p * r, 0.14 / (i + 1), 2.2 / (1 + i * 0.4), 0.02));
+    v.toll(110 * p, 0.3, 2.3, 0.02);
     v.thump(70, 30, 0.9, 0.9);
     v.burst('lowpass', 1500, 0.7, 0.3, 0.002, 0.5, 0, 'pink');
     v.wet = 0.6;
@@ -250,7 +262,7 @@
     v.c(o, v.filt('bandpass', 950 * p, 7), v.env(0.6, 0.06, 0.3, 0, 0.05), v.out);
     v.thump(90 * p, 45, 0.7, 0.15, 0.42);
     v.burst('lowpass', 700 * p, 1, 0.45, 0.002, 0.1, 0.42);
-    [1568, 2093, 2637].forEach((f, i) => v.ping(f * p, 0.05, 0.4, 0.5 + i * 0.05));
+    v.breath(380 * p, 0.35, 0.12, 0.35, 0.42); // stale air
     v.wet = 0.25;
     return 0.95;
   };
@@ -261,23 +273,25 @@
       const b = v.burst('bandpass', 500 * p, 9, 0.6, 0.01, 0.08, st + 0.02);
       v.sweep(b.frequency, 450 * p, 1400 * p, st + 0.02, 0.08);
     }
-    v.ping(880 * p, 0.09, 0.5, 0.55); v.ping(1320 * p, 0.07, 0.6, 0.6); v.ping(1760 * p, 0.04, 0.6, 0.65);
+    v.breath(600 * p, 0.5, 0.12, 0.35, 0.58); // a ragged breath out
+    v.ping(146.8 * p, 0.12, 0.5, 0.6, 'triangle');
     v.wet = 0.3;
     return 1.2;
   };
-  R.equip = (v, p) => {
-    v.burst('bandpass', 2400 * p, 1, 0.5, 0.005, 0.06);
-    v.ping(3200 * p, 0.09, 0.18, 0.02); v.ping(4750 * p, 0.06, 0.12, 0.02);
-    v.thump(140 * p, 70, 0.5, 0.07);
-    v.burst('lowpass', 900, 1, 0.25, 0.01, 0.08, 0.05, 'brown');
-    return 0.25;
+  R.equip = (v, p) => { // straps and a dull buckle
+    v.burst('bandpass', 950 * p, 1, 1.2, 0.012, 0.09, 0, 'pink');
+    v.ping(430 * p, 0.12, 0.09, 0.05, 'triangle'); v.ping(640 * p, 0.06, 0.07, 0.05, 'triangle');
+    v.thump(140 * p, 60, 0.6, 0.1, 0.04);
+    v.burst('lowpass', 700, 1, 0.35, 0.01, 0.1, 0.07, 'brown');
+    return 0.27;
   };
-  R.ui_hover = (v, p) => { v.ping(1900 * p, 0.12, 0.025); v.burst('highpass', 5000, 0.7, 0.05, 0.001, 0.012); return 0.05; };
-  R.ui_click = (v, p) => {
-    const o = v.ping(900 * p, 0.25, 0.04, 0, 'triangle'); v.sweep(o.frequency, 950 * p, 600 * p, 0, 0.04);
-    v.burst('bandpass', 3000 * p, 1.5, 0.3, 0.001, 0.015);
-    v.thump(170 * p, 90, 0.4, 0.05);
-    return 0.08;
+  R.ui_hover = (v, p) => { v.burst('bandpass', 650 * p, 1.4, 0.7, 0.004, 0.025, 0, 'pink'); v.thump(130 * p, 95, 0.1, 0.03); return 0.05; };
+  R.ui_click = (v, p) => { // a knuckle on old wood
+    v.thump(190 * p, 80, 0.5, 0.06);
+    v.ping(300 * p, 0.14, 0.04, 0, 'triangle');
+    v.burst('bandpass', 1100 * p, 1.5, 0.3, 0.001, 0.02);
+    v.burst('lowpass', 500, 1, 0.25, 0.002, 0.05, 0.005, 'brown');
+    return 0.1;
   };
   R.ui_open = (v, p) => {
     const b = v.burst('bandpass', 800 * p, 1.2, 0.5, 0.08, 0.14, 0, 'pink'); v.sweep(b.frequency, 700 * p, 2600 * p, 0, 0.2);
@@ -302,13 +316,20 @@
     v.wet = 0.45;
     return 1.5;
   };
-  R.quest_complete = (v, p) => {
-    [293.7, 349.2, 440, 587.3].forEach((f, i) => { v.ping(f * p, 0.18, 1.1 - i * 0.1, i * 0.11, 'triangle'); v.ping(f * p * 2, 0.04, 0.6, i * 0.11); });
-    const lp = v.filt('lowpass', 1400, 1); v.c(lp, v.env(0.12, 0.3, 1.2, 0.4), v.out);
-    [146.8, 220, 293.7].forEach((f) => { const o = v.osc('sawtooth', f * p, 0.4, 2); o.connect(lp); });
-    [1, 2.76, 5.4].forEach((r, i) => v.ping(1174.7 * p * r, 0.08 / (i + 1), 1.4, 0.44));
-    v.wet = 0.5;
-    return 2;
+  R.quest_complete = (v, p) => { // two low tolls over a mournful D minor swell
+    v.toll(146.8 * p, 0.3, 1.8); v.toll(110 * p, 0.26, 1.6, 0.42);
+    const lp = v.filt('lowpass', 620, 1); v.c(lp, v.env(0.16, 0.5, 1.2, 0.2, 0.2), v.out);
+    [73.4, 110, 146.8, 174.6].forEach((f) => [-5, 5].forEach((d) => { const o = v.osc('sawtooth', f * p, 0.2, 2.2); o.detune.value = d; o.connect(lp); }));
+    v.wet = 0.6;
+    return 2.2;
+  };
+  R.level_up = (v, p) => { // quiet: embers drawn in, then one deep toll
+    v.breath(300 * p, 0.5, 0.5, 0.6);
+    v.toll(146.8 * p, 0.3, 2, 0.35);
+    [146.8, 174.6, 220].forEach((f) => v.c(v.osc('triangle', f * p, 0.2, 2.3), v.env(0.06, 0.5, 1.2, 0.2), v.out));
+    v.c(v.noise('crackle', 0.2, 1.6), v.filt('lowpass', 1800), v.env(0.3, 0.3, 0.9, 0.2), v.out);
+    v.wet = 0.65;
+    return 2.4;
   };
   R.dialogue_tick = (v, p) => {
     const o = v.osc('square', (260 + Math.random() * 60) * p, 0, 0.05);
@@ -331,7 +352,7 @@
     v.c(n, lp, v.env(0.8, 0.3, 1.1), v.out);
     v.c(v.noise('crackle', 0.15, 1.6), v.filt('highpass', 1000), v.env(0.8, 0.2, 1.1, 0.15), v.out);
     v.thump(62, 32, 0.8, 0.45);
-    [2093, 2637, 3136, 4186].forEach((f, i) => { const o = v.osc('sine', f * p, 0.2, 1.6); v.lfo(o.frequency, 6 + i, 18); v.c(o, v.env(0.04, 0.3, 0.9, 0.2 + i * 0.05), v.out); });
+    [220, 261.6, 329.6, 440].forEach((f, i) => { const o = v.osc('sine', f * p, 0.2, 1.6); v.lfo(o.frequency, 4 + i, 3); v.c(o, v.env(0.05, 0.3, 0.9, 0.2 + i * 0.05), v.out); });
     v.wet = 0.4;
     return 1.6;
   };
@@ -341,18 +362,20 @@
     v.c(v.noise('crackle', 0, 1.2), v.filt('highpass', 1400), v.env(0.6, 0.2, 0.8), v.out);
     return 1.2;
   };
-  R.freeze = (v, p) => {
-    const b = v.burst('highpass', 3000 * p, 1, 0.35, 0.3, 0.35); v.sweep(b.frequency, 2000 * p, 8000 * p, 0, 0.6);
-    [2093, 2489, 3136, 3729, 4699, 5588].forEach((f, i) => v.ping(f * p * (1 + (Math.random() - 0.5) * 0.02), 0.08, 0.35, i * 0.06));
-    v.burst('bandpass', 1800 * p, 3, 0.5, 0.001, 0.05, 0.38);
-    v.thump(200 * p, 80, 0.3, 0.1, 0.38);
+  R.freeze = (v, p) => { // ice taking hold: creaks, cracks and a cold hum
+    const b = v.burst('bandpass', 900 * p, 1.2, 0.5, 0.3, 0.35, 0, 'pink'); v.sweep(b.frequency, 500 * p, 1900 * p, 0, 0.6);
+    for (let i = 0; i < 7; i++) v.burst('bandpass', (700 + Math.random() * 1100) * p, 6, 0.7, 0.001, 0.03, i * 0.055 + Math.random() * 0.02);
+    [207.7, 246.9, 311.1].forEach((f, i) => v.ping(f * p, 0.1, 0.6, i * 0.08));
+    v.burst('lowpass', 1300 * p, 1, 0.6, 0.001, 0.06, 0.38);
+    v.thump(160 * p, 55, 0.5, 0.16, 0.38);
     v.wet = 0.45;
     return 0.9;
   };
-  R.shatter = (v, p) => {
-    for (let i = 0; i < 9; i++) v.ping((2000 + Math.random() * 5000) * p, 0.12, 0.08 + Math.random() * 0.12, Math.random() * 0.22);
-    v.burst('highpass', 2500 * p, 0.7, 0.7, 0.001, 0.25);
-    v.thump(140 * p, 50, 0.6, 0.12);
+  R.shatter = (v, p) => { // thick ice or stone giving way, not glass
+    for (let i = 0; i < 9; i++) v.burst('bandpass', (600 + Math.random() * 1500) * p, 4, 0.5, 0.001, 0.03 + Math.random() * 0.05, Math.random() * 0.25);
+    for (let i = 0; i < 4; i++) v.ping((380 + Math.random() * 420) * p, 0.1, 0.08, Math.random() * 0.2, 'triangle');
+    v.burst('lowpass', 1800 * p, 0.7, 0.8, 0.001, 0.2);
+    v.thump(140 * p, 40, 0.8, 0.2);
     v.wet = 0.35;
     return 0.55;
   };
@@ -412,8 +435,8 @@
   };
   R.bat_screech = (v, p) => {
     for (let i = 0; i < 3; i++) {
-      const st = i * 0.065, o = v.osc('sine', 4200 * p, st, st + 0.06); v.sweep(o.frequency, 3800 * p, 6400 * p, st, 0.05);
-      const sq = v.osc('square', 2100 * p, st, st + 0.06); v.sweep(sq.frequency, 1900 * p, 3200 * p, st, 0.05);
+      const st = i * 0.065, o = v.osc('sine', 1500 * p, st, st + 0.06); v.sweep(o.frequency, 1500 * p, 2300 * p, st, 0.05);
+      const sq = v.osc('square', 760 * p, st, st + 0.06); v.sweep(sq.frequency, 760 * p, 1150 * p, st, 0.05);
       const e = v.env(0.3, 0.005, 0.05, st); o.connect(e); v.c(sq, v.gain(0.12), e); e.connect(v.out);
     }
     return 0.25;
@@ -438,7 +461,7 @@
     v.wet = 0.7;
     return 3.6;
   };
-  R.drip = (v, p) => { const o = v.ping(1100 * p, 0.35, 0.06); v.sweep(o.frequency, 900 * p, 2400 * p, 0, 0.05); v.wet = 0.8; return 0.15; };
+  R.drip = (v, p) => { const o = v.ping(420 * p, 0.35, 0.07); v.sweep(o.frequency, 380 * p, 820 * p, 0, 0.06); v.wet = 0.8; return 0.15; };
   R.bubble = (v, p) => { const o = v.ping(300 * p, 0.35, 0.08); v.sweep(o.frequency, 220 * p, 700 * p, 0, 0.07); v.burst('lowpass', 400, 2, 0.2, 0.005, 0.05, 0, 'brown'); return 0.15; };
   R.ember_pop = (v, p) => { v.burst('bandpass', 2500 * p, 2, 0.6, 0.001, 0.02); v.burst('highpass', 5000, 1, 0.2, 0.001, 0.04, 0.01); return 0.08; };
   R.creak = (v, p) => {
@@ -455,11 +478,11 @@
   };
 
   // ---------- v0.4: combat ----------
-  R.perfect_dodge = (v, p) => {
-    [1, 2.32, 4.17, 6.1].forEach((r, i) => v.ping(1568 * p * r, 0.2 / (i + 1), 0.7 / (1 + i * 0.5)));
-    const b = v.burst('bandpass', 1800 * p, 1.4, 0.7, 0.03, 0.2, 0, 'pink'); v.sweep(b.frequency, 3200 * p, 500 * p, 0, 0.24);
-    v.burst('highpass', 6000, 0.7, 0.15, 0.001, 0.03);
-    v.wet = 0.45;
+  R.perfect_dodge = (v, p) => { // the blow passes: air torn open, then a low hum
+    const b = v.burst('bandpass', 900 * p, 1.3, 0.8, 0.03, 0.24, 0, 'pink'); v.sweep(b.frequency, 1700 * p, 260 * p, 0, 0.28);
+    v.thump(110 * p, 40, 0.35, 0.3, 0.04);
+    [1, 1.5, 2.02].forEach((r, i) => v.ping(220 * p * r, 0.18 / (i + 1), 0.6 / (1 + i * 0.4), 0.04));
+    v.wet = 0.5;
     return 0.8;
   };
   R.charge_ready = (v, p) => {
@@ -467,7 +490,7 @@
     v.c(o, v.filt('lowpass', 900 * p, 3), v.env(0.3, 0.25, 0.1), v.out);
     v.thump(90 * p, 40, 0.9, 0.25, 0.28);
     v.burst('lowpass', 1200, 0.8, 0.4, 0.002, 0.12, 0.28, 'brown');
-    [1, 2.71, 4.13].forEach((r, i) => v.ping(440 * p * r, 0.12 / (i + 1), 0.5, 0.28));
+    [1, 1.5, 2.02].forEach((r, i) => v.ping(130.8 * p * r, 0.14 / (i + 1), 0.5, 0.28));
     v.wet = 0.35;
     return 0.85;
   };
@@ -478,18 +501,18 @@
     return 0.25;
   };
   R.shield_block = (v, p) => {
-    [1, 1.47, 2.09, 2.83, 3.9].forEach((r, i) => v.ping(410 * p * r, 0.2 / (i + 1), 0.35 / (1 + i * 0.3), 0, i ? 'sine' : 'triangle'));
-    v.burst('bandpass', 2500 * p, 0.9, 0.7, 0.001, 0.05);
-    v.thump(150 * p, 70, 0.6, 0.1);
+    [1, 1.47, 2.09, 2.83, 3.9].forEach((r, i) => v.ping(215 * p * r, 0.22 / (i + 1), 0.3 / (1 + i * 0.3), 0, i ? 'sine' : 'triangle'));
+    v.burst('bandpass', 1400 * p, 0.9, 0.7, 0.001, 0.05);
+    v.thump(140 * p, 55, 0.8, 0.13);
     v.wet = 0.3;
     return 0.45;
   };
   R.grapple_chain = (v, p) => {
     const b = v.burst('bandpass', 2000 * p, 2, 0.4, 0.02, 0.18); v.sweep(b.frequency, 3000 * p, 1200 * p, 0, 0.2);
-    for (let i = 0; i < 9; i++) { const st = 0.02 + i * 0.03 + Math.random() * 0.012, f = (2600 + Math.random() * 2200) * p; v.ping(f, 0.08, 0.05, st, 'square'); v.ping(f * 1.41, 0.05, 0.07, st); }
-    [1, 2.4, 3.7].forEach((r, i) => v.ping(900 * p * r, 0.15 / (i + 1), 0.25, 0.32)); // the hook bites
+    for (let i = 0; i < 9; i++) { const st = 0.02 + i * 0.03 + Math.random() * 0.012, f = (420 + Math.random() * 380) * p; v.ping(f, 0.1, 0.035, st, 'triangle'); v.burst('bandpass', f * 3, 3, 0.35, 0.001, 0.02, st); }
+    [1, 2.4, 3.7].forEach((r, i) => v.ping(230 * p * r, 0.2 / (i + 1), 0.2, 0.32)); // the hook bites
     v.thump(140 * p, 60, 0.55, 0.1, 0.32);
-    v.burst('highpass', 3000, 0.8, 0.35, 0.001, 0.04, 0.32);
+    v.burst('bandpass', 1500, 0.8, 0.4, 0.001, 0.04, 0.32);
     v.wet = 0.25;
     return 0.65;
   };
@@ -535,22 +558,22 @@
     return 1.6;
   };
   R.crown_shatter = (v, p) => {
-    for (let i = 0; i < 14; i++) v.ping((1800 + Math.random() * 6000) * p, 0.1, 0.1 + Math.random() * 0.25, Math.random() * 0.35);
-    v.burst('highpass', 2200 * p, 0.7, 0.8, 0.001, 0.4);
-    [1, 2.76, 5.4, 8.93].forEach((r, i) => v.ping(523 * p * r, 0.2 / (i + 1), 3 / (1 + i * 0.4), 0.02));
+    for (let i = 0; i < 14; i++) v.burst('bandpass', (600 + Math.random() * 1600) * p, 4, 0.5, 0.001, 0.04 + Math.random() * 0.08, Math.random() * 0.4);
+    v.burst('lowpass', 2400 * p, 0.7, 0.9, 0.001, 0.4);
+    v.toll(98 * p, 0.4, 3, 0.02);
     v.thump(90 * p, 30, 1, 0.6);
     v.burst('lowpass', 600, 0.8, 0.5, 0.002, 0.6, 0, 'brown');
-    const s = v.burst('bandpass', 1200 * p, 3, 0.3, 0.6, 1.2, 0.3, 'pink'); v.sweep(s.frequency, 600 * p, 4000 * p, 0.3, 1.6); // the soul escaping
+    const s = v.burst('bandpass', 1200 * p, 3, 0.3, 0.6, 1.2, 0.3, 'pink'); v.sweep(s.frequency, 400 * p, 1500 * p, 0.3, 1.6); // the soul escaping
     v.wet = 0.7;
     return 3.2;
   };
-  // Andúril: a ringing blade sweep. o.kind: mark (short), flame_of_the_west (with fire), light_wave (long shimmer).
+  // Andúril: a heavy blade sweep with a low steel hum. o.kind: mark (short), flame_of_the_west (with fire), light_wave (long shimmer).
   R.anduril_sweep = (v, p, o) => {
     const k = o.kind || 'mark', len = k === 'light_wave' ? 1.6 : k === 'flame_of_the_west' ? 1.2 : 0.7;
-    const b = v.burst('bandpass', 1500 * p, 2, 0.7, 0.04, len * 0.4, 0, 'pink'); v.sweep(b.frequency, 700 * p, 4200 * p, 0, len * 0.45);
-    [1, 2.01, 3, 4.2].forEach((r, i) => { const q = v.ping(988 * p * r, 0.13 / (i + 1), len / (1 + i * 0.4), 0.03); v.lfo(q.frequency, 5, 4 * r); });
+    const b = v.burst('bandpass', 1500 * p, 2, 0.7, 0.04, len * 0.4, 0, 'pink'); v.sweep(b.frequency, 400 * p, 1900 * p, 0, len * 0.45);
+    [1, 2.01, 3, 4.2].forEach((r, i) => { const q = v.ping(220 * p * r, 0.15 / (i + 1), len / (1 + i * 0.4), 0.03); v.lfo(q.frequency, 5, 1.2 * r); });
     if (k === 'flame_of_the_west') { v.c(v.noise('crackle', 0, len), v.filt('highpass', 1200), v.env(0.6, 0.1, len * 0.7), v.out); v.thump(80 * p, 40, 0.6, 0.3); }
-    if (k === 'light_wave') { [1318.5, 1975.5, 2637].forEach((f, i) => v.ping(f * p, 0.07, 1.2, 0.15 + i * 0.08, 'triangle')); v.thump(60, 30, 0.6, 0.5); }
+    if (k === 'light_wave') { [220, 329.6, 440].forEach((f, i) => v.ping(f * p, 0.09, 1.2, 0.15 + i * 0.08, 'triangle')); v.thump(60, 30, 0.6, 0.5); }
     v.wet = 0.55;
     return len + 0.2;
   };
@@ -573,9 +596,10 @@
     v.wet = 0.4;
     return 1.1;
   };
-  R.spell_frost = (v, p) => {
-    [2093, 2637, 3136, 4186].forEach((f, i) => { const d = 1 + (Math.random() - 0.5) * 0.01; v.ping(f * p * d, 0.12, 0.6, i * 0.03, 'triangle'); v.ping(f * p * d * 2.02, 0.03, 0.35, i * 0.03); });
-    v.burst('highpass', 5000, 0.7, 0.15, 0.05, 0.3);
+  R.spell_frost = (v, p) => { // a freezing gust with ice cracking inside it
+    const b = v.burst('bandpass', 700 * p, 1.4, 0.7, 0.08, 0.45, 0, 'pink'); v.sweep(b.frequency, 1500 * p, 420 * p, 0, 0.5);
+    for (let i = 0; i < 5; i++) v.burst('bandpass', (800 + Math.random() * 1000) * p, 6, 0.6, 0.001, 0.025, 0.03 + i * 0.04 + Math.random() * 0.02);
+    [196, 233.1, 293.7].forEach((f, i) => v.ping(f * p, 0.12, 0.55, i * 0.04, 'triangle'));
     v.wet = 0.5;
     return 0.8;
   };
@@ -589,9 +613,9 @@
     return 0.3;
   };
   R.spell_blink = (v, p) => { // "vwip"
-    const o = v.osc('sine', 300 * p, 0, 0.18); v.sweep(o.frequency, 300 * p, 2400 * p, 0, 0.12); v.c(o, v.env(0.3, 0.01, 0.12), v.out);
-    const b = v.burst('bandpass', 600 * p, 2, 0.5, 0.02, 0.1, 0, 'pink'); v.sweep(b.frequency, 600 * p, 5000 * p, 0, 0.12);
-    v.c(v.noise('white', 0.1, 0.15), v.dist(20), v.filt('highpass', 2000), v.env(0.2, 0.001, 0.03, 0.1), v.out);
+    const o = v.osc('sine', 300 * p, 0, 0.18); v.sweep(o.frequency, 520 * p, 90 * p, 0, 0.14); v.c(o, v.env(0.35, 0.01, 0.14), v.out);
+    const b = v.burst('bandpass', 600 * p, 2, 0.5, 0.02, 0.1, 0, 'pink'); v.sweep(b.frequency, 400 * p, 1900 * p, 0, 0.12);
+    v.c(v.noise('white', 0.1, 0.15), v.dist(20), v.filt('lowpass', 1800), v.env(0.2, 0.001, 0.03, 0.1), v.out);
     v.wet = 0.3;
     return 0.2;
   };
@@ -606,11 +630,11 @@
     v.wet = 0.55;
     return 0.85;
   };
-  R.spell_holy = (v, p) => { // a short "aah" choir swell
+  R.spell_holy = (v, p) => { // a low choir of monks
     const f1 = v.filt('bandpass', 800, 5), f2 = v.filt('bandpass', 1150, 6), mix = v.gain(1);
     f1.connect(mix); f2.connect(mix); v.c(mix, v.env(0.5, 0.35, 0.7, 0, 0.2), v.out);
-    [293.7, 370, 440, 587.3].forEach((f) => [-5, 5].forEach((d) => { const o = v.osc('sawtooth', f * p, 0, 1.3); o.detune.value = d; v.lfo(o.detune, 5.2, 8); o.connect(f1); o.connect(f2); }));
-    [1760, 2637].forEach((f, i) => v.ping(f * p, 0.05, 0.8, 0.3 + i * 0.08));
+    [110, 146.8, 174.6, 220].forEach((f) => [-5, 5].forEach((d) => { const o = v.osc('sawtooth', f * p, 0, 1.3); o.detune.value = d; v.lfo(o.detune, 5.2, 8); o.connect(f1); o.connect(f2); }));
+    v.toll(146.8 * p, 0.12, 0.9, 0.25);
     v.wet = 0.65;
     return 1.3;
   };
@@ -658,8 +682,8 @@
     return 0.3;
   };
   R.impact_frost = (v, p) => {
-    for (let i = 0; i < 4; i++) v.ping((2500 + Math.random() * 3000) * p, 0.1, 0.06 + Math.random() * 0.08, Math.random() * 0.06);
-    v.burst('highpass', 3000 * p, 0.7, 0.5, 0.001, 0.1);
+    for (let i = 0; i < 4; i++) v.burst('bandpass', (700 + Math.random() * 1100) * p, 5, 0.6, 0.001, 0.04, Math.random() * 0.07);
+    v.burst('lowpass', 1700 * p, 0.7, 0.5, 0.001, 0.1);
     v.thump(160 * p, 70, 0.4, 0.08);
     v.wet = 0.35;
     return 0.3;
@@ -677,8 +701,8 @@
     return 0.3;
   };
   R.impact_holy = (v, p) => {
-    [880, 1318.5, 1760].forEach((f, i) => v.ping(f * p, 0.12 / (i + 1), 0.35));
-    v.burst('highpass', 2500 * p, 0.7, 0.4, 0.001, 0.08);
+    [146.8, 220, 293.7].forEach((f, i) => v.ping(f * p, 0.2 / (i + 1), 0.4));
+    v.burst('bandpass', 1300 * p, 0.8, 0.45, 0.001, 0.08);
     v.thump(120 * p, 60, 0.4, 0.08);
     v.wet = 0.5;
     return 0.4;
@@ -691,12 +715,12 @@
   };
 
   // ---------- v0.4: items ----------
-  R.set_chime = (v, p, o) => { // o.full: the 4-piece bonus
-    const notes = o.full ? [440, 554.4, 659.3, 880, 1108.7] : [440, 554.4, 659.3];
-    notes.forEach((f, i) => { v.ping(f * p, 0.16, 0.9, i * 0.08, 'triangle'); v.ping(f * p * 2.01, 0.04, 0.5, i * 0.08); });
-    v.ping(220 * p, 0.1, 1.2, 0);
+  R.set_chime = (v, p, o) => { // old iron waking up; o.full: the 4-piece bonus, deeper and longer
+    v.thump(110 * p, 45, 0.5, 0.2);
+    [146.8, 220].concat(o.full ? [261.6, 110] : []).forEach((f, i) => v.toll(f * p, 0.2, o.full ? 1.6 : 1, i * 0.14));
+    v.breath(420 * p, 0.35, 0.25, 0.5);
     v.wet = 0.5;
-    return 1.2 + notes.length * 0.08;
+    return o.full ? 2.1 : 1.3;
   };
   R.zap = (v, p) => {
     v.c(v.noise('white', 0, 0.06), v.dist(30), v.filt('highpass', 1500), v.env(0.5, 0.001, 0.05), v.out);
@@ -710,20 +734,21 @@
     v.burst('highpass', 4000, 0.7, 0.08, 0.002, 0.05);
     return 0.12;
   };
-  R.anvil = (v, p) => {
-    [1, 2.53, 3.97, 5.4].forEach((r, i) => v.ping(880 * p * r, 0.22 / (i + 1), 1.2 / (1 + i * 0.4)));
-    v.burst('highpass', 3000 * p, 0.8, 0.6, 0.001, 0.04);
-    v.thump(180 * p, 80, 0.6, 0.08);
+  R.anvil = (v, p) => { // a heavy hammer on cold iron
+    [1, 1.51, 2.53, 3.1].forEach((r, i) => v.ping(262 * p * r, 0.26 / (i + 1), 0.55 / (1 + i * 0.4), 0, i ? 'sine' : 'triangle'));
+    v.burst('bandpass', 1500 * p, 0.9, 0.6, 0.001, 0.04);
+    v.thump(150 * p, 50, 0.9, 0.14);
     v.wet = 0.35;
-    return 1.25;
+    return 0.7;
   };
 
   // ---------- v0.4: world ----------
-  R.secret_chime = (v, p) => {
-    [440, 523.3, 659.3, 880].forEach((f, i) => { v.ping(f * p, 0.17, 0.9, i * 0.1, 'triangle'); v.ping(f * p * 3.01, 0.03, 0.4, i * 0.1); });
-    v.burst('highpass', 5000, 0.7, 0.08, 0.2, 0.5, 0.3);
-    v.wet = 0.6;
-    return 1.4;
+  R.secret_chime = (v, p) => { // something old stirs: an uneasy hum, stone and a whisper
+    [220, 261.6, 311.1].forEach((f, i) => { const o = v.osc('triangle', f * p, i * 0.14, 1.7); v.lfo(o.frequency, 4, 1.5); v.c(o, v.env(0.14, 0.2, 0.9, i * 0.14), v.out); });
+    v.toll(110 * p, 0.14, 1.4);
+    v.breath(760 * p, 0.3, 0.4, 0.6, 0.2);
+    v.wet = 0.65;
+    return 1.7;
   };
   R.stone_crumble = (v, p) => {
     v.thump(80 * p, 35, 0.9, 0.3);
@@ -747,7 +772,7 @@
     v.thump(55 * p, 24, 1, 0.9);
     v.burst('lowpass', 400, 0.8, 0.8, 0.003, 0.6, 0, 'brown');
     [1, 2.9, 4.4].forEach((r, i) => v.ping(170 * p * r, 0.12 / (i + 1), 0.9, 0.01));
-    for (let i = 0; i < 4; i++) v.ping((1500 + Math.random() * 1500) * p, 0.04, 0.05, 0.05 + i * 0.04, 'square'); // chain settling
+    for (let i = 0; i < 4; i++) v.ping((380 + Math.random() * 340) * p, 0.07, 0.05, 0.05 + i * 0.04, 'triangle'); // chain settling
     v.wet = 0.6;
     return 1.4;
   };
@@ -759,16 +784,15 @@
     v.wet = 0.25;
     return 0.75;
   };
-  R.shop_bell = (v, p) => {
-    for (let k = 0; k < 3; k++) [1, 2.76, 5.4].forEach((r, i) => v.ping(1318.5 * p * r * (k === 1 ? 1.06 : 1), 0.14 / (i + 1) / (1 + k * 0.4), 0.7 / (1 + i * 0.5), k * 0.09));
-    v.wet = 0.3;
-    return 0.95;
+  R.shop_bell = (v, p) => { // a cracked bell over the door
+    for (let k = 0; k < 2; k++) [1, 1.48, 2.1].forEach((r, i) => v.ping(392 * p * r * (k ? 0.97 : 1), 0.16 / (i + 1) / (1 + k * 0.5), 0.35 / (1 + i * 0.5), k * 0.13, 'triangle'));
+    v.burst('bandpass', 900 * p, 1.5, 0.25, 0.001, 0.03);
+    v.wet = 0.25;
+    return 0.6;
   };
-  R.mug_clink = (v, p) => {
-    v.ping(2600 * p, 0.15, 0.12, 0); v.ping(3900 * p, 0.07, 0.08, 0);
-    v.ping(2900 * p, 0.12, 0.1, 0.07); v.ping(4300 * p, 0.05, 0.07, 0.07);
-    v.burst('lowpass', 700, 1, 0.2, 0.003, 0.05, 0, 'brown');
-    return 0.25;
+  R.mug_clink = (v, p) => { // wooden mugs
+    [0, 0.08].forEach((st, i) => { v.ping((430 + i * 60) * p, 0.16, 0.05, st, 'triangle'); v.burst('bandpass', 950 * p, 2, 0.35, 0.001, 0.03, st); v.thump(170 * p, 90, 0.3, 0.05, st); });
+    return 0.2;
   };
   R.gull = (v, p) => {
     for (let k = 0; k < 2; k++) {
@@ -815,11 +839,11 @@
     v.thump(100 * p, 55, 0.25, 0.06, 0.16);
     return 0.28;
   };
-  R.discover_chime = (v, p) => {
-    v.ping(784 * p, 0.14, 0.8, 0, 'triangle'); v.ping(1175 * p, 0.12, 0.9, 0.12, 'triangle'); v.ping(2350 * p, 0.03, 0.6, 0.12);
-    v.burst('highpass', 5000, 0.7, 0.05, 0.1, 0.4, 0.1);
-    v.wet = 0.55;
-    return 1.1;
+  R.discover_chime = (v, p) => { // a far-off toll on the wind
+    v.toll(164.8 * p, 0.24, 1.6, 0.1);
+    v.breath(520 * p, 0.9, 0.4, 0.9);
+    v.wet = 0.7;
+    return 1.8;
   };
   R.book_open = (v, p) => {
     const o = v.osc('sawtooth', 70 * p, 0, 0.3); v.lfo(o.frequency, 9, 12); v.sweep(o.frequency, 65 * p, 95 * p, 0, 0.25, true);
@@ -843,10 +867,10 @@
     v.wet = 0.6;
     return 1.9;
   };
-  R.main_flourish = (v, p) => { // brass flourish + timpani for main-story quests
-    [293.7, 370, 440, 587.3].forEach((f, i) => {
+  R.main_flourish = (v, p) => { // low brass + timpani for main-story quests
+    [110, 146.8, 174.6, 220].forEach((f, i) => {
       const st = i * 0.09, h = i === 3 ? 0.6 : 0.05;
-      const lp = v.filt('lowpass', 1800 * p, 1.2); v.c(lp, v.env(0.14, 0.03, i === 3 ? 1 : 0.2, st, h), v.out);
+      const lp = v.filt('lowpass', 900 * p, 1.2); v.c(lp, v.env(0.18, 0.03, i === 3 ? 1 : 0.2, st, h), v.out);
       [-6, 6].forEach((d) => { const o = v.osc('sawtooth', f * p, st, st + h + 1.1); o.detune.value = d; o.connect(lp); });
     });
     v.thump(90, 45, 0.8, 0.4, 0.27); v.thump(70, 38, 0.9, 0.6, 0.45);
@@ -857,21 +881,20 @@
     const lp = v.filt('lowpass', 300, 1.2); lp.frequency.setValueAtTime(300, v.t); lp.frequency.exponentialRampToValueAtTime(3000, v.t + 2); lp.frequency.exponentialRampToValueAtTime(900, v.t + 3.6);
     v.c(lp, v.env(0.22, 1.6, 1.8, 0, 0.3), v.out);
     [73.4, 110, 146.8, 185, 220, 329.6].forEach((f) => [-6, 6].forEach((d) => { const o = v.osc('sawtooth', f * p, 0, 3.8); o.detune.value = d; o.connect(lp); }));
-    [1174.7, 1480, 1760, 2349].forEach((f, i) => v.ping(f * p, 0.07, 1.6, 1.2 + i * 0.15, 'triangle'));
-    v.burst('highpass', 4000, 0.7, 0.06, 1.2, 1.5, 0.4);
+    [220, 293.7, 370, 440].forEach((f, i) => v.ping(f * p, 0.08, 1.6, 1.2 + i * 0.15, 'triangle'));
     v.wet = 0.7;
     return 3.8;
   };
 
   // Loudness trims, measured with renderOffline so every sound peaks in a sensible range.
-  const LEVEL = { crit: 0.65, player_death: 0.75, legendary_sting: 0.6, shatter: 0.65, boss_roar: 0.75, heartbeat: 0.85, pulse: 0.8,
-    creak: 3.5, soul_whoosh: 3, page_turn: 1.5, quest_complete: 1.7, wolf_howl: 1.5, pickup_rare: 1.5, potion_drink: 1.3,
+  const LEVEL = { crit: 0.65, player_death: 0.75, legendary_sting: 0.5, shatter: 0.65, boss_roar: 0.75, heartbeat: 0.85, pulse: 0.8,
+    creak: 3.5, soul_whoosh: 3, page_turn: 1.5, quest_complete: 0.9, wolf_howl: 1.5, pickup_rare: 1.1, potion_drink: 1.3,
     // v0.4
     isildur_roar: 0.75, boss_intro: 0.6, boss_phase: 0.6, shockwave: 0.6, crown_shatter: 0.42, anvil: 0.7, gate_thud: 0.65,
     spell_holy: 0.55, dawn_sting: 0.7, main_flourish: 0.75, charge_ready: 0.75, spell_fire_nova: 0.8, spell_dragonfire: 0.75,
     zap: 0.6, spell_storm: 0.75, spell_nature: 0.7, anduril_sweep: 1.4, spell_fire: 2, spell_frost: 1.8, spell_blink: 1.6,
-    spell_shadow: 1.8, spell_fail: 1.6, set_chime: 2, secret_chime: 2.5, discover_chime: 2.5, shop_bell: 2, mug_clink: 1.5,
-    dig_rustle: 3, paper_rustle: 2, perfect_dodge: 1.6, door_creak: 1.5, quest_horn: 1.5, stone_crumble: 0.75,
+    spell_shadow: 1.8, spell_fail: 1.6, set_chime: 0.75, secret_chime: 1, discover_chime: 1.2, shop_bell: 2, mug_clink: 1.5,
+    dig_rustle: 3, paper_rustle: 2, perfect_dodge: 1.2, door_creak: 1.5, quest_horn: 1.5, stone_crumble: 0.75,
     impact_frost: 0.8, impact_storm: 0.8 };
 
   // ---------- Context and buses ----------
@@ -1009,7 +1032,7 @@
       events: [['ember_pop', 0.5, { vol: 0.3 }], ['creak', 0.03, { vol: 0.3 }], ['wolf_howl', 0.006, { vol: 0.25, night: true }]] },
     bone_fields: { notes: [55, 82.41, 116.54], wave: 'triangle', cut: 420, drone: 0.08, wind: [420, 4, 0.16], crackle: 0, room: 0.25,
       events: [['bell', 0.03, { vol: 0.22, pitch: 0.6 }], ['death_enemy', 0.015, { vol: 0.12, pitch: 0.8 }]] },
-    frostfang: { notes: [329.63, 493.88, 659.26], wave: 'sine', cut: 1800, drone: 0.025, wind: [1700, 1.6, 0.11], crackle: 0, room: 0.3,
+    frostfang: { notes: [82.41, 123.47, 164.81], wave: 'sine', cut: 700, drone: 0.05, wind: [1000, 1.4, 0.12], crackle: 0, room: 0.3,
       events: [['wolf_howl', 0.015, { vol: 0.3 }], ['freeze', 0.01, { vol: 0.12, pitch: 0.5 }]] },
     weeping_fen: { notes: [87.31, 130.81, 207.65], wave: 'triangle', cut: 400, drone: 0.07, wind: [350, 0.7, 0.06], crackle: 0, room: 0.22,
       events: [['bubble', 0.6, { vol: 0.35 }], ['drip', 0.3, { vol: 0.3 }], ['creak', 0.01, { vol: 0.15, pitch: 0.7 }]] },
@@ -1032,7 +1055,7 @@
       events: [['mug_clink', 0.25, { vol: 0.3 }], ['creak', 0.03, { vol: 0.15 }]] },
     smithy: { notes: [55, 82.41], wave: 'triangle', cut: 250, drone: 0.04, wind: [260, 0.6, 0.2], crackle: 0.15, room: 0.16,
       events: [['anvil', 0.2, { vol: 0.25 }], ['ember_pop', 0.4, { vol: 0.25 }]] },
-    chapel: { notes: [146.83, 220, 293.66, 349.23], wave: 'sawtooth', cut: 1400, drone: 0.03, choir: true, wind: [700, 1, 0.01], crackle: 0, room: 0.55,
+    chapel: { notes: [73.42, 110, 146.83, 174.61], wave: 'sawtooth', cut: 900, drone: 0.03, choir: true, wind: [700, 1, 0.01], crackle: 0, room: 0.55,
       events: [['bell', 0.008, { vol: 0.12 }]] },
     general_store: { notes: [98, 146.83], wave: 'sine', cut: 300, drone: 0.01, wind: [400, 0.7, 0.01], crackle: 0.03, room: 0.14, events: [['creak', 0.02, { vol: 0.15 }]] },
     apothecary: { notes: [87.31, 130.81], wave: 'sine', cut: 350, drone: 0.02, wind: [400, 0.7, 0.01], crackle: 0.06, room: 0.18,
@@ -1068,7 +1091,7 @@
     let dIn = L.lp;
     if (m.choir) {
       dIn = g(1);
-      [[700, 5, 1], [1150, 6, 0.7]].forEach(([f, q, v]) => { const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; dIn.connect(b); b.connect(g(v * 3)).connect(L.lp); });
+      [[480, 4, 1], [820, 5, 0.6]].forEach(([f, q, v]) => { const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; dIn.connect(b); b.connect(g(v * 3)).connect(L.lp); });
     }
     m.notes.forEach((f, i) => {
       const o = osc(m.wave, f); o.detune.value = (Math.random() - 0.5) * 12; o.connect(dIn);
@@ -1377,6 +1400,7 @@
 
   // ---------- v0.4 wiring ----------
   // Combat
+  on('level:up', () => A.play('level_up', { throttle: 1, vol: 0.6 }));
   on('player:perfect_dodge', () => A.play('perfect_dodge', { throttle: 0.15 }));
   on('player:charged', () => A.play('charge_ready', { throttle: 0.3, vol: 0.8 }));
   on('enemy:stagger', (d) => { combat(); A.play('stagger', at(d.enemy, { throttle: 0.06, pitch: d.big ? 0.75 : 1 })); });

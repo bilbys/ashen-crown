@@ -17,7 +17,7 @@
   const toll = (scene, p, target) => {
     const x = target.x, y = target.y;
     U.proc('ninthbell', 'toll', x, y);
-    RR.Audio?.play?.('bell', { x, y, vol: 0.28, pitch: 1.5 });
+    RR.Audio?.play?.('bell', { x, y, vol: 0.3, pitch: 0.85 });
     RR.FX.ring(scene, x, y - 4, { r0: 6, r1: R, color: GOLD, ms: 320, width: 2 });
     U.near(scene, x, y, R).forEach((e) => {
       if (e !== target) U.hit(p, e, dmg() * 0.4, { weapon: 'ninthbell_toll', kind: 'spell', knock: 60, color: GOLD });

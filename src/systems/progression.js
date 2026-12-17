@@ -392,16 +392,15 @@ RR.Perks = {
     if (P.points) RR.bus.emit('toast', { text: `${P.points} skill point${P.points > 1 ? 's' : ''} to spend (K)`, color: RR.UIKit?.colors?.goldHi });
   });
 
-  // Level up, in the world: a pillar of light, full stamina and some of the lost health.
+  // Level up, in the world: a faint pillar of light, full stamina and some of the lost health.
   on('level:up', () => {
     const scene = RR.UIKit?.gameScene?.(), p = scene?.player;
     if (!p || p.state === 'dead' || !RR.FX.alive(scene)) return;
     p.refreshStats?.(true);
     p.heal(Math.round(p.maxHp * 0.3));
     p.restoreStamina(p.maxStamina);
-    RR.playOnce(scene, 'fx/level_up_pillar', p.x, p.y - 12, { scale: 1.5, fps: 10, depth: p.y + 40, blend: Phaser.BlendModes.ADD });
-    RR.FX.ring(scene, p.x, p.y, { r0: 4, r1: 42, color: 0xf0d080, ms: 520, width: 2 });
-    RR.FX.burst(scene, p.x, p.y - 4, 'fx/ember', { count: 18, speed: 60, life: 800, gravity: -50, blend: Phaser.BlendModes.ADD });
+    RR.playOnce(scene, 'fx/level_up_pillar', p.x, p.y - 12, { scale: 1.2, fps: 12, depth: p.y + 40, blend: Phaser.BlendModes.ADD })?.setAlpha?.(0.4);
+    RR.FX.burst(scene, p.x, p.y - 4, 'fx/ember', { count: 8, speed: 60, life: 800, gravity: -50, blend: Phaser.BlendModes.ADD });
   });
 
   document.addEventListener('DOMContentLoaded', () => P.maskQuests());

@@ -144,7 +144,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.xpShown = -1; this.xpFlash = 0;
     this.xpText = K.text(this, Math.round(RR.VIEW_W / 2) - 52, RR.VIEW_H - 35, '', { font: 'small', color: C.goldHi, align: 'right', fx: 'outline' }).setAlpha(0);
     this.xpSum = 0;
-    this.levelBanner = this.add.container(RR.VIEW_W / 2, 168).setAlpha(0).setDepth(45);
+    this.levelBanner = this.add.container(RR.VIEW_W / 2, 222).setAlpha(0).setDepth(45);
   }
 
   refreshLevel() {
@@ -184,11 +184,10 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.refreshLevel();
     this.tweens.killTweensOf(b);
     b.removeAll(true);
-    const glow = this.add.image(0, 8, 'ui/glow').setBlendMode(Phaser.BlendModes.ADD).setScale(2.6, 0.8).setAlpha(0.5);
-    const t = K.text(this, 0, 0, `LEVEL ${e?.level ?? P?.level}`, { font: 'title', align: 'center', color: C.goldHi });
-    b.add([glow, t, this.add.image(0, 16, 'ui/ornament').setOrigin(0.5, 0), K.text(this, 0, 28, `Health and strength grow. A skill point awaits (K)`, { font: 'small', align: 'center', color: C.bone, fx: 'outline' })]);
-    b.setAlpha(0).y = 174;
-    this.tweens.chain({ targets: b, tweens: [{ alpha: 1, y: 168, duration: 350, ease: 'Quad.easeOut' }, { alpha: 0, duration: 800, delay: 2600 }] });
+    // one quiet line above the XP bar
+    b.add(K.text(this, 0, 0, `Level ${e?.level ?? P?.level}  -  skill point (K)`, { font: 'small', align: 'center', color: C.bone, fx: 'outline' }));
+    b.setAlpha(0);
+    this.tweens.chain({ targets: b, tweens: [{ alpha: 0.75, duration: 500 }, { alpha: 0, duration: 900, delay: 2000 }] });
     RR.Progress && (this.xpShown = 0);
   }
 

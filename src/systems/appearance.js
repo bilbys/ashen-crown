@@ -144,7 +144,7 @@
     if (!scene.textures.exists(key)) return null;
     const img = scene.textures.get(key).getSourceImage();
     const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
-    const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0);
+    const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
     pixelCache[key] = { data: ctx.getImageData(0, 0, img.width, img.height).data, w: img.width, h: img.height };
     return pixelCache[key];
   }

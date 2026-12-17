@@ -152,7 +152,7 @@ RR.Terrain = (() => {
 
   // ================================================================ ground edges
   // Baked into one transparent texture per 24x16-tile chunk, only for chunks near the camera.
-  const CW = 24, CH = 16, PIECES = 12;
+  const CW = 24, CH = 16, PIECES = 12, KEEP = 36; // KEEP: baked chunks in memory (0.4 MB each); the ones out of sight longest go first
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]]; // N E S W, NE SE SW NW
   const CORNER_SIDES = [[0, 1], [2, 1], [2, 3], [0, 3]]; // the two sides next to each corner
   const sheets = {};
@@ -162,7 +162,7 @@ RR.Terrain = (() => {
     if (!key) return (sheets[ground] = null);
     const src = scene.textures.get(key).getSourceImage(), c = document.createElement('canvas');
     c.width = src.width; c.height = src.height;
-    const ctx = c.getContext('2d');
+    const ctx = c.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(src, 0, 0);
     const rows = Math.floor(src.height / 16);
     return (sheets[ground] = rows && src.width >= PIECES * 16 ? { data: ctx.getImageData(0, 0, src.width, src.height).data, w: src.width, rows } : null);
@@ -265,7 +265,7 @@ RR.Terrain = (() => {
     name: 'terrain_edges',
     create(scene) { scene._terrain = { chunks: new Map(), dirty: new Set(), img: null }; },
     // Baking waits for update, when every system has finished repainting tiles in create.
-    update(scene) {
+    update(scene, time) {
       const st = scene._terrain;
       if (!st || !T.pixels) return;
       const v = scene.cameras.main.worldView, cw = CW * 16, ch = CH * 16;
@@ -275,10 +275,17 @@ RR.Terrain = (() => {
       let spare = 1; // on-screen chunks bake at once, the ring around them one per frame
       for (let y = Math.max(0, y1 - 1); y <= Math.min(maxY, y2 + 1); y++) for (let x = Math.max(0, x1 - 1); x <= Math.min(maxX, x2 + 1); x++) {
         const k = `${x},${y}`;
-        if (st.chunks.has(k) && !st.dirty.has(k)) continue;
+        if (st.chunks.has(k) && !st.dirty.has(k)) { st.chunks.get(k).used = time; continue; }
         if (!seen(x, y) && spare-- <= 0) continue;
         st.dirty.delete(k);
         bake(scene, st, x, y);
+        st.chunks.get(k).used = time;
+      }
+      if (st.chunks.size > KEEP) {
+        const [k, old] = [...st.chunks].reduce((a, b) => (b[1].used < a[1].used ? b : a));
+        old.image?.destroy();
+        if (scene.textures.exists(old.key)) scene.textures.remove(old.key);
+        st.chunks.delete(k);
       }
       st.chunks.forEach((c, k) => { if (c.image) { const [x, y] = k.split(','); c.image.setVisible(seen(+x, +y)); } });
     },

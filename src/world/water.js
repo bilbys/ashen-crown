@@ -62,7 +62,9 @@ RR.Water = {
     const dBand = depth.h / K.length, fRow = foam.h / (K.length * this.FRAMES);
 
     // one atlas cell per shore tile; open water repeats every 4x4 tiles
+    // Only a tile close enough to change a pixel makes a cell its own: beyond the depth and foam ramps all water looks the same.
     const R = 3, data = [], jobs = [], seen = new Map();
+    const gapTo = (dx, dy) => Math.hypot(Math.max(0, Math.abs(dx) - 1) * T, Math.max(0, Math.abs(dy) - 1) * T), reachLand = Math.max(depth.w + 2, foam.w + 1) + 6, reachSurf = Math.max(20, depth.w - 14);
     for (let y = 0; y < H; y++) {
       const line = [];
       data.push(line);
@@ -71,9 +73,8 @@ RR.Water = {
         if (!k) { line.push(-1); continue; }
         const land = [], surf = [];
         for (let yy = Math.max(0, y - R); yy <= Math.min(H - 1, y + R); yy++) for (let xx = Math.max(0, x - R); xx <= Math.min(W - 1, x + R); xx++) {
-          const o = kind[yy][xx];
-          if (body(o) !== body(k)) land.push([xx, yy, !this.HARD.test(this.tileAt(scene, xx, yy) || 'missing')]);
-          else if (k === 'sea' && o === 'surf') surf.push([xx, yy]);
+          const o = kind[yy][xx], gap = gapTo(xx - x, yy - y);
+          if (body(o) !== body(k)) { if (gap < reachLand) land.push([xx, yy, !this.HARD.test(this.tileAt(scene, xx, yy) || 'missing')]); } else if (k === 'sea' && o === 'surf' && gap < reachSurf) surf.push([xx, yy]);
         }
         const key = land.length || surf.length ? `${x},${y}` : `${k}:${x & 3}:${y & 3}`;
         if (!seen.has(key)) { seen.set(key, jobs.length); jobs.push({ x, y, k, land, surf }); }
@@ -139,24 +140,32 @@ RR.Water = {
     });
 
     const byKind = K.map((k) => sheets[k]), keys = [];
-    const paint = (sc) => {
-      const f = keys.length, d = new Uint8ClampedArray(bank), D = depth.d, F = foam.d;
-      jobs.forEach((j, n) => {
-        const ax = (n % this.COLS) * T, ay = Math.floor(n / this.COLS) * T;
-        for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-          const i = (ay + y) * aw + ax + x, ki = surface[i];
-          if (ki === 255) continue;
-          const sheet = byKind[ki], so = (((j.y * T + y) & 63) * sheet.w + (f * 64) % sheet.w + ((j.x * T + x) & 63)) * 4;
-          let r = sheet.d[so], g = sheet.d[so + 1], b = sheet.d[so + 2];
-          let q = (Math.floor((ki + 0.5) * dBand) * depth.w + tint[i]) * 4, a = D[q + 3] / 255;
-          r += (D[q] - r) * a; g += (D[q + 1] - g) * a; b += (D[q + 2] - b) * a;
-          if (edge[i] !== 255) {
-            q = (Math.floor((edgeKind[i] * this.FRAMES + f + 0.5) * fRow) * foam.w + edge[i]) * 4; a = F[q + 3] / 255;
-            r += (F[q] - r) * a; g += (F[q + 1] - g) * a; b += (F[q + 2] - b) * a;
-          }
-          d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = 255;
+    let work = null; // the frame being painted
+    const cell = (n, j, f, d, D, F) => {
+      const ax = (n % this.COLS) * T, ay = Math.floor(n / this.COLS) * T;
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+        const i = (ay + y) * aw + ax + x, ki = surface[i];
+        if (ki === 255) continue;
+        const sheet = byKind[ki], so = (((j.y * T + y) & 63) * sheet.w + (f * 64) % sheet.w + ((j.x * T + x) & 63)) * 4;
+        let r = sheet.d[so], g = sheet.d[so + 1], b = sheet.d[so + 2];
+        let q = (Math.floor((ki + 0.5) * dBand) * depth.w + tint[i]) * 4, a = D[q + 3] / 255;
+        r += (D[q] - r) * a; g += (D[q + 1] - g) * a; b += (D[q + 2] - b) * a;
+        if (edge[i] !== 255) {
+          q = (Math.floor((edgeKind[i] * this.FRAMES + f + 0.5) * fRow) * foam.w + edge[i]) * 4; a = F[q + 3] / 255;
+          r += (F[q] - r) * a; g += (F[q + 1] - g) * a; b += (F[q + 2] - b) * a;
         }
-      });
+        d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = 255;
+      }
+    };
+    const paint = (sc, budget = Infinity) => { // ms it may take now; call it again until `paint` is null
+      work = work || { d: new Uint8ClampedArray(bank), n: 0 };
+      const f = keys.length, d = work.d, D = depth.d, F = foam.d, end = performance.now() + budget;
+      for (; work.n < jobs.length; work.n++) {
+        const n = work.n, j = jobs[n];
+        if ((n & 7) === 7 && performance.now() > end) { work.n++; cell(n, j, f, d, D, F); return; }
+        cell(n, j, f, d, D, F);
+      }
+      work = null;
       const key = `nature_water_${id}_${f}`;
       if (sc.textures.exists(key)) sc.textures.remove(key);
       const tex = sc.textures.createCanvas(key, aw, ah);
@@ -241,7 +250,7 @@ RR.addWorldPlugin({
     const w = scene.water, A = RR.Water;
     if (!w) return;
     const low = A.low(), cam = scene.cameras.main, p = scene.player, gl = scene.game.renderer.type === Phaser.WEBGL;
-    if (w.baked?.paint && !low) w.baked.paint(scene); // one more animation frame per tick, during the fade-in
+    if (w.baked?.paint && !low) w.baked.paint(scene, 3); // the other animation frames, a few ms per tick; the water stands still until they are done
     else if (w.set && !low && w.keys.length > 1 && time > w.next) {
       w.next = time + A.FRAME_MS;
       w.frame = (w.frame + 1) % w.keys.length;

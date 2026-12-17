@@ -38,7 +38,7 @@
     const F = FONTS[font];
     const img = scene.textures.get(F.key).getSourceImage();
     const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
-    const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0);
+    const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
     const px = ctx.getImageData(0, 0, img.width, img.height).data;
     const map = {};
     for (let i = 0; i < 112; i++) {
@@ -619,7 +619,7 @@
       if (!UIKit._cursorCache[ck]) {
         const img = tex.get(key).getSourceImage();
         const cv = document.createElement('canvas'); cv.width = img.width * s; cv.height = img.height * s;
-        const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingEnabled = false; ctx.drawImage(img, 0, 0, cv.width, cv.height);
         UIKit._cursorCache[ck] = cv.toDataURL();
       }
       const [hx, hy] = kind === 'hand' ? [2 * s, 1 * s] : [1 * s, 1 * s];

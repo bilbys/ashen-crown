@@ -63,12 +63,8 @@ Object.assign(D, {
   'maren.intro_mem': { text: 'No? The ash does that. Folk walk in out of it with nothing in their heads but the cold. It comes back, mostly. The parts worth having, anyway.', next: 'maren.intro2' },
   'maren.intro2': {
     text: 'Here is how it stands. The dead walk the north road again, and the carters will not come in while they do. No carts, no flour. No flour, no bread. I cannot pay you much. I can give you a bed, a fire, and a reason to get up in the morning.',
-    choices: [
-      { text: 'What do you need?', to: 'maren.errand' },
-      { text: 'Why should I help?', to: 'maren.why' },
-    ],
+    next: 'maren.errand',
   },
-  'maren.why': { text: 'Because you walked out of the ash alive, and most do not. Seems to me a thing like that wants spending on something.', next: 'maren.errand' },
   'maren.errand': {
     text: 'First, warm yourself at the hearth. You are grey to the bone, and I will not send a corpse to do a corpse\'s work. Then find yourself a proper weapon. Then clear the dead off the north road, past the town gate. Three of them. Enough that the carters see it done.',
     choices: [
@@ -102,9 +98,8 @@ Object.assign(D, {
   },
   'maren.l1_next': {
     text: 'Now listen. Mother Ysolde at the chapel has been asking every stranger who comes in out of the ash the same question. None of them ever had the right answer. I have a feeling about you. Go and hear it.',
-    choices: [{ text: 'What question?', to: 'maren.l1_q' }, farewell("I'll go to the chapel.")],
+    choices: [farewell("I'll go to the chapel.")],
   },
-  'maren.l1_q': { text: 'She will not tell me. She says the flame will know when it hears the answer. Priests. Go on.' },
 
   // ---- hub
   'maren.hub': {
@@ -146,14 +141,11 @@ Object.assign(D, {
   'maren.epi1': {
     text: 'You are back. You are... gods. Sit down before you fall down. Everyone is here. Everyone has been here three days, waiting, pretending not to wait.',
     choices: [
-      { text: 'It is over. Isildur is dead.', to: 'maren.epi2a' },
-      { text: '(Lay Andúril on the bar.)', to: 'maren.epi2b' },
-      { text: 'I need a drink first.', to: 'maren.epi2c' },
+      { text: 'It is over. Isildur is dead.', to: 'maren.epi3' },
+      { text: '(Lay Andúril on the bar.)', to: 'maren.epi3' },
+      { text: 'I need a drink first.', to: 'maren.epi3' },
     ],
   },
-  'maren.epi2a': { text: 'Dead. Say it again, slower, so I can believe it.', choices: [{ text: 'The king is dead. The crown is broken.', to: 'maren.epi3' }] },
-  'maren.epi2b': { text: 'That is... that is a king\'s sword. It is burning. Look at it, it is burning clean. There is no ash on it at all.', next: 'maren.epi3' },
-  'maren.epi2c': { text: 'You will have every drink in the house. After you tell me. No: your face is telling me. Gods.', next: 'maren.epi3' },
   'maren.epi3': { as: 'priest', text: 'Maren. Look at the window. No, look. The lantern\'s light is going the wrong way. It is not shining out into the dark. It is shining in.', next: 'maren.epi4' },
   'maren.epi4': { as: 'reeve', text: 'The sky over the Downs has gone red at the edges. Not fire. I sent a boy up the bell tower to be sure. It is dawn. The first dawn in eleven years, and I have no idea what to do with it.', next: 'maren.epi5' },
   'maren.epi5': {
@@ -350,11 +342,9 @@ Object.assign(D, {
     text: 'A council of one reeve, one priest, one smith and whoever else is still breathing. We cannot plan a war against a dead king without knowing what is left of his kingdom. Walk the old roads for me: the Downs, the peaks, the fen, the battlefield, the coast. Come back alive and tell me what you saw.',
     choices: [
       { text: 'I will be your eyes.', do: { start: 'war_council' }, to: 'reeve.council_yes', kind: 'quest' },
-      { text: 'Why not send your own people?', to: 'reeve.council_why' },
       farewell('Not yet.'),
     ],
   },
-  'reeve.council_why': { text: 'I did. Look at the knives.', choices: [{ text: 'I will be your eyes.', do: { start: 'war_council' }, to: 'reeve.council_yes', kind: 'quest' }, farewell('I will think on it.')] },
   'reeve.council_yes': { text: 'Then go. North to the Elder Downs and the Frostfang Peaks, south to the fen, east to the Bone Fields, south-west to the drowned coast. I will be here, moving knives about.' },
   'reeve.council_wait': { text: ['Every place you have walked, I can pull a knife out. Keep walking.', 'The realm is larger than Hollowmere remembers. Show me how much larger.'], next: 'reeve.hub' },
   'reeve.council_done': {
@@ -417,11 +407,10 @@ Object.assign(D, {
   'kaela.manifest': {
     do: { flag: 'kaela_manifest' },
     text: 'Pell\'s manifest. I wondered when he would ask. I found the drivers\' camp in Wolfjaw Pass last autumn. Wagons empty, fire cold, tracks heading back south. They turned around. Tell him they turned around. Tell him his brother led them.',
-    choices: [{ text: 'His brother?', to: 'kaela.manifest2' }, farewell('I will tell him.')],
+    choices: [farewell('I will tell him.')],
   },
-  'kaela.manifest2': { text: '"Personal effects." Underlined twice. That crate was his brother\'s. Either way, they turned around. That is the whole story. Go and tell him.', next: 'kaela.hub' },
   'kaela.rime': { text: 'At the summit, where the wind stops. There is an altar there that the snow will not settle on. Something on it beats, slow, like a sleeping animal. I do not go near it. You will.', next: 'kaela.sigils' },
-  'kaela.sigils': { text: 'It is chained. Three sigils of old ice hold it: at the Glass Mere, in the western drifts, on the road by my lodge. Break one and the cold starts healing it, so do not stop to admire your work. Forty-five breaths, no more. Run it west to east. And when the last one cracks, go up rested. Something up there has been standing guard since before the snow.', next: 'kaela.hub' },
+  'kaela.sigils': { text: 'It is chained. Three sigils of old ice hold it: at the Glass Mere, in the western drifts, on the road by my lodge. Break one and the cold starts healing it. Forty-five breaths, no more. Run it west to east. Then go up rested. Something up there has been standing guard since before the snow.', next: 'kaela.hub' },
   'kaela.caravan': { text: 'The pass closed with the first winter after the Sundering, and the caravans stopped. Pell\'s last one tried anyway. Ask him about it. Then ask him what was in the last crate.', next: 'kaela.hub' },
   'kaela.why': { text: 'Down there, everyone waits for the light to come back. Up here, the snow is white without it. I like a thing that does not need saving.', next: 'kaela.hub' },
 });
@@ -559,9 +548,8 @@ Object.assign(D, {
   // ---- Act I: the calling
   'priest.calling': {
     text: 'Maren sent you. Come into the light. Let me see you. ...Yes. I have asked every soul who came in out of the ash one question, and none of them could answer it. Will you answer it?',
-    choices: [{ text: 'Ask.', to: 'priest.question' }, { text: 'What is this place?', to: 'priest.lore_first' }],
+    choices: [{ text: 'Ask.', to: 'priest.question' }],
   },
-  'priest.lore_first': { text: 'The Chapel of the Last Flame. That fire is the last ember of the old sun, carried here the night the sky broke. While it burns, the dead do not walk Hollowmere\'s streets. Now. My question.', choices: [{ text: 'Ask.', to: 'priest.question' }] },
   'priest.question': {
     text: 'When the flame looks at you, what does it see?',
     choices: [
@@ -573,9 +561,8 @@ Object.assign(D, {
   'priest.answer': { text: 'Look. It leaned toward you. It has never leaned toward anyone. Then it is you, and I will tell you what I have told no one else. Sit.', next: 'priest.sundering' },
   'priest.sundering': {
     text: 'Isildur was our king, and a good one. When his queen died and the realm began to sicken, he took up the Ashen Crown to save it. The crown feeds on light. It ate the sun, and then it ate him. What sits in Blackspire now is a hollow thing wearing his face. We call it the Sundering. He calls it mourning.',
-    choices: [{ text: 'How can a king be stopped?', to: 'priest.blades' }, { text: 'Why tell me?', to: 'priest.why' }],
+    choices: [{ text: 'How can a king be stopped?', to: 'priest.blades' }],
   },
-  'priest.why': { text: 'Because you rose from the ash when no one else did. The dead are rarely given a second calling. The flame thinks you should not waste yours. So do I.', next: 'priest.blades' },
   'priest.blades': {
     text: 'Six champions held Arnhollow, and their six blades outlived them: Brisingr, Rimeheart, Grave Oath, Soulthirst, Stormbrand, Duskreaver. The Sundering flung them across the waste. One of them burns blue on an altar in the Ashen Wood, west of here. It will know you. Bring it home, and we will begin.',
     choices: [
@@ -584,13 +571,13 @@ Object.assign(D, {
     ],
   },
   'priest.calling_yes': { text: 'Then go with the flame. West, through the town gate and into the burning wood. Rest at every fire you find; the flame remembers you now, and it will raise you if you fall.', next: 'priest.ward' },
-  'priest.ward': { text: 'One thing more. We chained that altar ourselves, the night we ran. Three braziers stand cold around it: in Emberfall, by the Cinder Pool, and in Wraith Hollow. Light all three and the chains will loosen. The dead will come to the light, so be ready each time. And the Cinder Warden will wake at the altar. He was told to let no one pass, and no one is left to tell him otherwise.' },
+  'priest.ward': { text: 'One thing more. We chained that altar the night we ran. Three braziers stand cold around it: in Emberfall, by the Cinder Pool, and in Wraith Hollow. Light all three and the chains will loosen. Be ready: the dead will come to the light, and the Cinder Warden will wake at the altar.' },
   'priest.blue_done': {
     text: 'Blue. It burns blue in your hand. I had forgotten that colour. Come here, let me look at it. ...It knows you. I knew it would.',
     choices: [{ text: 'One of six.', do: { complete: 'blue_fire' }, to: 'priest.six', kind: 'turnin' }],
   },
   'priest.six': {
-    text: 'One of six. Rimeheart sleeps on the Frostfang peaks; Nettle dreams of it. Grave Oath stands among the graves of the Bone Fields; Hale knows the way. Soulthirst drowned with the crypt in the fen. Brann has Stormbrand in pieces on his wall. And the Ash Knight holds Duskreaver in Duskhold. Speak to Reeve Aldric too. He has been planning a war with nobody to fight it.',
+    text: 'One of six. Rimeheart sleeps on the Frostfang peaks; Nettle dreams of it. Grave Oath stands among the graves of the Bone Fields; Hale knows the way. Soulthirst drowned with the crypt in the fen. Brann has Stormbrand in pieces on his wall. And the Ash Knight holds Duskreaver in Duskhold. Speak to Reeve Aldric too.',
     next: 'priest.hub',
   },
   // ---- hub
@@ -631,9 +618,8 @@ Object.assign(D, {
   },
   'priest.ending2': {
     text: 'And still it is not enough. The flame can hold the dark back. It cannot end it. Only the one who called the dark can do that, and he waits in Blackspire Keep, behind a gate that opens only to the Sigil of the Crown. The Ash Knight carries it. Take it from him, then go and end this.',
-    choices: [{ text: 'I will end it.', to: 'priest.ending3' }, { text: 'And if I cannot?', to: 'priest.ending_fear' }],
+    choices: [{ text: 'I will end it.', to: 'priest.ending3' }],
   },
-  'priest.ending_fear': { text: 'Then you will rise again at the fire, as you always have, and try again. That is the one gift the ash gave you. Use it.', next: 'priest.ending3' },
   'priest.ending3': { text: 'Whatever you were before the ash, you are its ending now. Go. The whole of Hollowmere is holding its breath.' },
 });
 

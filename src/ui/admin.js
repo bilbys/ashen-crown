@@ -1,0 +1,172 @@
+// Admin mode: switched on with a password on the title screen (src/scenes/Menu.js), used through the in-game menu
+// (src/scenes/ModMenu.js). It lasts until the tab is closed or it is switched off; cheats are never written to the save,
+// but what they change (gold, items, levels, quests) is.
+//   RR.Admin.on, unlock(password) -> bool, lock(), open (is the menu showing), cheats {name: value}, act.* (one-off actions)
+RR.Admin = {
+  KEY: 'rr-admin',
+  HASH: '2cwpw295xw0', // of the password, so that it cannot be read here
+  DEFAULTS: { god: false, stamina: false, mana: false, rolls: false, speed: 1, ghost: false, unseen: false, oneHit: false, damage: 1, freeze: false, holdTime: false },
+  on: false,
+  open: false,
+  cheats: {},
+
+  hash(str, seed = 9173) {
+    let a = 0xdeadbeef ^ seed, b = 0x41c6ce57 ^ seed;
+    for (const c of str) { const n = c.charCodeAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  },
+  unlock(password) {
+    if (this.hash(`ashen:${password}`) !== this.HASH) return false;
+    this.on = true;
+    try { sessionStorage.setItem(this.KEY, this.HASH); } catch (e) { /* this page only */ }
+    return true;
+  },
+  lock() {
+    this.on = false;
+    this.cheats = { ...this.DEFAULTS };
+    try { sessionStorage.removeItem(this.KEY); } catch (e) { /* nothing stored */ }
+  },
+  // What a cheat is set to right now (always its harmless default while admin mode is off).
+  c(name) { return this.on ? this.cheats[name] : this.DEFAULTS[name]; },
+
+  scene() { return RR.UIKit.gameScene(); },
+  player() { const p = this.scene()?.player; return p?.active && p.state !== 'dead' ? p : null; },
+  say(text) { RR.bus.emit('toast', { text }); },
+
+  // ---------------------------------------------------------------- one-off actions (the menu calls these)
+  act: {
+    heal() {
+      const A = RR.Admin, p = A.player();
+      if (!p) return;
+      RR.Combat.clearAllStatuses(p);
+      p.hp = p.maxHp; p.emitHp(0);
+      p.restoreStamina(p.maxStamina);
+      RR.Magic?.refill?.();
+    },
+    levels(n) {
+      const P = RR.Progress;
+      for (let i = 0; i < n && P.need; i++) P.addXp(P.need - P.xp, 'admin');
+    },
+    give(id, qty = 1) {
+      if (!RR.Inventory.add(id, qty)) RR.Admin.say('Your satchel is full');
+    },
+    killNear() {
+      const A = RR.Admin, p = A.player();
+      if (!p) return 0;
+      const list = A.scene().enemies.getChildren().filter((e) => e.active && !e.ally && !e.dead && !e.boss && Math.hypot(e.x - p.x, e.y - p.y) < 260);
+      list.forEach((e) => e.die(true));
+      return list.length;
+    },
+    spawn(type) {
+      const A = RR.Admin, p = A.player(), s = A.scene();
+      if (!p) return;
+      if (s.enemies.getChildren().filter((e) => e.active && !e.dead).length > 160) { A.say('Too many creatures here already'); return; }
+      const at = [[44, 0], [-44, 0], [0, 40], [0, -40]].map(([x, y]) => ({ x: p.x + x, y: p.y + y }))
+        .find((q) => { const t = s.solids?.getTileAtWorldXY(q.x, q.y); return t && !t.collides; }) || RR.Respawn.openTileNear(s, p.x, p.y);
+      if (at) RR.spawnEnemy(s, type, at.x, at.y);
+    },
+    // Moves on the tracked quest by one step; after the last one it can be handed in.
+    skipStep() {
+      const Q = RR.Quests, id = Q.current()?.id, a = id && Q.S().active[id], d = id && Q.def(id);
+      if (!a) { RR.Admin.say('No quest is tracked'); return; }
+      if (a.ready) { RR.Admin.say('Ready to hand in'); return; }
+      if (a.step < d.steps.length - 1) Object.assign(a, { step: a.step + 1, count: 0, talked: false, rested: false });
+      else {
+        Object.entries({ ...d.steps[a.step].items, ...d.rewards?.take }).forEach(([item, n]) => { const lack = n - RR.Inventory.count(item); if (lack > 0) Q.giveItem(item, lack); });
+        if (!Q.S().active[id]) return; // the items finished it
+        if (!d.turnIn) { Q.complete(id); return; }
+        a.ready = true;
+      }
+      Q.evaluate(id);
+      RR.bus.emit('quest:progress', { id, quest: Q.get(id) });
+    },
+    toFire(fire) {
+      const A = RR.Admin, s = A.scene();
+      if (!A.player() || RR.Interact.locked) return;
+      RR.Travel._depart(s, { fire, cost: 0 });
+    },
+    toDungeon(id) {
+      const A = RR.Admin;
+      if (!A.player() || RR.Interact.locked) return;
+      RR.enterDungeon(A.scene(), id); // leaving it leads to its own door
+    },
+    revealMap() {
+      const M = RR.AtlasMap, st = M.state(), W = RR.WORLD;
+      M.reveal(W.layout[0].length * W.regionW / 2, W.layout.length * W.regionH / 2, 9999);
+      M.places().forEach((p) => { st.places[p.id] = true; });
+      W.layout.flat().filter(Boolean).forEach((id) => { st.visited[id] = true; });
+    },
+    lightFires() { const lit = RR.ns('travel', { lit: {} }).lit; RR.Travel.all().forEach((f) => { lit[f.id] = true; }); },
+  },
+
+  // ---------------------------------------------------------------- the cheats themselves
+  install() {
+    if (this.installed) return;
+    this.installed = true;
+    const A = this, P = RR.Player.prototype, E = RR.Enemy.prototype;
+    const wrap = (o, name, fn) => { const was = o[name]; o[name] = function (...args) { return fn.call(this, was, args); }; };
+    wrap(P, 'hurt', function (was, args) { return A.c('god') ? 0 : was.apply(this, args); });
+    wrap(P, 'die', function (was, args) {
+      if (!A.c('god')) return was.apply(this, args);
+      this.hp = this.maxHp; this.emitHp(0);
+      return undefined;
+    });
+    wrap(P, 'useStamina', function (was, args) { if (!A.c('stamina')) was.apply(this, args); });
+    wrap(P, 'startRoll', function (was, args) { was.apply(this, args); if (A.c('rolls')) { this.rollsUsed = 0; this.rollWait = 0; } });
+    wrap(RR.Combat, 'playerStats', function (was, args) { const s = was.apply(this, args); s.moveSpeed *= A.c('speed'); return s; });
+    wrap(E, 'validTarget', function (was, args) { return args[0]?.isPlayer && A.c('unseen') ? false : was.apply(this, args); });
+    wrap(E, 'update', function (was, args) {
+      if (!A.c('freeze') || this.ally || this.dead || !this.active || !this.body) return was.apply(this, args);
+      this.setVelocity(0, 0);
+      this.syncAttachments();
+      return undefined;
+    });
+    RR.Combat.modifiers.push((ctx) => {
+      if (!ctx.byPlayer || ctx.target?.isPlayer) return;
+      ctx.dmg *= A.c('damage');
+      // bosses change phase by health, so they still take a few blows
+      if (A.c('oneHit')) ctx.dmg = Math.max(ctx.dmg, ctx.target.boss ? ctx.target.maxHp * 0.3 : ctx.target.maxHp * 50);
+    });
+  },
+
+  update(scene) {
+    const p = scene.player, M = RR.Magic;
+    if (!p?.body) return;
+    const ghost = this.c('ghost');
+    if (ghost !== !!p._adminGhost) {
+      p._adminGhost = ghost;
+      p.body.checkCollision.none = ghost;
+      if (!ghost) { // never leave the player inside a wall
+        const t = scene.solids?.getTileAtWorldXY(p.x, p.y);
+        if (!t || t.collides) {
+          const at = RR.Respawn.openTileNear(scene, p.x, p.y) || scene._adminSafe;
+          if (at) p.body.reset(at.x, at.y);
+        }
+      }
+    }
+    if (ghost) { const t = scene.solids?.getTileAtWorldXY(p.x, p.y); if (t && !t.collides) scene._adminSafe = { x: p.x, y: p.y }; } else scene._adminSafe = null;
+    p.body.setMaxSpeed(this.c('speed') > 1 ? 560 : -1); // a fast roll must not jump through a wall
+    if (!this.on) return;
+    if (this.cheats.mana && M) { M.mana = M.maxMana; M.readyAt = {}; M.emit(); }
+    if (this.cheats.holdTime) {
+      this.heldTime = this.heldTime ?? RR.TimeOfDay.t;
+      RR.TimeOfDay.set(this.heldTime);
+    } else this.heldTime = null;
+  },
+};
+RR.Admin.cheats = { ...RR.Admin.DEFAULTS };
+try { RR.Admin.on = sessionStorage.getItem(RR.Admin.KEY) === RR.Admin.HASH; } catch (e) { /* storage blocked: off */ }
+
+RR.addWorldPlugin({
+  name: 'admin',
+  create(scene) {
+    const A = RR.Admin;
+    A.install();
+    if (!A.on) return;
+    if (!scene.scene.isActive('ModMenu')) scene.scene.launch('ModMenu');
+    if (!A.told) { A.told = true; scene.time.delayedCall(2500, () => A.say('Admin mode is on. F8 or ` opens the menu')); }
+  },
+  update(scene) { if (RR.Admin.installed) RR.Admin.update(scene); },
+});

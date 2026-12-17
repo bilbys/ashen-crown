@@ -1,5 +1,6 @@
 // Dialogue screen (SCREENS team): RR.openScreen('Dialogue', {npcId}). Renders the nodes RR.Dialogue returns
 // (src/systems/dialogue.js): parchment panel, portrait, speaker plate, typewriter text, choices.
+// Text longer than the box is split into pages. A held key never skips or picks (only its first press counts).
 // Keys: E / Space / Enter / click = skip the text, then pick; W/S or arrows move; 1-9 pick directly. Esc leaves (HUD).
 // The engine emits dialogue:open/line/close; this screen only emits ui:hover / ui:click.
 RR.DialogueScreen = RR.registerScene(class Dialogue extends Phaser.Scene {
@@ -11,6 +12,8 @@ RR.DialogueScreen = RR.registerScene(class Dialogue extends Phaser.Scene {
     RR.Screens.holdWorld(this);
     this.npcId = data.npcId;
     this.ended = false;
+    this.LINES = 4; // what fits on the parchment
+    this.pages = []; this.page = 0;
     this.CPS = 46; // characters per second; matches the engine's dialogue_tick SFX pacing
 
     // lighter backdrop than the menus: the world stays visible above the panel
@@ -35,7 +38,7 @@ RR.DialogueScreen = RR.registerScene(class Dialogue extends Phaser.Scene {
 
     // click anywhere on the parchment skips / continues
     const hit = this.add.zone(P.x, P.y, P.w, P.h).setOrigin(0).setInteractive();
-    hit.on('pointerup', () => { if (this.typing) this.finishTyping(); else if (this.promptMode) this.pick(0); });
+    hit.on('pointerup', () => { if (this.typing) this.finishTyping(); else if (this.morePages()) this.nextPage(); else if (this.promptMode) this.pick(0); });
 
     this.input.keyboard.on('keydown', (e) => this.onKey(e));
     this.events.once('shutdown', () => { if (!this.ended && RR.Dialogue?.active && RR.Dialogue.npcId === this.npcId) RR.Dialogue.end(); });
@@ -68,12 +71,25 @@ RR.DialogueScreen = RR.registerScene(class Dialogue extends Phaser.Scene {
       this.titleT.setX(this.nameT.x + this.nameT.width + 8);
     }
     // text, pre-wrapped so the typewriter never re-flows a word
-    this.full = this.wrap(String(node.text || ''), this.TW);
+    this.more.setVisible(false);
+    this.buildChoices(node.choices || []);
+    if (node.quiet) { this.finishTyping(); return; } // same line, other choices
+    const lines = this.wrap(String(node.text || ''), this.TW).split('\n');
+    const per = Math.ceil(lines.length / Math.ceil(lines.length / this.LINES)); // even pages: 5 lines are 3 + 2, not 4 + 1
+    this.pages = [];
+    for (let i = 0; i < lines.length; i += per) this.pages.push(lines.slice(i, i + per).join('\n'));
+    this.page = -1;
+    this.nextPage();
+  }
+
+  morePages() { return this.page < this.pages.length - 1; }
+
+  nextPage() {
+    this.full = this.pages[++this.page];
     this.typeStart = performance.now();
     this.typing = this.full.length > 0;
     this.body.setText('');
     this.more.setVisible(false);
-    this.buildChoices(node.choices || []);
     if (!this.typing) this.finishTyping();
   }
 
@@ -100,7 +116,7 @@ RR.DialogueScreen = RR.registerScene(class Dialogue extends Phaser.Scene {
     if (this.promptMode || !choices.length) return;
     const ICON = { quest: 'screens/dlg_quest', turnin: 'screens/dlg_turnin', shop: 'screens/dlg_shop', leave: 'screens/dlg_leave' };
     const tw = Math.max(...choices.map((c) => K.textWidth(this, c.text || ''))) + 48;
-    const W = Math.min(330, Math.max(150, tw)), RH = 13, H = choices.length * RH + 16;
+    const W = Math.min(430, Math.max(150, tw)), RH = 13, H = choices.length * RH + 16;
     const x = this.P.x + this.P.w - W, y = this.P.y - 6 - H;
     this.choiceBox.add(K.panel(this, x, y, W, H));
     choices.forEach((c, i) => {
@@ -136,7 +152,7 @@ RR.DialogueScreen = RR.registerScene(class Dialogue extends Phaser.Scene {
     this.typing = false;
     this.body.setText(this.full);
     if (RR.Audio && RR.Audio.dlg) RR.Audio.dlg = null; // stop the remaining tick sounds
-    if (this.promptMode) this.more.setVisible(true);
+    if (this.morePages() || this.promptMode) this.more.setVisible(true);
     else if (this.rows.length) {
       this.choiceBox.setVisible(true).setAlpha(0);
       this.tweens.add({ targets: this.choiceBox, alpha: 1, duration: 120, ease: 'Quad.easeOut' });
@@ -156,11 +172,13 @@ RR.DialogueScreen = RR.registerScene(class Dialogue extends Phaser.Scene {
   onKey(e) {
     const k = e.code;
     const confirm = k === 'KeyE' || k === 'Space' || k === 'Enter' || k === 'NumpadEnter';
+    const step = k === 'KeyW' || k === 'ArrowUp' ? -1 : k === 'KeyS' || k === 'ArrowDown' ? 1 : 0;
+    if (e.repeat && !step) return; // a held key must not skip lines or accept a quest
     if (this.typing) { if (confirm) this.finishTyping(); return; }
+    if (this.morePages()) { if (confirm) this.nextPage(); return; }
     if (confirm) return this.pick(this.promptMode ? 0 : this.sel);
     if (this.promptMode) return;
-    if (k === 'KeyW' || k === 'ArrowUp') this.move(-1);
-    else if (k === 'KeyS' || k === 'ArrowDown') this.move(1);
+    if (step) this.move(step);
     else { const m = /^(Digit|Numpad)([1-9])$/.exec(k); if (m) this.pick(+m[2] - 1); }
   }
 
@@ -172,7 +190,7 @@ RR.DialogueScreen = RR.registerScene(class Dialogue extends Phaser.Scene {
   }
 
   pick(i) {
-    if (this.ended || this.typing || !this.choices || i < 0 || i >= this.choices.length) return;
+    if (this.ended || this.typing || this.morePages() || !this.choices || i < 0 || i >= this.choices.length) return;
     RR.bus.emit('ui:click');
     const next = RR.Dialogue.choose(this.choices[i].index ?? i);
     if (next) this.show(next); else this.finish();

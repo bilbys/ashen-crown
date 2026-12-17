@@ -73,9 +73,8 @@ const hunt = quest('pale_last_hunt', {
 
 D['pale_warden.first'] = {
   text: 'Do come to the fire. It is not a trick. I am only out of practice. Saelith, Warden of the Pale Wood. There used to be a great deal more wood, and several more wardens.',
-  choices: [{ text: '{player}. I came over the Frostfang.', to: 'pale_warden.first2' }, { text: 'Are you a ghost?', to: 'pale_warden.ghost' }],
+  choices: [{ text: '{player}. I came over the Frostfang.', to: 'pale_warden.first2' }],
 };
-D['pale_warden.ghost'] = { text: 'I do not think so. I get hungry. Ghosts do not, I asked one.', next: 'pale_warden.first2' };
 D['pale_warden.first2'] = { text: 'Sit as long as you like. The fire will hold a place for you, if things go badly. Things do go badly here, but they do it very beautifully.', next: HUB };
 D[HUB] = {
   text: [

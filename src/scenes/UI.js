@@ -82,6 +82,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     kb.on('keydown-TAB', inv);
     kb.on('keydown-ESC', () => {
       if (K.handleEsc()) return;
+      if (RR.Admin?.open) { this.scene.get('ModMenu').toggle(false); return; }
       if (!this.dead && this.gs) RR.openScreen('Pause');
     });
     kb.on('keydown-M', () => {

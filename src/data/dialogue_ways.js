@@ -172,16 +172,18 @@ Object.entries(RR.REP_GREETINGS || {}).forEach(([id, g]) => {
   };
 });
 
-// =================================================================== one epilogue line per faction, between Aldric and Lysa
+// =================================================================== one epilogue line, from a faction that likes the player, between Aldric and Lysa
 const byTier = (f, low, mid, high) => () => (RR.Rep?.atLeast(f, 'friendly') ? high : !RR.Rep || RR.Rep.atLeast(f, 'neutral') ? mid : low);
 if (D['maren.epi4']?.next) {
   const after = D['maren.epi4'].next;
-  D['maren.epi4'].next = 'ways.epi_town';
-  D['ways.epi_town'] = { as: 'blacksmith', next: 'ways.epi_hunters', text: byTier('hollowmere',
+  D['maren.epi4'].next = 'ways.epi';
+  const friend = (f) => () => !!RR.Rep?.atLeast(f, 'friendly');
+  D['ways.epi'] = { branch: [{ if: friend('hollowmere'), to: 'ways.epi_town' }, { if: friend('hunters'), to: 'ways.epi_hunters' }, { if: friend('ashen_cult'), to: 'ways.epi_cult' }, { to: 'ways.epi_town' }] };
+  D['ways.epi_town'] = { as: 'blacksmith', next: after, text: byTier('hollowmere',
     'I will say it, since nobody else will. We were hard on you, and some of it you earned. You did it anyway. I do not know what to call that. Thank you will have to do.',
     'The whole town is in the street, staring up with their mouths open. Somebody ought to tell them who did it. You will not, I suppose. So I will.',
     'They are ringing the pans. We have no bell, so they are ringing the pans. They are shouting your name, and half of them are crying. Two hundred and seven of us, and every one of them is yours.') };
-  D['ways.epi_hunters'] = { as: 'patron_old_tom', next: 'ways.epi_cult', text: byTier('hunters',
+  D['ways.epi_hunters'] = { as: 'patron_old_tom', next: after, text: byTier('hunters',
     'No sign of the huntress. She sent the news down with a carter: "Tell them it is light up here too." That was all. Not a word for you. I thought you should know.',
     'There was a horn from the peaks this morning. One long note. Haven\'t heard that since before the Sundering. Hunters\' way of saying the night is over.',
     'Kaela came down. Walked all night. She is outside, she says it is too warm in here. She brought nine bowls and a pot of something terrible, and she says you are to sit at the head.') };

@@ -23,7 +23,8 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     this.logo = add(this.add.image(RR.VIEW_W / 2, 22, 'ui/logo').setOrigin(0.5, 0));
     this.press = add(K.text(this, RR.VIEW_W / 2, 186, 'PRESS ANY KEY', { color: C.bone, align: 'center', fx: 'outline', letterSpacing: 1 }));
     this.tweens.add({ targets: this.press, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.6', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
+    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.10', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
+    this.buildSeal(add);
     this.menuBox = null;
     this.settings = null;
     this.dialog = null;
@@ -44,6 +45,7 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     };
     this.input.keyboard.on('keydown', (e) => {
       if (e.code === 'Escape') { this.back(); return; }
+      if (this.typed) { this.typed(e); return; }
       wake();
     });
     this.input.on('pointerdown', wake);
@@ -184,6 +186,52 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     K.popIn(this, c);
   }
 
+  // ------------------------------------------------------------ the seal in the corner: admin mode (src/ui/admin.js)
+  buildSeal(add) {
+    const K = RR.UIKit, s = add(this.add.image(14, RR.VIEW_H - 14, 'admin/seal').setAlpha(0.75).setInteractive());
+    s.on('pointerover', () => { s.setTexture('admin/seal_hover').setAlpha(1); K.setCursor('hand'); });
+    s.on('pointerout', () => { s.setTexture('admin/seal').setAlpha(0.75); K.setCursor('default'); });
+    s.on('pointerup', () => { if (this.menu && !this.leaving && !this.page && !this.settings && !this.dialog) this.openAdmin(); });
+  }
+
+  openAdmin() {
+    const K = RR.UIKit, C = K.colors, A = RR.Admin, W = 220, H = 104;
+    RR.bus.emit('ui:click', {});
+    this.menu.setActive(false);
+    this.tweens.add({ targets: [this.menuBox, this.logo, this.glow], alpha: 0, duration: 120 });
+    const c = this.page = this.add.container(RR.VIEW_W / 2, RR.VIEW_H / 2);
+    c.add([K.panel(this, -W / 2, -H / 2, W, H), ...K.header(this, 0, -H / 2 + 8, 'ADMIN')]);
+    const note = K.text(this, 0, -14, A.on ? 'Admin mode is on.' : 'Password', { color: C.boneDim, align: 'center' });
+    c.add(note);
+    if (A.on) {
+      c.add(K.text(this, 0, 2, 'In the game, F8 or ` opens the menu.', { color: C.muted, align: 'center' }));
+      c.add(K.button(this, -86, H / 2 - 26, 'Turn off', () => { A.lock(); this.back(); this.flash('Admin mode is off'); }, { w: 80, h: 17 }));
+      c.add(K.button(this, 6, H / 2 - 26, 'Back', () => this.back(), { w: 80, h: 17 }));
+    } else {
+      let word = '';
+      const g = this.add.graphics(), dots = K.text(this, 0, 4, '', { color: C.goldHi, align: 'center' });
+      g.fillStyle(C.ink, 1).fillRect(-70, 0, 140, 16).lineStyle(1, C.goldDark, 1).strokeRect(-69.5, 0.5, 139, 15);
+      c.add([g, dots]);
+      const enter = () => {
+        if (A.unlock(word)) { this.back(); this.flash('Admin mode is on. In the game, press F8 or `'); return; }
+        word = ''; dots.setText('');
+        note.setText('That is not the password').setTextColor(C.down);
+        RR.bus.emit('ui:error', {});
+      };
+      const typed = (e) => {
+        if (e.code === 'Enter' || e.code === 'NumpadEnter') { if (!e.repeat) { this.typed = () => {}; this.time.delayedCall(1, () => { this.typed = typed; enter(); }); } return; } // a frame later: this same key press must not reach the menu behind
+        if (e.code === 'Backspace') word = word.slice(0, -1);
+        else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && word.length < 24) word += e.key;
+        dots.setText('•'.repeat(word.length));
+      };
+      this.typed = typed;
+      c.add(K.button(this, -86, H / 2 - 26, 'Enter', enter, { w: 80, h: 17 }));
+      c.add(K.button(this, 6, H / 2 - 26, 'Back', () => this.back(), { w: 80, h: 17 }));
+    }
+    this.hud.add(c);
+    K.popIn(this, c);
+  }
+
   openSettings() {
     this.menu.setActive(false);
     this.tweens.add({ targets: [this.menuBox, this.logo, this.glow], alpha: 0, duration: 120 });
@@ -198,6 +246,7 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     RR.bus.emit('ui:click', {});
     this.settings?.destroy(); this.settings = null;
     this.page?.destroy(); this.page = null;
+    this.typed = null;
     this.tweens.add({ targets: [this.menuBox, this.logo], alpha: 1, duration: 160 });
     this.tweens.add({ targets: this.glow, alpha: 0.45, duration: 160 });
     this.menu.setActive(true);

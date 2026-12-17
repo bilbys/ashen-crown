@@ -51,6 +51,8 @@
     }
     // lowercase falls back to the capitals when its cell is empty (the title font only draws capitals)
     for (let c = 97; c <= 122; c++) if (!map[c] && map[c - 32]) map[c] = map[c - 32];
+    // 'ú' (Andúril): the letter u with an accent drawn over it in fontKey
+    if (map[117] && !map[250]) map[250] = { ...map[117], accent: true };
     glyphCache[font] = { map, px, width: img.width };
     return glyphCache[font];
   }
@@ -78,7 +80,7 @@
     let n = 0;
     const placed = new Map(); // same source glyph -> same cell
     Object.entries(G.map).forEach(([code, g]) => {
-      const id = `${g.sx},${g.sy}`;
+      const id = `${g.sx},${g.sy}${g.accent ? 'a' : ''}`;
       let cell = placed.get(id);
       if (!cell) {
         cell = { x: (n % 16) * CW, y: Math.floor(n / 16) * CH }; n++;
@@ -92,6 +94,8 @@
           if (grad) rgb = shade(rgb, 0.45 - (y / (F.ch - 3)) * 0.8);
           pts.push([cell.x + 1 + x, cell.y + 1 + y, rgb]);
         }
+        const top = g.accent && pts.length ? Math.min(...pts.map((q) => q[1])) : 0, mid = cell.x + 1 + (g.w >> 1);
+        if (top - 2 >= cell.y) pts.push([mid, top - 2, base], [mid - 1, top - 1, base]);
         pts.forEach(([x, y, rgb]) => put(x, y, rgb));
         if (fx === 'shadow') pts.forEach(([x, y]) => { if (!has(x, y + 1)) put(x, y + 1, ink, 230); });
         if (fx === 'outline' || fx === 'halo') { // halo: a soft parchment rim, for ink lettering over a busy map
@@ -704,7 +708,8 @@
       setTimeout(() => {
         if (UIKit.stack.length) return;
         const gs = UIKit.gameScene();
-        if (gs && gs.sys.isPaused()) gs.scene.resume();
+        // Also when it is not paused yet: a screen closed in the frame it opened has its pause still queued, and that would freeze the game.
+        if (gs) gs.scene.resume();
         if (RR.Interact) RR.Interact.locked = false;
       }, 0);
     }

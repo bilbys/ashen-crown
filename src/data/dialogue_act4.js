@@ -24,10 +24,8 @@ Object.assign(D, {
     text: 'You broke the crown, {player}. You did not unmake it. Four points of it flew out when he fell. The shard you carry is what they flew out of, and it can feel every one.',
     choices: [
       { text: 'Then it will lead me to them.', do: mark('act4_ysolde'), to: 'act4.ys4' },
-      { text: 'What happens if I leave them where they are?', to: 'act4.ys_leave' },
     ],
   },
-  'act4.ys_leave': { text: 'What happened to Isildur, only slower, and to whole countries. It does not need a king. It only needs somebody lonely enough to listen. Every land has one of those.', choices: [{ text: 'Then I will find them.', do: mark('act4_ysolde'), to: 'act4.ys4' }] },
   'act4.ys4': { text: 'Go to Aldric. Letters have been coming in since the sunrise. He has been filing them under "weather", poor man, because he so badly wanted three quiet days.' },
 
   'act4.al1': {
@@ -38,12 +36,10 @@ Object.assign(D, {
   'act4.al3': {
     text: 'Each of those places has somebody stubborn still living in it. Find them first. I have learned that much from eleven years of knives: ask the person who stayed. Then do whatever it is you do.',
     choices: [
-      { text: 'In what order?', to: 'act4.al_order' },
       { text: 'Four lands. I will start walking.', do: mark('act4_aldric'), to: 'act4.al4', kind: 'quest' },
     ],
   },
-  'act4.al_order': { text: 'Whichever you like. The Pale Wood and the Hollow Sea are the gentler pair, and I use the word loosely. The Wyrmspine and the drowned city are not gentle at all.', choices: [{ text: 'I will start walking.', do: mark('act4_aldric'), to: 'act4.al4', kind: 'quest' }] },
-  'act4.al4': { text: 'It is all in your journal, and on the atlas. And, {player}: come back between them. People like to see you in the street. It helps them believe in the sun.' },
+  'act4.al4': { text: 'It is all in your journal, and on the atlas. The Pale Wood and the Hollow Sea are the gentler pair. And, {player}: come back between them. People like to see you in the street. It helps them believe in the sun.' },
 });
 
 // =================================================================== the four keepers: first words, and words for afterwards

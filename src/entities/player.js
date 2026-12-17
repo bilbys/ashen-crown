@@ -59,6 +59,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     scene.input.mouse?.disableContextMenu();
     this.mouseAim = false;
     const onDown = (p) => {
+      if (RR.Admin?.open && RR.game.scene.getScene('ModMenu')?.over(p)) return;
       this.mouseAim = true;
       if (p.rightButtonDown()) { this.rmbDownAt = scene.time.now; this.buffer('heavy'); }
       else if (p.leftButtonDown()) this.buffer('light');
@@ -238,9 +239,9 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
   canAct() { return this.state === 'idle' || this.state === 'walk'; }
 
   moveInput() {
-    const k = this.keys;
-    const dx = (k.D.isDown || k.RIGHT.isDown ? 1 : 0) - (k.A.isDown || k.LEFT.isDown ? 1 : 0);
-    const dy = (k.S.isDown || k.DOWN.isDown ? 1 : 0) - (k.W.isDown || k.UP.isDown ? 1 : 0);
+    const k = this.keys, ar = !RR.Admin?.open; // the admin menu uses the arrow keys itself
+    const dx = (k.D.isDown || (ar && k.RIGHT.isDown) ? 1 : 0) - (k.A.isDown || (ar && k.LEFT.isDown) ? 1 : 0);
+    const dy = (k.S.isDown || (ar && k.DOWN.isDown) ? 1 : 0) - (k.W.isDown || (ar && k.UP.isDown) ? 1 : 0);
     return { dx, dy };
   }
 

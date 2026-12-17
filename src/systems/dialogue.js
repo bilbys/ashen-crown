@@ -8,12 +8,15 @@
 //
 // View node: { npcId, id, speaker, portrait, text, choices: [{ text, index, kind }] }
 //   kind: 'quest' (offers a quest) | 'turnin' | 'shop' | 'leave' | 'continue' | null; use it for icons/colours.
+//   `quiet: true`: the same line with another list of choices (show it without typing it out again).
 //   There is always at least one choice. Choosing 'leave' (or any choice without a target) returns null.
 //   After null, close the screen; a shop picked in dialogue opens on ui:close {name:'Dialogue'} (or 150 ms later).
 //
 // Data node: { text: string | [variants] | fn(ctx), speaker?, portrait?, as: npcId (speak as another NPC), do: action(s) on enter,
 //   choices: [{ text (string or fn(ctx)), to, if: cond, do: action(s), kind }], next: node id (auto "Continue"),
 //   branch: [{ if: cond, to }] (no text; jumps to the first match) }
+// A node whose `next` is a hub ('<npc>.hub') shows the hub's choices under its own text: no extra click, no second greeting.
+// Long lists fold: past MAX_CHOICES, questions, running quests and offers each become one entry that opens a short list.
 // Actions: {start: q} {complete: q} {give: {id: n}} {take: {id: n}} {gold: n} {flag: name, value}
 //   {shop: shopId} {heal: true} {toast: text} {lore: id} {emit: event, data} {pin: questId}, or fn(ctx).
 //   Conditions: see RR.Cond in systems/quests.js.
@@ -23,6 +26,7 @@ RR.Dialogue = {
   npcId: null,
   node: null,
   pendingShop: null,
+  MAX_CHOICES: 6,
 
   npc(id) { return RR.NPCS?.[id] || { name: id }; },
 
@@ -47,6 +51,8 @@ RR.Dialogue = {
     if (!this.active || !this.node) return null;
     const c = this.raw?.[index];
     if (!c) return this.node;
+    if (c.back) return this.view(c.back, true);
+    if (c.fold) return this.view([...c.fold, { text: 'Something else.', back: this.raw }], true);
     this.run(c.do);
     if (!c.to || this.pendingShop) return this.end();
     return this.enter(c.to);
@@ -91,17 +97,46 @@ RR.Dialogue = {
     const def = n.as ? this.npc(n.as) : this.npc(this.npcId);
     let text = typeof n.text === 'function' ? n.text(this.ctx) : n.text;
     if (Array.isArray(text)) text = text[Math.floor(Math.random() * text.length)];
-    const hero = RR.state.appearance?.name || 'wanderer';
-    text = String(text || '').replaceAll('{blades}', RR.Quests.blades()).replaceAll('{name}', def.name).replaceAll('{player}', hero);
-    let raw = (n.choices || []).filter((c) => RR.Cond.test(c.if, this.ctx));
+    this.speakerName = def.name;
+    text = this.fill(text);
+    const open = (list) => (list || []).filter((c) => RR.Cond.test(c.if, this.ctx));
+    let raw = open(n.choices);
+    if (!raw.length && n.next?.endsWith('.hub')) raw = open(RR.DIALOGUE[n.next]?.choices);
+    raw = this.foldLong(raw);
     if (!raw.length) raw = n.next ? [{ text: '(Continue)', to: n.next, kind: 'continue' }] : [{ text: '(Leave)', kind: 'leave' }];
-    this.raw = raw;
-    this.node = {
-      npcId: this.npcId, id, speaker: n.speaker || def.name, portrait: n.portrait || def.portrait, text,
-      choices: raw.map((c, index) => ({ text: typeof c.text === 'function' ? c.text(this.ctx) : c.text, index, kind: c.kind || (c.to ? null : 'leave') })),
-    };
+    this.node = { npcId: this.npcId, id, speaker: n.speaker || def.name, portrait: n.portrait || def.portrait, text };
     RR.bus.emit('dialogue:line', { npcId: this.npcId, text });
+    return this.view(raw);
+  },
+
+  fill(text) {
+    const hero = RR.state.appearance?.name || 'wanderer';
+    return String(text || '').replaceAll('{blades}', RR.Quests.blades()).replaceAll('{name}', this.speakerName).replaceAll('{player}', hero);
+  },
+
+  // The current line with this list of choices.
+  view(raw, quiet = false) {
+    this.raw = raw;
+    this.node = { ...this.node, quiet,
+      choices: raw.map((c, index) => ({ text: this.fill(typeof c.text === 'function' ? c.text(this.ctx) : c.text), index, kind: c.kind || (c.to || c.fold || c.back ? null : 'leave') })) };
     return this.node;
+  },
+
+  foldLong(raw) {
+    const running = (c) => !!c.if?.quest && [].concat(c.if.is).includes('active');
+    const groups = [
+      ['I have some questions.', null, 2, (c) => c.to && !c.kind && !c.do && !running(c)],
+      ['About the work you gave me...', null, 2, (c) => c.to && !c.kind && running(c)],
+      ['Do you need help with anything?', 'quest', 2, (c) => c.to && c.kind === 'quest'],
+    ];
+    for (const [text, kind, min, is] of groups) {
+      if (raw.length <= this.MAX_CHOICES) break;
+      const list = raw.filter(is);
+      if (list.length < min) continue;
+      const at = raw.indexOf(list[0]);
+      raw = raw.flatMap((c, i) => (i === at ? [{ text, kind, fold: list }] : list.includes(c) ? [] : [c]));
+    }
+    return raw;
   },
 
   run(actions) {

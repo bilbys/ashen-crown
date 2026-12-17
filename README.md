@@ -28,5 +28,4 @@ After any change, **double-click `build.bat`** to regenerate `dist/AshenCrown.ht
 - `assets/`: editable art
 - `src/`: game code (Phaser 3)
 - `vendor/`: the Phaser library (inlined at build)
-- `tools/`: `make-art.js` (placeholder art), `screenshot.js` (dev testing)
 - `dist/`: the built game

@@ -451,6 +451,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
   toast(e) {
     const K = RR.UIKit;
     if (!e || !e.text) return;
+    if (e.log) { this.logLine(e); return; }
     const c = this.add.container(5, 0).setDepth(200);
     const iconW = e.icon && this.textures.exists(e.icon) ? 11 : 0;
     const t = K.text(this, 5 + iconW, 4, e.text, { color: e.color ?? K.colors.bone, maxWidth: 200 });
@@ -466,6 +467,22 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.tweens.add({ targets: c, alpha: 1, x: 5, duration: 160, ease: 'Quad.easeOut' });
     this.tweens.add({
       targets: c, alpha: 0, delay: e.ms || 3200, duration: 500,
+      onComplete: () => { this.toasts = this.toasts.filter((x) => x !== c); c.destroy(); this.layoutToasts(); },
+    });
+  }
+
+  // Journal notes (bestiary and lore): one tiny faded line without a panel, at most three at a time.
+  logLine(e) {
+    const K = RR.UIKit, logs = this.toasts.filter((x) => x.log);
+    if (logs.length >= 3) { this.toasts.splice(this.toasts.indexOf(logs[0]), 1); logs[0].destroy(); }
+    const c = this.add.container(3, 0).setDepth(199).setAlpha(0);
+    const t = K.text(this, 0, 0, e.text, { font: 'small', color: K.colors.muted, fx: 'outline', maxWidth: 130 });
+    c.add(t);
+    c.h = t.height; c.log = true;
+    this.toasts.push(c);
+    this.layoutToasts();
+    this.tweens.chain({
+      targets: c, tweens: [{ alpha: 0.85, duration: 250 }, { alpha: 0, delay: 2000, duration: 500 }],
       onComplete: () => { this.toasts = this.toasts.filter((x) => x !== c); c.destroy(); this.layoutToasts(); },
     });
   }

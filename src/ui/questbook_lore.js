@@ -3,7 +3,7 @@
 //   {event: 'legendary:taken', match: {id: 'brisingr'}}  -> handled here: unlocks when that bus event fires with a matching payload
 //   {quest | boss | legendary | secret | always}          -> handled by RR.Lore (src/systems/quests.js)
 // Event unlocks go through RR.Lore.unlock when it exists (one store, one toast); otherwise they are kept in
-// RR.ns('lore', {unlocked: {}}) and toast "New lore: <title>".
+// RR.ns('lore', {unlocked: {}}) and toast "Lore: <title>".
 //   RR.QuestBookLore.isUnlocked(id) -> bool (either store)
 (() => {
   const own = () => RR.ns('lore', { unlocked: {} });
@@ -22,7 +22,7 @@
       if (!l || this.isUnlocked(id)) return false;
       if (RR.Lore?.unlock) return RR.Lore.unlock(id);
       own().unlocked[id] = true;
-      RR.bus.emit('toast', { text: `New lore: ${l.title || id}`, color: RR.UIKit?.colors?.goldHi, icon: 'questbook/quill' });
+      RR.bus.emit('toast', { text: `Lore: ${l.title || id}`, log: true });
       RR.bus.emit('lore:unlocked', { id });
       return true;
     },

@@ -97,7 +97,7 @@
     },
 
     // ---- learning
-    toast(text) { RR.bus.emit('toast', { text, color: RR.UIKit?.colors?.goldHi, icon: 'questbook/quill' }); },
+    toast(text) { RR.bus.emit('toast', { text, log: true }); }, // log: a tiny line at the left edge
     // Runs `change` on the state, then announces whatever stages it reached.
     learn(type, change) {
       if (!this.listed(type)) return;
@@ -110,9 +110,9 @@
       const name = this.def(type).name || pretty(type);
       if (!before) RR.bus.emit('bestiary:unlocked', { type });
       RR.bus.emit('bestiary:stage', { type, stage: now });
-      if (now === 4) { this.toast(`Bestiary mastered: ${name}. +5% damage to it`); RR.bus.emit('bestiary:complete', { type }); }
-      else if (now === 3) this.toast(`Bestiary: you know how the ${name.replace(/^the /i, '')} fights`);
-      else if (!before) this.toast(`New bestiary page: ${name}`);
+      if (now === 4) { this.toast(`Mastered: ${name} (+5% damage)`); RR.bus.emit('bestiary:complete', { type }); }
+      else if (now === 3) this.toast(`Studied: ${name}`);
+      else if (!before) this.toast(`Bestiary: ${name}`);
     },
     see(type) { if (!S().seen[type]) this.learn(type, (s) => { s.seen[type] = true; }); },
     killed(enemy, type, byPlayer) {

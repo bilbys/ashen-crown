@@ -1388,7 +1388,7 @@
     A.play(d.name === 'Atlas' ? 'paper_rustle' : 'ui_close', { throttle: 0.05 });
   });
   on('ui:toast', () => A.play('pickup', { vol: 0.4, pitch: 0.8, throttle: 0.2 }));
-  on('toast', () => A.play('pickup', { vol: 0.4, pitch: 0.8, throttle: 0.2 }));
+  on('toast', (d) => d.log || A.play('pickup', { vol: 0.4, pitch: 0.8, throttle: 0.2 }));
   on('region:enter', (d) => { if (d.id) setAmbience(d.id, false); });
   on('dungeon:enter', (d) => setAmbience(d.id || 'dungeon', false));
   on('time:phase', (d) => {

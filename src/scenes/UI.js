@@ -123,6 +123,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     const K = RR.UIKit, C = K.colors;
     this.hpBar = K.bar(this, 26, 6, 116, 12, { frame: 'ui/bar_frame', color: C.hp, ghostColor: C.hpGhost });
     this.staBar = K.bar(this, 26, 17, 86, 9, { frame: 'ui/bar_frame_small', color: C.stamina, ghostColor: 0xe8e0a8 });
+    this.rollPips = this.add.graphics();
     this.portrait = this.add.image(17, 17, 'characters/player_idle', 0);
     this.portraitKey = 'characters/player_idle';
     this.hpText = K.text(this, 145, 9, '', { font: 'small', color: C.muted, fx: 'outline' });
@@ -328,6 +329,23 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     if (fail) {
       const x0 = sp.slot.x;
       this.tweens.add({ targets: [sp.slot, sp.sweep, sp.flash], x: '+=1', duration: 40, yoyo: true, repeat: 2, onComplete: () => { sp.slot.x = x0; sp.sweep.x = x0; sp.flash.x = x0; } });
+    }
+  }
+
+  // Dodge rolls: one small mark each, beside the stamina bar. Spent marks fill up again while the roll recovers.
+  drawRolls(p) {
+    const max = p?.rollsMax || 0, left = p?.rollsLeft || 0;
+    const fill = left < max ? Math.floor(5 * (1 - p.rollWait / RR.PLAYER_TUNING.roll.cooldown)) : 0;
+    const key = `${max},${left},${fill}`;
+    if (key === this._rollKey) return;
+    this._rollKey = key;
+    const C = RR.UIKit.colors, g = this.rollPips.clear();
+    for (let i = 0; i < max; i++) {
+      const x = 116 + i * 6, y = 19;
+      g.fillStyle(C.ink, 1).fillRect(x - 1, y - 1, 6, 7);
+      g.fillStyle(0x3a3440, 1).fillRect(x, y, 4, 5);
+      if (i < left) g.fillStyle(C.stamina, 1).fillRect(x, y, 4, 5).fillStyle(0xe8e0a8, 1).fillRect(x, y, 4, 1);
+      else if (fill) g.fillStyle(0x6f6a58, 1).fillRect(x, y + 5 - fill, 4, fill);
     }
   }
 
@@ -579,6 +597,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     }
     this.hpBar.set(Math.max(0, this.hp), this.maxHp);
     this.staBar.set(Math.max(0, this.sta), this.maxSta);
+    this.drawRolls(p);
     const hpStr = `${Math.max(0, Math.ceil(this.hp))}/${this.maxHp}`;
     if (this.hpText.text !== hpStr) this.hpText.setText(hpStr);
 

@@ -501,7 +501,7 @@ RR.Inventory = {
 // ---------- derived stats
 RR.Stats = {
   BASE: { damage: 4, speed: 1, reach: 16, armor: 0, maxHp: 100, maxStamina: 100, maxMana: 60, manaRegen: 2, spellPower: 0,
-    crit: 0.05, critMult: 1.5, moveSpeed: 1, lifesteal: 0, poisonResist: 0 },
+    crit: 0.05, critMult: 1.5, moveSpeed: 1, lifesteal: 0, poisonResist: 0, rolls: 0 },
   // Weapons set damage/speed/reach; everything else (gear, set bonuses, levels, buffs) adds on top of BASE.
   get() {
     const inv = RR.Inventory, out = { ...this.BASE };
@@ -520,6 +520,7 @@ RR.Stats = {
     out.crit = Math.min(0.75, Math.max(0, out.crit));
     out.lifesteal = Math.min(0.25, Math.max(0, out.lifesteal));
     out.poisonResist = Math.min(1, Math.max(0, out.poisonResist));
+    out.rolls = Math.min((RR.PLAYER_TUNING?.roll.maxRolls || 5) - 1, Math.max(0, out.rolls));
     out.weapon = weapon;
     out.legendary = weapon?.effect || null;
     return out;

@@ -72,6 +72,8 @@ RR.RELIC_SPELLS = { ember_heart: 'fire_nova', frost_idol: 'glacial_ring', soul_l
       guarantee('boss_bone_colossus', 'oathsworn_tome');
       if (T.boss_isildur) guarantee('boss_isildur', 'westflame_shard');
       else T.boss_isildur = { rolls: 0, chance: 1, guaranteed: ['westflame_shard'], entries: [['westflame_shard', 1]] };
+      guarantee('boss_bone_colossus', '@once:ring_coil');
+      entry('chest_rich', 'fleeing_hourglass', 0.4);
       entry('chest_rich', 'hollow_skull', 0.4);
       entry('chest_rich', 'tempest_ring', 0.4);
       entry('chest_rich', 'winters_heart', 0.4);

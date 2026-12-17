@@ -13,7 +13,7 @@ Download it from the [latest release](https://github.com/bilbys/ashen-crown/rele
 ## Play
 Open the HTML file in Chrome or Edge (double-click it). To play on another computer, copy only that file.
 
-- **Move:** WASD or the arrow keys. **Attack:** left mouse button for light attacks; hold the right button for a heavy attack. **Roll:** Space.
+- **Move:** WASD or the arrow keys. **Attack:** left mouse button for light attacks; hold the right button for a heavy attack. **Roll:** Space. A roll needs about a second to recover; gear with Extra Rolls lets you chain several in a row first (the marks beside the stamina bar show how many are ready).
 - **E** interacts: talk, enter buildings, rest, search. **I** opens the inventory and **1–4** use the hotbar.
 - **Q / R** cast your relic spells. **M** opens the Atlas, **J** opens the quest book (pick one quest to track), **K** opens skills, **F** tells your companion to follow or hold, and **Esc** opens the pause menu.
 - If it stutters, turn on **Low effects** in the settings.

@@ -31,6 +31,7 @@ RR.SHOPS = {
       { id: 'crypt_key', price: 150 },
       { id: 'ring_bone', price: 45 },
       { id: 'ring_jade', price: 90 },
+      { id: 'ring_windrunner', price: 320 },
     ],
   },
   witch: {
@@ -45,6 +46,7 @@ RR.SHOPS = {
       { id: 'skull_relic', price: 300 },
       { id: 'frost_idol', price: 285 },
       { id: 'soul_lantern', price: 660 },
+      { id: 'fleeing_hourglass', price: 680 },
     ],
   },
 };

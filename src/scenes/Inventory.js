@@ -358,7 +358,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     // -- attributes (x 352..452), with a preview of the hovered item
     c.add(K.text(this, 354, 41, 'ATTRIBUTES', { font: 'small', color: C.gold }));
     this.attrRows = (RR.STAT_KEYS || []).map((k, i) => {
-      const y = 51 + i * 11;
+      const y = 51 + i * 10;
       const label = K.text(this, 354, y, RR.STAT_INFO[k].short || RR.STAT_INFO[k].label, { color: C.boneDim });
       const val = K.text(this, 451, y, '', { align: 'right' });
       const delta = K.text(this, 412, y, '', { align: 'right' });
@@ -616,8 +616,8 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     c.add(K.text(this, 172, 41, 'TOTAL', { font: 'small', color: C.muted, align: 'right' }));
     c.add(K.text(this, 228, 41, 'FROM GEAR', { font: 'small', color: C.muted, align: 'right' }));
     this.charRows = (RR.STAT_KEYS || []).map((k, i) => {
-      const y = 51 + i * 11;
-      if (i % 2 === 0) g.fillStyle(0x17131b, 1).fillRect(28, y - 1, 204, 11);
+      const y = 51 + i * 10;
+      if (i % 2 === 0) g.fillStyle(0x17131b, 1).fillRect(28, y - 1, 204, 10);
       const label = K.text(this, 32, y, RR.STAT_INFO[k].label, { color: C.boneDim });
       const val = K.text(this, 172, y, '', { align: 'right' });
       const bonus = K.text(this, 228, y, '', { align: 'right' });

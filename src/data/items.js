@@ -9,6 +9,7 @@
 //   armor      armor points (COMBAT: damage x 100 / (100 + armor x 4))
 //   maxHp, maxStamina, maxMana   flat bonus on top of the player's base
 //   crit       crit chance added (0.05 = +5%); critMult added to the base 1.5x
+//   rolls      extra dodge rolls that can be chained without waiting
 //   moveSpeed  move speed multiplier delta (0.05 = +5%)
 //   manaRegen  mana per second added; spellPower % added to spell damage (MAGIC scales by 1 + sp/100)
 //   lifesteal  fraction of melee damage dealt returned as health; poisonResist 0..1 (1 = immune)
@@ -40,6 +41,7 @@ RR.STAT_INFO = {
   critMult:     { label: 'Crit Damage',   short: 'Crit Dmg', fmt: (v) => `${Math.round(v * 100)}%` },
   moveSpeed:    { label: 'Move Speed',    short: 'Move',     fmt: (v) => `${Math.round(v * 100)}%` },
   lifesteal:    { label: 'Lifesteal',     short: 'Leech',    fmt: (v) => `${Math.round(v * 100)}%` },
+  rolls:        { label: 'Extra Rolls',   short: 'Rolls',    fmt: (v) => `${Math.round(v)}` },
   poisonResist: { label: 'Poison Resist', short: 'Poison R', fmt: (v) => (v >= 1 ? 'Immune' : `${Math.round(v * 100)}%`) },
 };
 RR.STAT_KEYS = Object.keys(RR.STAT_INFO);

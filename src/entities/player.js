@@ -7,8 +7,10 @@ RR.PLAYER_TUNING = {
   light: { arc: 110, reach: 22, time: 250, active: 55, activeEnd: 130, cancel: 25, lunge: 70, comboWindow: 420, knock: 120 },
   finisher: { time: 360, active: 95, activeEnd: 180, mult: 1.5, knock: 220 },
   heavy: { arc: 180, reach: 26, time: 420, active: 130, activeEnd: 220, mult: 2.2, stamina: 30, charge: 320, knock: 240, lunge: 110 },
+  // cooldown: ms after the last roll before rolls are ready again. Gear with the stat `rolls` adds rolls that can be
+  // chained before that wait (at most maxRolls in all).
   // perfect: a real attack evaded within this many ms of starting the roll refunds stamina and slows time.
-  roll: { time: 220, speedMul: 3, iStart: 30, iEnd: 200, stamina: 25, cooldown: 120, perfect: 160, riposte: 1300 },
+  roll: { time: 220, speedMul: 3, iStart: 30, iEnd: 200, stamina: 25, cooldown: 900, perfect: 160, riposte: 1300, maxRolls: 5 },
   stamina: { regen: 40, delay: 600 },
   hurt: { time: 180, iframes: 400 },
   buffer: 220, // ms an attack/roll press is remembered (presses made during an action wait for it to allow them)
@@ -41,6 +43,8 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     this.staminaUsedAt = -9999;
     this.iframesUntil = 0;
     this.buffered = null;
+    this.rollsUsed = 0;
+    this.rollWait = 0; // ms until every roll is ready again
     this.statuses = {};
     this.refreshStats();
 
@@ -267,6 +271,11 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
       this.emitStamina();
     }
 
+    if (this.rollWait > 0 && this.state !== 'roll') {
+      this.rollWait = Math.max(0, this.rollWait - delta);
+      if (!this.rollWait) this.rollsUsed = 0;
+    }
+
     // Consume buffered inputs (also lets you chain combos / roll-cancel recovery).
     // A press stays valid for T.buffer ms, and always for at least one update (long frames never eat inputs).
     // A press made during the current swing/roll/hurt is held until that action lets it through.
@@ -277,7 +286,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const rmbHeld = this.rmbDownAt != null && scene.input.activePointer.rightButtonDown();
     if (!rmbHeld) this.rmbDownAt = null;
     const swingCancel = this.state === 'swing' && this.stateT >= this.swingActive[1] + T.light.cancel;
-    if (buf === 'roll' && (this.canAct() || swingCancel || (this.state === 'heavy' && this.stateT > this.swingActive[1]) || this.state === 'heavyCharge') && this.stamina >= 1) {
+    if (buf === 'roll' && (this.canAct() || swingCancel || (this.state === 'heavy' && this.stateT > this.swingActive[1]) || this.state === 'heavyCharge') && this.stamina >= 1 && this.rollsLeft > 0) {
       this.buffered = null; this.startRoll(dx, dy);
     } else if (buf === 'light' && (this.canAct() || swingCancel)) {
       this.buffered = null; this.startSwing(false);
@@ -497,8 +506,13 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
+  get rollsMax() { return Math.min(RR.PLAYER_TUNING.roll.maxRolls, 1 + Math.max(0, Math.round(this.stats.rolls || 0))); }
+  get rollsLeft() { return Math.max(0, this.rollsMax - this.rollsUsed); }
+
   startRoll(dx, dy) {
     const T = RR.PLAYER_TUNING;
+    this.rollsUsed++;
+    this.rollWait = T.roll.cooldown;
     if (this.state === 'heavyCharge') this.cancelAction();
     const len = Math.hypot(dx, dy);
     this.rollDir = len ? { x: dx / len, y: dy / len } : { x: Math.cos(this.aimAngle), y: Math.sin(this.aimAngle) };

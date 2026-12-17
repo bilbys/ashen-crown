@@ -2,8 +2,10 @@
 //
 //   RR.Quests.start(id) / complete(id) / state(id) / canComplete(id)
 //   RR.Quests.get(id) / list()  (journal(id) = get(id)) -> full view (state, objectives with checkmarks and progress, rewards, act, journal, target)
-//   RR.Quests.tracked()         -> active + ready quests for the HUD tracker (pinned first, then main story)
-//   RR.Quests.pin(id)           -> toggles the pinned quest
+//   RR.Quests.current()         -> the ONE tracked quest (HUD and Atlas show only this one), or null
+//   RR.Quests.track(id)         -> track this quest instead of any other; track(null) tracks nothing
+//   RR.Quests.pin(id)           -> toggles track(id)
+//   RR.Quests.tracked()         -> all active + ready quests (the tracked one first, then main story)
 //   RR.Quests.S().seen          -> everything seen so far: {blades, regions, bosses, secrets, places, interiors, dungeons, items}
 //   Events: 'secrets:count' {count} after each new secret; 'story:known' {} on every world load (lore unlock hooks).
 //   RR.Cond.test(cond, ctx)     conditions shared with the dialogue engine (see bottom of this comment)
@@ -264,7 +266,7 @@ RR.Quests = {
   },
   journal(id) { return this.get(id); }, // the quest book's name for get()
   list() { return Object.keys(RR.QUEST_DEFS || {}).map((id) => this.get(id)); },
-  // Active and ready quests for the HUD tracker: pinned first, then the main story.
+  // Every active and ready quest: the pinned one first, then the main story.
   tracked() {
     const pin = this.S().pinned;
     const rank = (q) => (q.id === pin ? 2 : 0) + (q.main ? 1 : 0);
@@ -272,12 +274,20 @@ RR.Quests = {
       .sort((x, y) => rank(y) - rank(x))
       .map(({ id, title, objective, progress, done, target, main }) => ({ id, title, objective, progress, done, target, main }));
   },
-  pin(id) {
+  // One quest is tracked at a time. S().pinned: an id = the player's choice, false = the player tracks nothing,
+  // null = no choice yet (or the chosen quest is finished), so the main story is tracked, else the first open quest.
+  current() {
     const s = this.S();
-    s.pinned = s.pinned === id || !s.active[id] ? null : id;
-    RR.bus.emit('quest:progress', { id, quest: this.get(id) });
-    return s.pinned;
+    if (s.pinned === false) return null;
+    return this.tracked()[0] || null;
   },
+  track(id) {
+    const s = this.S();
+    if (id && !s.active[id]) return;
+    s.pinned = id || false;
+    RR.bus.emit('quest:tracked', { id: id || null });
+  },
+  pin(id) { this.track(this.current()?.id === id ? null : id); return this.S().pinned || null; },
 
   // Quests an NPC can give right now, and quests waiting to be handed in to them.
   availableFrom(npcId) { return Object.values(RR.QUEST_DEFS || {}).filter((d) => d.giver === npcId && !d.auto && this.state(d.id) === 'available').map((d) => d.id); },

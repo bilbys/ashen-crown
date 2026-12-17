@@ -126,12 +126,12 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
       mark({ kind: 'bonfire', fire: f, mx: x, my: y, oy: f.interior ? -8 : 0, objs: [this.add.image(0, 0, f.lit ? 'ways/fire_lit' : 'ways/fire_cold')],
         tip: [f.name, f.lit ? 'Click to travel here' : 'Rest here once to travel to it'] });
     });
-    // tracked quest targets: {region, tx, ty}
+    // where the tracked quest leads: {region, tx, ty} (a finished one points to whoever it is handed in to)
     let quests = [];
-    try { quests = RR.Quests?.tracked?.() || []; } catch (e) { quests = []; }
+    try { quests = [RR.Quests?.current?.()].filter(Boolean); } catch (e) { quests = []; }
     quests.forEach((q) => {
       const t = q.target || RR.Quests?.get?.(q.id)?.target;
-      if (!t || q.done || (t.region && !A.regionPos(t.region))) return;
+      if (!t || (t.region && !A.regionPos(t.region))) return;
       const { wx, wy } = A.toWorld(t.region, t.tx ?? 0, t.ty ?? 0);
       const { x, y } = A.px(wx, wy);
       const img = this.add.image(0, 0, this.textures.exists('ui/atlas/marker_quest') ? 'ui/atlas/marker_quest' : 'ui/icon_quest');

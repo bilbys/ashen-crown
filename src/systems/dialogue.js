@@ -119,7 +119,7 @@ RR.Dialogue = {
       if (a.toast) RR.bus.emit('toast', { text: a.toast });
       if (a.lore) RR.Lore?.unlock(a.lore);
       if (a.emit) RR.bus.emit(a.emit, a.data || {});
-      if (a.pin && RR.Quests.S().pinned !== a.pin) Q.pin(a.pin);
+      if (a.pin) Q.track(a.pin);
       if (a.heal) {
         const keys = RR.game?.scene?.keys || {};
         const sc = [keys.Dungeon, keys.World].find((s) => s && (s.sys.isActive() || s.sys.isPaused()));

@@ -2,7 +2,7 @@
 // Opened with J / L (src/ui/questbook.js) through RR.openScreen('QuestBook', {tab?, id?}), so the world pauses.
 // Left page: the tab's entries (main quests grouped by act). Right page: the selected quest or lore entry.
 // Keys: Up/Down (W/S) select, Left/Right (A/D) switch tab, Enter/Space track, PgUp/PgDn scroll the right page, J/L/Esc close.
-// Mouse: click ribbons and entries, wheel scrolls the page under the pointer, click the seal to track.
+// Mouse: click ribbons and entries, wheel scrolls the page under the pointer, click the round mark beside a quest (or the seal) to track it.
 // Art: assets/questbook/ (tools/make-questbook-art.js) and two ribbons in assets/codex/ (tools/make-codex-art.js). Data: RR.QuestBook (src/ui/questbook.js).
 (() => {
   const INK = 0x2a1c10, SOFT = 0x6a5034, FAINT = 0x9a8058, RED = 0x8a2a18, WASH = 0x7a5a30;
@@ -129,10 +129,19 @@
       if (selected) out.push(this.add.graphics().fillStyle(WASH, 0.22).fillRect(X - 4, y - 1, W + 6, 12).fillStyle(RED, 1).fillRect(X - 4, y - 1, 1, 12));
       const done = e.state === 'done';
       let icon = null;
-      if (e.kind === 'quest') icon = done ? 'questbook/check' : 'questbook/quill';
+      if (e.kind === 'quest' && done) icon = 'questbook/check';
       if (icon) out.push(this.add.image(X + 1, y + 1, icon).setOrigin(0));
       if (e.kind !== 'quest') out.push(this.ink(X + 2, y + 1, e.locked ? '•' : '◆', { font: 'small', color: e.locked ? FAINT : RED }));
       const tracked = e.kind === 'quest' && !done && this.QB.isTracked(e.id);
+      // one mark in both quest pages can be filled: a wax dot for the tracked quest, an empty ring for the others
+      const canTrack = e.kind === 'quest' && !done && this.QB.canTrack(e.id);
+      if (canTrack) {
+        const g = this.add.graphics(), cx = X + 4, cy = y + 5;
+        g.fillStyle(tracked ? INK : SOFT, 1).fillRect(cx - 2, cy - 4, 5, 9).fillRect(cx - 4, cy - 2, 9, 5).fillRect(cx - 3, cy - 3, 7, 7);
+        g.fillStyle(tracked ? RED : 0xd8c49a, 1).fillRect(cx - 2, cy - 3, 5, 7).fillRect(cx - 3, cy - 2, 7, 5);
+        if (tracked) g.fillStyle(0xd06a48, 1).fillRect(cx - 2, cy - 2, 2, 1).fillRect(cx - 2, cy - 1, 1, 1);
+        out.push(g);
+      }
       const right = e.right || (e.state === 'ready' ? 'Return' : tracked ? 'Tracked' : '');
       const rw = right ? K.textWidth(this, right, 'small') + 4 : 0;
       const col = e.locked ? FAINT : selected ? RED : done ? SOFT : INK;
@@ -144,6 +153,13 @@
       z.on('pointerout', () => this.K.setCursor('default'));
       z.on('pointerdown', () => this.select(e.id, true));
       out.push(z);
+      if (canTrack) {
+        const m = this.add.zone(X - 4, y - 1, 15, 12).setOrigin(0).setInteractive();
+        m.on('pointerover', () => this.K.setCursor('hand'));
+        m.on('pointerout', () => this.K.setCursor('default'));
+        m.on('pointerdown', () => { this.select(e.id, true); this.toggleTrack(); });
+        out.push(m);
+      }
       return out;
     }
 
@@ -284,7 +300,7 @@
       L.add(this.ink(cx, PAGE.y + 9, tab.label, { font: 'scriptTitle', color: RED, align: 'center' }));
       L.add(this.add.image(cx, PAGE.y + 25, 'questbook/rule').setOrigin(0.5, 0));
       this.drawRows(L, this.rowsL, LEFT, this.leftScroll);
-      L.add(this.ink(cx, PAGE.y + PAGE.h - 19, '↑↓ choose    ←→ ribbon    J close', { font: 'small', color: FAINT, align: 'center' }));
+      L.add(this.ink(cx, PAGE.y + PAGE.h - 19, ['main', 'side'].includes(this.tab) ? '↑↓ choose   Enter track   ←→ ribbon   J close' : '↑↓ choose    ←→ ribbon    J close', { font: 'small', color: FAINT, align: 'center' }));
     }
 
     renderRight(keepScroll) {

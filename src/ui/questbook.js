@@ -161,10 +161,10 @@
       };
     },
 
-    // ---- tracking (the HUD tracker lists the pinned quest first)
+    // ---- tracking: one quest at a time, shared by the main story and side quest pages
     canTrack(id) { const st = RR.Quests?.state?.(id) ?? RR.Quests?.get?.(id)?.state; return OPEN_STATES.includes(st); },
     isTracked(id) {
-      if (RR.Quests?.pin) return RR.Quests.S?.().pinned === id || !!RR.Quests.journal?.(id)?.pinned;
+      if (RR.Quests?.current) return RR.Quests.current()?.id === id;
       return own().tracked === id;
     },
     toggleTrack(id) {

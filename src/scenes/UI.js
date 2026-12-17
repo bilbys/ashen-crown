@@ -58,6 +58,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.listen('item:used', (e) => this.flashHotbar(e?.id));
     ['gold:changed', 'game:loaded', 'game:new'].forEach((ev) => this.listen(ev, () => this.refreshGold()));
     ['quest:started', 'quest:progress', 'quest:completed', 'game:loaded', 'game:new'].forEach((ev) => this.listen(ev, () => this.refreshQuests()));
+    this.listen('quest:tracked', () => this.refreshQuests());
     this.listen('quest:started', (e) => this.toast({ text: `New quest: ${e?.quest?.title || e?.quest?.name || e?.id}`, color: K.colors.goldHi, icon: 'ui/icon_quest' }));
     this.listen('quest:completed', (e) => this.toast({ text: `Quest complete: ${e?.quest?.title || e?.quest?.name || e?.id}`, color: K.colors.goldHi, icon: 'ui/icon_quest' }));
     this.listen('xp:gain', (e) => this.showXp(e?.n));
@@ -385,26 +386,17 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.tweens.add({ targets: c, alpha: 0, delay: 30000, duration: 2000 });
   }
 
-  // ------------------------------------------------------------ quest tracker (top right, under the region name)
+  // ------------------------------------------------------------ quest tracker (top right, under the region name): the one tracked quest
   refreshQuests() {
     const K = RR.UIKit, C = K.colors;
     this.questBox.removeAll(true);
-    let list = [];
-    try { list = RR.Quests?.tracked?.() || []; } catch (e) { list = []; }
-    let y = 16;
-    const x = RR.VIEW_W - 6;
-    list.slice(0, 3).forEach((q) => {
-      const title = K.text(this, x, y, q.title || q.id, { color: q.done ? C.muted : C.goldHi, align: 'right', fx: 'outline' });
-      this.questBox.add([title, this.add.image(x - title.width - 6, y + 4, 'ui/icon_quest').setAlpha(q.done ? 0.5 : 1)]);
-      y += 11;
-      if (q.objective) {
-        const txt = q.objective + (q.progress ? `  ${q.progress}` : '') + (q.done ? '  ✦' : '');
-        const o = K.text(this, x, y, txt, { font: 'small', color: q.done ? C.muted : C.bone, align: 'right', fx: 'outline', maxWidth: 150 });
-        this.questBox.add(o);
-        y += o.height + 1;
-      }
-      y += 5;
-    });
+    let q = null;
+    try { q = RR.Quests?.current?.(); } catch (e) { q = null; }
+    if (!q) return;
+    const x = RR.VIEW_W - 6, y = 16;
+    const title = K.text(this, x, y, q.title || q.id, { color: C.goldHi, align: 'right', fx: 'outline' });
+    this.questBox.add([title, this.add.image(x - title.width - 6, y + 4, 'ui/icon_quest')]);
+    if (q.objective) this.questBox.add(K.text(this, x, y + 11, q.objective + (q.progress ? `  ${q.progress}` : ''), { font: 'small', color: C.bone, align: 'right', fx: 'outline', maxWidth: 150 }));
   }
 
   // ------------------------------------------------------------ region banner

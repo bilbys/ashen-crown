@@ -15,7 +15,7 @@ Open the HTML file in Chrome or Edge (double-click it). To play on another compu
 
 - **Move:** WASD or the arrow keys. **Attack:** left mouse button for light attacks; hold the right button for a heavy attack. **Roll:** Space.
 - **E** interacts: talk, enter buildings, rest, search. **I** opens the inventory and **1–4** use the hotbar.
-- **Q / R** cast your relic spells. **M** opens the Atlas, **J** opens the quest book, **K** opens skills, **F** tells your companion to follow or hold, and **Esc** opens the pause menu.
+- **Q / R** cast your relic spells. **M** opens the Atlas, **J** opens the quest book (pick one quest to track), **K** opens skills, **F** tells your companion to follow or hold, and **Esc** opens the pause menu.
 - If it stutters, turn on **Low effects** in the settings.
 - `?editor` opens the map editor: `AshenCrown.html?editor` (see below)
 - `?drafts` plays the world with your unsaved editor changes

@@ -1424,6 +1424,7 @@
     if (n > was && (n === 2 || n === 4) && performance.now() > setQuietUntil) A.play('set_chime', { full: n >= 4, throttle: 0.2 });
   });
   on('set:proc', (d) => A.play('zap', at(d, { throttle: 0.35, vol: 0.5 })));
+  on('bag:grown', () => A.play('pickup_gold', { vol: 0.5, pitch: 0.7 }));
   on('shop:reforge', () => A.play('anvil', { throttle: 0.15 }));
   on('item:upgraded', () => A.play('anvil', { throttle: 0.15 }));
   // World

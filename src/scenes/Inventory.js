@@ -175,6 +175,59 @@ RR.Screens = {
     });
   },
 
+  // The satchel's category tabs (RR.BAG_CATS), shared by the Inventory and Shop screens.
+  // catBar(scene, x, y, w, onChange) -> Container with .cat, .pick(id), .step(+-1), .paint()
+  // `label` is the text above the slots: it names the hovered or chosen category.
+  catBar(scene, x, y, w, label, onChange) {
+    const K = RR.UIKit, C = K.colors, c = scene.add.container(x, y), n = RR.BAG_CATS.length, W = Math.floor(w / n), H = 14;
+    const g = scene.add.graphics(); c.add(g);
+    let hover = null;
+    const icons = RR.BAG_CATS.map((cat, i) => {
+      const im = scene.add.image(i * W + Math.floor(W / 2), H / 2, 'screens/cat_' + cat.id);
+      const zone = scene.add.zone(i * W, 0, W, H).setOrigin(0).setInteractive();
+      zone.on('pointerover', () => { hover = cat; c.paint(); RR.bus.emit('ui:hover'); K.setCursor('hand'); });
+      zone.on('pointerout', () => { if (hover === cat) hover = null; c.paint(); K.setCursor('default'); });
+      zone.on('pointerup', () => { if (c.cat !== cat.id) { RR.bus.emit('ui:click'); c.pick(cat.id); } });
+      c.add([im, zone]);
+      return im;
+    });
+    c.cat = 'all';
+    c.zoneX = (id) => x + RR.BAG_CATS.findIndex((k) => k.id === id) * W + W / 2; // for tests
+    c.paint = () => {
+      g.clear();
+      RR.BAG_CATS.forEach((cat, i) => {
+        const on = cat.id === c.cat, any = RR.Inventory.countCat(cat.id) > 0;
+        g.fillStyle(C.ink, 1).fillRect(i * W, 0, W - 1, H);
+        g.fillStyle(on ? 0x3a2e1c : hover === cat ? 0x241e22 : 0x17131b, 1).fillRect(i * W + 1, 1, W - 3, H - 2);
+        if (on) g.fillStyle(C.gold, 1).fillRect(i * W + 1, H - 2, W - 3, 1);
+        icons[i].setAlpha(on || hover === cat ? 1 : any ? 0.75 : 0.28);
+      });
+      const cat = hover || RR.BAG_CATS.find((k) => k.id === c.cat);
+      label.setText(cat.name.toUpperCase()).setTextColor(hover && hover.id !== c.cat ? C.bone : C.gold);
+    };
+    c.pick = (id) => { c.cat = id; c.paint(); onChange(); };
+    c.step = (d) => c.pick(RR.BAG_CATS[(RR.BAG_CATS.findIndex((k) => k.id === c.cat) + d + n) % n].id);
+    return c;
+  },
+
+  // Point the visible satchel slots at grid indexes, `scroll` rows down. An index of -1 hides the slot.
+  // slots: [{ui, set(index)}], 6 to a row. -> the last row that can be scrolled to
+  layoutBag(slots, cat, scroll) {
+    const inv = RR.Inventory, view = inv.view(cat), rows = slots.length / 6;
+    const len = cat === 'all' ? view.length : Math.min(view.length, Math.max(slots.length, Math.ceil(inv.countCat(cat) / 6) * 6));
+    const max = Math.max(0, Math.ceil(len / 6) - rows), top = Math.min(Math.max(0, scroll), max) * 6;
+    slots.forEach((s, k) => { const i = top + k < len ? view[top + k] : -1; s.set(i); s.ui.setVisible(i >= 0); });
+    return max;
+  },
+  // A thin scroll bar, drawn only when there is more than one page.
+  bagBar(g, x, y, h, scroll, max, rows) {
+    const C = RR.UIKit.colors; g.clear();
+    if (!max) return;
+    const th = Math.max(8, Math.round(h * rows / (rows + max)));
+    g.fillStyle(C.ink, 1).fillRect(x, y, 3, h);
+    g.fillStyle(C.gold, 0.8).fillRect(x + 1, y + Math.round((h - th) * scroll / max), 1, th);
+  },
+
   // Subscribe to RR.bus for the life of a scene.
   listen(scene, ev, fn) {
     RR.bus.on(ev, fn);
@@ -215,7 +268,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
 
     // footer hints (per tab)
     this.hints = [
-      [['LMB', 'Drag'], ['RMB', 'Use / Equip'], ['Shift', 'Quick equip'], ['Del', 'Drop'], ['Esc', 'Close']],
+      [['RMB', 'Use / Equip'], ['Q', 'E', 'Category'], ['F', 'Lock'], ['X', 'Junk'], ['S', 'Split'], ['Del', 'Drop'], ['Esc', 'Close']],
       [['A', 'D', 'Tabs'], ['Wheel', 'Scroll'], ['Esc', 'Close']],
       [['A', 'D', 'Tabs'], ['Esc', 'Close']],
     ].map((row) => {
@@ -335,25 +388,33 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     this.wName = K.text(this, 30, 199, '', { maxWidth: 146 }); c.add(this.wName);
     this.wPower = K.text(this, 30, 210, '', { font: 'small', color: C.lore, maxWidth: 146 }); c.add(this.wPower);
 
-    // -- bag (x 187..341)
-    c.add(K.text(this, 188, 41, 'SATCHEL', { font: 'small', color: C.gold }));
+    // -- bag (x 187..341): category tabs, then five rows of slots that scroll once the satchel is bigger
+    const bagLabel = K.text(this, 188, 41, '', { font: 'small', color: C.gold }); c.add(bagLabel);
+    this.bagScroll = 0; this.bagMax = 0;
+    this.cats = RR.Screens.catBar(this, 187, 49, 154, bagLabel, () => { this.bagScroll = 0; if (this.tip) this.refresh(); }); c.add(this.cats);
+    this.bagBarG = this.add.graphics(); c.add(this.bagBarG);
     this.bagCount = K.text(this, 341, 41, '', { font: 'small', color: C.muted, align: 'right' }); c.add(this.bagCount);
-    for (let i = 0; i < (RR.GRID_SIZE || 30); i++) {
-      const ui = K.slot(this, 187 + (i % 6) * 26, 51 + Math.floor(i / 6) * 26, { size: 24 });
+    this.bagSlots = [];
+    for (let i = 0; i < 30; i++) {
+      const ui = K.slot(this, 187 + (i % 6) * 26, 66 + Math.floor(i / 6) * 26, { size: 24 });
       ui.iconImg = ui.list[1];
       c.add(ui);
-      this.slots.push({ ref: { area: 'grid', index: i }, ui, page: 0 });
+      const s = { ref: { area: 'grid', index: i }, ui, page: 0, set(n) { this.ref.index = n; } };
+      this.slots.push(s); this.bagSlots.push(s);
     }
-    const sortB = K.button(this, 187, 184, 'Sort', () => { RR.Inventory?.sort?.(); }, { w: 64, h: 16 });
-    c.add(sortB);
+    c.add(K.button(this, 187, 199, 'Sort', () => RR.Inventory.sort(), { w: 38, h: 16 }));
+    this.sortB = K.button(this, 226, 199, '', () => {
+      const modes = Object.keys(RR.BAG_SORTS);
+      RR.Inventory.sort(modes[(modes.indexOf(RR.Inventory.sortMode) + 1) % modes.length]);
+    }, { w: 58, h: 16 });
+    c.add(this.sortB);
     // drop zone: drag a bag item here (or outside the window) to drop it
-    this.dropZone = { x: 255, y: 184, w: 86, h: 16 };
+    this.dropZone = { x: 286, y: 199, w: 55, h: 16 };
     this.dropG = this.add.graphics(); c.add(this.dropG);
-    c.add(this.add.image(266, 192, 'screens/icon_drop'));
-    this.dropLabel = K.text(this, 274, 188, 'Drop here', { font: 'small', color: C.muted }); c.add(this.dropLabel);
+    c.add(this.add.image(295, 207, 'screens/icon_drop'));
+    this.dropLabel = K.text(this, 302, 204, 'Drop', { font: 'small', color: C.muted }); c.add(this.dropLabel);
     this.drawDropZone(false);
-    c.add(K.text(this, 264, 210, 'Double-click or right-click to use', { font: 'small', color: 0x4e4852, align: 'center' }));
-    c.add(K.text(this, 264, 218, 'Keys 1-4 over a potion: belt it', { font: 'small', color: 0x4e4852, align: 'center' }));
+    this.bagNote = K.text(this, 264, 221, '', { font: 'small', color: 0x6a6270, align: 'center' }); c.add(this.bagNote);
 
     // -- attributes (x 352..452), with a preview of the hovered item
     c.add(K.text(this, 354, 41, 'ATTRIBUTES', { font: 'small', color: C.gold }));
@@ -383,6 +444,11 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
   refreshEquip() {
     const K = RR.UIKit, C = K.colors, inv = RR.Inventory;
     if (!inv) return;
+    this.bagMax = RR.Screens.layoutBag(this.bagSlots, this.cats.cat, this.bagScroll);
+    this.bagScroll = Math.min(this.bagScroll, this.bagMax);
+    RR.Screens.bagBar(this.bagBarG, 343, 66, 128, this.bagScroll, this.bagMax, 5);
+    this.cats.paint();
+    this.sortB.setLabel(RR.BAG_SORTS[inv.sortMode]);
     this.slots.forEach((s) => {
       const obj = inv.get(s.ref);
       s.ui.setItem(obj);
@@ -391,6 +457,8 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
       s.ui.iconImg.setAlpha(s.ref.area === 'hotbar' && obj && !obj.qty ? 0.35 : 1); // an empty belt link is dimmed
     });
     const used = inv.grid.filter(Boolean).length;
+    const junk = inv.junk();
+    this.bagNote.setText(junk.n ? `Junk worth ${junk.gold} gold` : used >= inv.grid.length && inv.bagCost() != null ? 'Vendors sell more slots' : 'Keys 1-4 over a potion: belt it');
     this.bagCount.setText(`${used}/${inv.grid.length}`).setTextColor(used >= inv.grid.length ? C.danger : C.muted);
     // hero preview follows the legendary skin
     const st = RR.Stats?.get?.() || {};
@@ -699,7 +767,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
   // ------------------------------------------------------------------ input: hover, click, drag and drop
   slotAt(x, y) {
     if (this.tabIndex !== 0) return null;
-    return this.slots.find((s) => { const S = s.ui.size; return x >= s.ui.x && y >= s.ui.y && x < s.ui.x + S && y < s.ui.y + S; }) || null;
+    return this.slots.find((s) => { const S = s.ui.size; return s.ui.visible && x >= s.ui.x && y >= s.ui.y && x < s.ui.x + S && y < s.ui.y + S; }) || null;
   }
   inDropZone(x, y) { const z = this.dropZone; return x >= z.x && y >= z.y && x < z.x + z.w && y < z.y + z.h; }
   outsidePanel(x, y) { const P = this.P; return x < P.x || y < P.y || x >= P.x + P.w || y >= P.y + P.h; }
@@ -730,8 +798,23 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
       this.lastClick = { slot: s, t: now };
       if (dbl || p.event?.shiftKey) { this.lastClick = null; this.quickUse(s); } else RR.bus.emit('ui:click');
     });
+    this.input.on('wheel', (p, o, dx, dy) => {
+      if (this.blocked() || this.tabIndex !== 0) return;
+      const n = Phaser.Math.Clamp(this.bagScroll + Math.sign(dy), 0, this.bagMax);
+      if (n === this.bagScroll) return;
+      this.bagScroll = n;
+      this.refresh();
+      if (this.drag) { this.markValid(); this.moveDrag(p); }
+    });
     this.input.keyboard.on('keydown', (e) => {
-      if (this.blocked()) return;
+      if (this.blocked() || this.drag) return;
+      const over = this.tabIndex === 0 && this.hover?.ref.area === 'grid' && inv()?.get(this.hover.ref) ? this.hover.ref.index : -1;
+      if (this.tabIndex === 0 && (e.code === 'KeyQ' || e.code === 'KeyE')) { RR.bus.emit('ui:click'); this.cats.step(e.code === 'KeyE' ? 1 : -1); return; }
+      if (over >= 0 && ['KeyF', 'KeyX', 'KeyS'].includes(e.code)) {
+        const ok = e.code === 'KeyS' ? inv().split(over) : inv().mark(over, e.code === 'KeyF' ? 'lock' : 'junk');
+        RR.bus.emit(ok ? 'ui:click' : 'ui:hover');
+        return;
+      }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') { RR.bus.emit('ui:click'); this.showTab((this.tabIndex + 2) % 3); }
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') { RR.bus.emit('ui:click'); this.showTab((this.tabIndex + 1) % 3); }
       else if ((e.code === 'Delete' || e.code === 'Backspace') && this.hover?.ref.area === 'grid') this.confirmDrop(this.hover.ref.index);
@@ -746,7 +829,11 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     if (s === this.hover) return;
     if (this.hover) this.hover.ui.setHighlight(false);
     this.hover = s;
-    if (s) { s.ui.setHighlight(true); if (RR.Inventory?.get(s.ref)) RR.bus.emit('ui:hover'); }
+    if (s) {
+      s.ui.setHighlight(true);
+      const obj = RR.Inventory?.get(s.ref);
+      if (obj) { if (obj.fresh) { delete obj.fresh; s.ui.setItem(obj); } RR.bus.emit('ui:hover'); }
+    }
     this.showTipFor(s);
     if (this.tabIndex === 0) this.refreshAttrs();
   }
@@ -758,6 +845,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     const gear = !!RR.EQUIP_SLOT_TYPE?.[RR.Inventory.slotFor(item)];
     const hints = s.ref.area === 'equip' ? ['RMB  UNEQUIP'] : s.ref.area === 'hotbar' ? ['RMB  CLEAR BELT SLOT']
       : item.type === 'consumable' ? ['RMB  USE    1-4  PUT ON BELT'] : gear ? ['RMB  EQUIP    SHIFT-CLICK  EQUIP'] : [];
+    if (s.ref.area === 'grid' && (obj.lock || obj.junk)) hints.push(obj.lock ? 'LOCKED: NEVER SOLD OR DROPPED' : 'JUNK: A VENDOR TAKES IT ALL');
     const sv = s.ref.area === 'grid' ? RR.Inventory.sellValue(obj) : 0;
     this.tip.show(s.ref.area === 'hotbar' ? obj.id : obj, s.ui.x, s.ui.y, { compare: s.ref.area === 'grid', hints, anchorW: s.ui.size, side: s.ref.area === 'grid' ? 'left' : 'right', price: sv ? { label: 'SELLS FOR', value: sv } : null });
   }
@@ -777,14 +865,24 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     const obj = RR.Inventory.get(s.ref);
     this.press = null;
     if (!obj) return;
-    this.drag = { from: s };
+    this.drag = { from: s, ref: { ...s.ref } }; // the slot may scroll away under the pointer, the ref stays
     this.tip.hide();
     const item = RR.Inventory.itemOf(obj);
     this.dragIcon.setTexture(item.icon, RR.Screens.frame(this, item.icon)).setVisible(true).setAlpha(0.9);
-    s.ui.iconImg.setAlpha(0.3);
-    this.slots.forEach((t) => { t.valid = t !== s && RR.Inventory.canMove(s.ref, t.ref); });
+    this.markValid();
     RR.bus.emit('ui:click');
     this.moveDrag(this.input.activePointer);
+  }
+
+  sameRef(a, b) { return a.area === b.area && a.index === b.index && a.slot === b.slot; }
+  // Which slots take the dragged item, and the faded icon where it came from.
+  markValid() {
+    const from = this.drag.ref;
+    this.slots.forEach((t) => {
+      const own = this.sameRef(t.ref, from);
+      if (own) t.ui.iconImg.setAlpha(0.3);
+      t.valid = t.ui.visible && !own && RR.Inventory.canMove(from, t.ref);
+    });
   }
 
   moveDrag(p) {
@@ -799,17 +897,17 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
       g.lineStyle(1, hot ? C.goldHi : C.gold, hot ? 1 : 0.55).strokeRect(t.ui.x + 0.5, t.ui.y + 0.5, S - 1, S - 1);
       if (hot) g.fillStyle(C.gold, 0.18).fillRect(t.ui.x + 1, t.ui.y + 1, S - 2, S - 2);
     });
-    const dropping = this.drag.from.ref.area === 'grid' && (this.inDropZone(p.x, p.y) || this.outsidePanel(p.x, p.y));
+    const dropping = this.drag.ref.area === 'grid' && (this.inDropZone(p.x, p.y) || this.outsidePanel(p.x, p.y));
     this.drawDropZone(dropping);
     this.dragIcon.setAlpha(dropping ? 0.5 : 0.9);
   }
 
   endDrag(p) {
-    const from = this.drag.from;
+    const from = this.drag;
     const to = this.slotAt(p.x, p.y);
     const removing = this.inDropZone(p.x, p.y) || this.outsidePanel(p.x, p.y);
     this.cancelDrag();
-    if (to && to !== from && to.valid) {
+    if (to && !this.sameRef(to.ref, from.ref) && to.valid) {
       if (RR.Inventory.move(from.ref, to.ref)) RR.bus.emit('ui:click');
     } else if (removing && !to) {
       if (from.ref.area === 'grid') this.confirmDrop(from.ref.index);
@@ -832,6 +930,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     const inv = RR.Inventory, obj = inv?.grid[index];
     if (!obj) return;
     const item = inv.itemOf(obj);
+    if (obj.lock) { RR.bus.emit('toast', { text: `${item.name} is locked`, color: RR.UIKit.colors.muted }); return; }
     if (item.type === 'key' && item.noSell) { RR.bus.emit('toast', { text: 'You cannot part with that', color: RR.UIKit.colors.muted }); return; }
     this.tip.hide();
     const what = obj.qty > 1 ? `${item.name} x${obj.qty}` : item.name;

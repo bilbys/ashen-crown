@@ -3,9 +3,23 @@
 // a load replaces the contents, so never cache RR.state.inv.grid in another system.
 //
 // Slot object: {uid, id, qty, affixes?: [{id, stats}], up?: reforge level 1-5,
-// ng?: times a legendary blade was claimed again in New Game+}.  Ref (drag and drop): {area:'grid', index} |
+// ng?: times a legendary blade was claimed again in New Game+, lock?: never sold or dropped, junk?: sold by
+// "Sell junk", fresh?: not looked at yet}.  Ref (drag and drop): {area:'grid', index} |
 // {area:'equip', slot: one of RR.EQUIP_SLOTS} | {area:'hotbar', index}.
-RR.GRID_SIZE = 30;
+RR.GRID_SIZE = 30; // slots at the start; each upgrade bought from a vendor adds a row (RR.BAG)
+RR.STACK_MAX = 50; // of every item that stacks
+RR.BAG = { row: 6, max: 60, cost: (level) => 40 + 30 * level };
+// Satchel categories, in tab order. Anything unknown counts as a key item, so nothing can go missing.
+RR.BAG_CATS = [
+  { id: 'all', name: 'Satchel' },
+  { id: 'weapon', name: 'Weapons', types: ['weapon'] },
+  { id: 'armor', name: 'Armor', types: ['helm', 'chest', 'gloves', 'boots'] },
+  { id: 'jewel', name: 'Rings and relics', types: ['ring', 'relic'] },
+  { id: 'potion', name: 'Potions and food', types: ['consumable'] },
+  { id: 'material', name: 'Materials and recipes', types: ['material'] },
+  { id: 'key', name: 'Key items', types: ['key'] },
+];
+RR.BAG_SORTS = { type: 'By type', rarity: 'By rarity', value: 'By value', newest: 'Newest' };
 RR.EQUIP_SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring1', 'ring2', 'relic1', 'relic2'];
 RR.EQUIP_SLOT_TYPE = { weapon: 'weapon', helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', ring1: 'ring', ring2: 'ring', relic1: 'relic', relic2: 'relic' };
 RR.SELL_RATE = 0.3;
@@ -31,11 +45,11 @@ RR.Inventory = {
   // ---------- helpers
   def(id) { return RR.ITEMS[id] || null; },
   newSlot(id, qty = 1, affixes) {
-    const slot = { uid: this.s.nextUid++, id, qty };
+    const slot = { uid: this.s.nextUid++, id, qty, fresh: true };
     if (affixes && affixes.length) slot.affixes = affixes;
     return slot;
   },
-  stackMax(id) { return Math.max(1, this.def(id)?.stack || 1); },
+  stackMax(id) { return (this.def(id)?.stack || 1) > 1 ? RR.STACK_MAX : 1; },
   // Which equipment slot an item goes to (rings and relics prefer an empty slot of the pair).
   slotFor(itemOrId) {
     const it = typeof itemOrId === 'string' ? this.def(itemOrId) : itemOrId;
@@ -144,7 +158,7 @@ RR.Inventory = {
   room(id) {
     if (this.carried(id)) return 1; // New Game+: it is strengthened, not added
     const max = this.stackMax(id);
-    return this.grid.reduce((n, s) => n + (!s ? max : s.id === id && !s.affixes && max > 1 ? max - s.qty : 0), 0);
+    return this.grid.reduce((n, s) => n + (!s ? max : s.id === id && !s.affixes && max > 1 ? Math.max(0, max - s.qty) : 0), 0);
   },
 
   // ---------- New Game+: a legendary weapon you already carry burns brighter instead of being doubled
@@ -250,6 +264,7 @@ RR.Inventory = {
     return this.move({ area: 'equip', slot }, { area: 'grid', index: i });
   },
   setEquip(slot, slotObj) {
+    if (slotObj) delete slotObj.fresh;
     this.equipment[slot] = slotObj;
     RR.bus.emit('equip:changed', { slot, item: this.itemOf(slotObj) });
   },
@@ -315,21 +330,92 @@ RR.Inventory = {
     if (ref.area === 'grid') this.grid[ref.index] = slotObj;
     else if (ref.area === 'equip') this.setEquip(ref.slot, slotObj);
   },
-  // Sort the grid: gear first by rarity, then consumables, keys, materials.
-  sort() {
+  // Sort the grid (RR.BAG_SORTS; the last way is remembered) and put split stacks back together.
+  get sortMode() { return RR.BAG_SORTS[this.s.sortMode] ? this.s.sortMode : 'type'; },
+  sort(mode = this.sortMode) {
+    this.s.sortMode = mode;
     const order = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'relic', 'consumable', 'key', 'material'];
-    const items = this.grid.filter(Boolean).sort((x, y) => {
-      const a = this.def(x.id), b = this.def(y.id);
-      return order.indexOf(a.type) - order.indexOf(b.type) || RR.RARITY[b.rarity].order - RR.RARITY[a.rarity].order || a.name.localeCompare(b.name);
-    });
+    const type = (s) => order.indexOf(this.def(s.id)?.type), rar = (s) => RR.RARITY[this.def(s.id)?.rarity]?.order ?? 0;
+    const each = (s) => this.sellValue({ ...s, qty: 1 }), name = (s) => this.def(s.id)?.name || s.id;
+    const by = {
+      type: (a, b) => type(a) - type(b) || rar(b) - rar(a),
+      rarity: (a, b) => rar(b) - rar(a) || type(a) - type(b),
+      value: (a, b) => each(b) - each(a),
+      newest: (a, b) => b.uid - a.uid,
+    }[mode];
+    const items = this.restacked().sort((a, b) => by(a, b) || name(a).localeCompare(name(b)) || b.qty - a.qty || a.uid - b.uid);
     this.grid.forEach((_, i) => { this.grid[i] = items[i] || null; });
     this.changed();
+  },
+  // The grid's items with every stackable item gathered into as few stacks as it needs.
+  restacked() {
+    const items = this.grid.filter(Boolean), out = [], piles = {};
+    items.forEach((s) => {
+      if (s.affixes || this.stackMax(s.id) < 2) { out.push({ ...s }); return; }
+      const p = piles[s.id];
+      if (!p) { out.push(piles[s.id] = { ...s }); return; }
+      p.qty += s.qty;
+      p.uid = Math.max(p.uid, s.uid);
+      if (s.lock) { p.lock = true; delete p.junk; }
+      if (!s.junk) delete p.junk;
+    });
+    Object.values(piles).forEach((p) => {
+      const max = this.stackMax(p.id);
+      while (p.qty > max) { const n = Math.min(max, p.qty - max); p.qty -= n; out.push({ ...p, uid: this.s.nextUid++, qty: n }); }
+    });
+    return out.length <= this.grid.length ? out : items; // a full satchel from an old save (stacks of 99) stays as it is
+  },
+  // Grid indexes to show for a category: its items, then the empty slots.
+  view(cat = 'all') {
+    const idx = this.grid.map((_, i) => i);
+    if (cat === 'all') return idx;
+    return [...idx.filter((i) => this.grid[i] && this.catOf(this.grid[i].id) === cat), ...idx.filter((i) => !this.grid[i])];
+  },
+  catOf(id) {
+    if (this.def(id)?.recipe) return 'material'; // recipe pages are consumables, but nobody looks for them among the potions
+    return RR.BAG_CATS.find((c) => c.types?.includes(this.def(id)?.type))?.id || 'key';
+  },
+  countCat(cat) { return this.grid.filter((s) => s && (cat === 'all' || this.catOf(s.id) === cat)).length; },
+  // Half of a stack into the first empty slot. -> bool
+  split(gridIndex) {
+    const s = this.grid[gridIndex], i = this.firstEmpty();
+    if (!s || s.qty < 2) return false;
+    if (i < 0) { RR.bus.emit('toast', { text: 'Inventory full' }); return false; }
+    const n = Math.floor(s.qty / 2);
+    s.qty -= n;
+    this.grid[i] = { ...s, uid: this.s.nextUid++, qty: n };
+    this.changed();
+    return true;
+  },
+  // mark(index, 'lock' | 'junk') -> bool: flips it. An item is never both, and only what sells can be junk.
+  mark(gridIndex, kind) {
+    const s = this.grid[gridIndex];
+    if (!s || (kind === 'junk' && !this.sellValue(s))) return false;
+    const on = !s[kind];
+    delete s.lock; delete s.junk;
+    if (on) s[kind] = true;
+    this.changed();
+    return true;
+  },
+
+  // ---------- a bigger satchel (sold by every vendor)
+  bagLevel() { return Math.max(0, Math.round((this.grid.length - RR.GRID_SIZE) / RR.BAG.row)); },
+  bagCost() { return this.grid.length >= RR.BAG.max ? null : RR.BAG.cost(this.bagLevel()); },
+  growBag() {
+    const cost = this.bagCost();
+    if (cost == null) return false;
+    if (!this.spendGold(cost)) { RR.bus.emit('toast', { text: 'Not enough gold' }); return false; }
+    for (let i = 0; i < RR.BAG.row; i++) this.grid.push(null);
+    RR.bus.emit('bag:grown', { slots: this.grid.length });
+    this.changed();
+    return true;
   },
   // Drop a grid item into the world next to the player.
   drop(gridIndex, scene = this.scene()) {
     const s = this.grid[gridIndex];
     if (!s || !scene?.player || !RR.Loot) return false;
     const d = this.def(s.id);
+    if (s.lock) { RR.bus.emit('toast', { text: `${d.name} is locked` }); return false; }
     // Keys and legendaries can't be dropped: world pickups aren't saved, so they would be lost for good.
     if ((d?.noSell && d?.type === 'key') || d?.legendary || d?.rarity === 'legendary') { RR.bus.emit('toast', { text: `${d.name} will not leave your side` }); return false; }
     this.grid[gridIndex] = null;
@@ -445,13 +531,23 @@ RR.Inventory = {
   // sell(gridIndex, qty = whole stack) -> gold gained (0 if unsellable)
   sell(gridIndex, qty) {
     const s = this.grid[gridIndex];
-    if (!s) return 0;
+    if (!s || s.lock) return 0;
     const n = Math.min(qty ?? s.qty, s.qty);
     const gold = this.sellValue({ ...s, qty: n });
     if (!gold) return 0;
     this.removeAt(gridIndex, n);
     this.addGold(gold);
     return gold;
+  },
+  // Everything marked as junk: {n: items, gold: what it is worth}. sellJunk() sells it.
+  junk() { return this.grid.reduce((r, s) => (s?.junk && !s.lock ? { n: r.n + s.qty, gold: r.gold + this.sellValue(s) } : r), { n: 0, gold: 0 }); },
+  sellJunk() {
+    const r = this.junk();
+    if (!r.gold) return 0;
+    this.grid.forEach((s, i) => { if (s?.junk && !s.lock) this.grid[i] = null; });
+    this.changed();
+    this.addGold(r.gold);
+    return r.gold;
   },
   // buy(id, price = item price) -> bool (false: not enough gold or no room)
   buy(id, price, qty = 1) {

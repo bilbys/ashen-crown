@@ -9,7 +9,7 @@
   const G = (id, type, name, rarity, stats, price, lore) => add({ id, name, type, rarity, icon: `craft/gear/${id}`, stack: 1, stats, price, lore, crafted: true });
   const C = (id, name, rarity, use, price, lore) => add({ id, name, type: 'consumable', rarity, icon: `craft/brews/${id}`, stack: 10, stats: {}, use, price, lore });
 
-  // ---- materials (99 per slot, the older ones too, so a satchel can hold a forager's haul)
+  // ---- materials (anything with `stack` above 1 piles up to RR.STACK_MAX per slot)
   M('iron_ore', 'Iron Ore', 'common', 4, 'Red-streaked stone. Brann says it bleeds because it remembers being a mountain.');
   M('dark_ore', 'Blacksteel Ore', 'uncommon', 14, 'It drinks the light of the forge and gives none of it back.');
   M('grimleaf', 'Grimleaf', 'common', 3, 'Grows best where something was buried in a hurry.');

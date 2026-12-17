@@ -1,5 +1,6 @@
 // Shop screen (SCREENS team): RR.openScreen('Shop', {shopId}). Stock from RR.SHOPS (src/data/shops.js).
-// Click a ware to buy it; click an item in your satchel to sell it (rare and better ask first). Esc closes (HUD).
+// Click a ware to buy it (Shift: five); click an item in your satchel to sell one (Shift: the stack; rare gear asks first).
+// Every shop also sells satchel slots (RR.BAG), takes everything marked as junk at once, and sorts. Esc closes (HUD).
 // Prices: the shop's price, never below the item's base value (RR.ShopPrice), then up to 15% up or down for standing with
 // the faction that runs the shop (RR.Rep), which also puts extra wares on the shelf. Legendaries are never sold here.
 // A blacksmith shop (npc 'blacksmith') also has a Reforge page: +1..+5 on weapons and armor for gold.
@@ -26,7 +27,7 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     this.mode = 'buy';
     this.canReforge = shop.npc === 'blacksmith' || data.shopId === 'blacksmith' || !!shop.reforge;
     this.scroll = 0;
-    this.ROWS = 9;
+    this.ROWS = 8;
 
     RR.Screens.backdrop(this);
     const P = this.P = { x: 24, y: 10, w: 432, h: 250 };
@@ -57,25 +58,30 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     this.rows = [];
     for (let i = 0; i < this.ROWS; i++) this.rows.push(this.makeRow(34, 76 + i * 19, 236));
     const g = this.add.graphics();
-    g.fillStyle(C.ink, 1).fillRect(278, 68, 1, 170); g.fillStyle(C.goldDark, 0.7).fillRect(279, 68, 1, 170);
-    this.scrollHint = K.text(this, 152, 247, '', { font: 'small', color: C.muted, align: 'center' });
+    g.fillStyle(C.ink, 1).fillRect(278, 68, 1, 168); g.fillStyle(C.goldDark, 0.7).fillRect(279, 68, 1, 168);
+    this.scrollHint = K.text(this, 152, 68, '', { font: 'small', color: C.muted, align: 'center' });
 
     // satchel (right)
-    K.text(this, 290, 68, 'YOUR SATCHEL', { font: 'small', color: C.gold });
+    const bagLabel = K.text(this, 290, 68, '', { font: 'small', color: C.gold });
     this.bagCount = K.text(this, 434, 68, '', { font: 'small', color: C.muted, align: 'right' });
-    this.bag = [];
-    for (let i = 0; i < (RR.GRID_SIZE || 30); i++) {
-      const ui = K.slot(this, 290 + (i % 6) * 24, 78 + Math.floor(i / 6) * 24, { size: 22 });
-      this.bag.push({ index: i, ui });
+    this.bag = []; this.bagScroll = 0; this.bagMax = 0;
+    this.cats = RR.Screens.catBar(this, 290, 76, 142, bagLabel, () => { this.bagScroll = 0; if (this.tip) this.refresh(); });
+    this.bagBarG = this.add.graphics();
+    for (let i = 0; i < 30; i++) {
+      const ui = K.slot(this, 290 + (i % 6) * 24, 92 + Math.floor(i / 6) * 24, { size: 22 });
+      this.bag.push({ index: i, ui, set(n) { this.index = n; } });
     }
-    K.text(this, 362, 202, 'Click an item to sell it', { font: 'small', color: 0x4e4852, align: 'center' });
-    this.saleText = K.text(this, 362, 214, '', { align: 'center', color: C.goldHi });
+    K.button(this, 290, 213, 'Sort', () => inv0().sort(), { w: 40, h: 15 });
+    const inv0 = () => RR.Inventory;
+    this.junkB = K.button(this, 332, 213, 'Sell junk', () => { const got = inv0().sellJunk(); if (got) this.flash('Sold the junk', got); }, { w: 100, h: 15 });
+    this.saleText = K.text(this, 362, 230, '', { font: 'small', align: 'center', color: C.goldHi });
 
     // footer
-    let hx = 290;
-    [['LMB', 'Buy / Sell'], ['Esc', 'Leave']].forEach(([k, t]) => {
-      const cap = K.keycap(this, hx, 236, k); hx += cap.w + 3;
-      const tt = K.text(this, hx, 239, t, { font: 'small', color: C.muted }); hx += tt.width + 10;
+    let hx = 36;
+    [['LMB', 'Buy / Sell one'], ['Shift', 'Buy 5 / Sell stack'], ['Q', ''], ['E', 'Category'], ['F', 'Lock'], ['X', 'Junk'], ['Esc', 'Leave']].forEach(([k, t]) => {
+      const cap = K.keycap(this, hx, 241, k); hx += cap.w + (t ? 3 : 2);
+      if (!t) return;
+      const tt = K.text(this, hx, 244, t, { font: 'small', color: C.muted }); hx += tt.width + 10;
     });
 
     this.tip = RR.Screens.tooltip(this);
@@ -100,7 +106,7 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     const row = { c, bg, slot, name, type, price, coin, zone, w, x, y, entry: null, hover: false };
     zone.on('pointerover', () => { row.hover = true; this.paintRow(row); if (row.entry) { RR.bus.emit('ui:hover'); K.setCursor('hand'); this.tipRow(row); } });
     zone.on('pointerout', () => { row.hover = false; this.paintRow(row); K.setCursor('default'); this.tip.hide(); });
-    zone.on('pointerup', () => { if (row.entry) this.buy(row); });
+    zone.on('pointerup', (p) => { if (row.entry) this.buy(row, p.event?.shiftKey); });
     return row;
   }
 
@@ -142,6 +148,7 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     row.c.setVisible(!!e);
     if (!e) return;
     if (e.ref) { this.paintReforge(row); return; }
+    if (e.bag) { this.paintBag(row); return; }
     row.coin.setVisible(true);
     const it = RR.ITEMS[e.id];
     const ok = (RR.Inventory?.gold ?? 0) >= e.price;
@@ -155,8 +162,24 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     row.coin.setX(row.w - 2 - row.price.width - 6);
   }
 
+  // The satchel upgrade: first on every vendor's shelf until the satchel is as big as it gets.
+  bagEntry() { return RR.Inventory?.bagCost() == null ? [] : [{ bag: true }]; }
+  paintBag(row) {
+    const C = RR.UIKit.colors, inv = RR.Inventory, cost = inv.bagCost(), n = inv.grid.length;
+    if (cost == null) { row.c.setVisible(false); return; }
+    const ok = inv.gold >= cost;
+    row.bg.clear();
+    if (row.hover) { row.bg.fillStyle(ok ? 0x2a2218 : 0x22161a, 1).fillRect(-2, -1, row.w + 4, 20); row.bg.fillStyle(ok ? C.gold : C.blood, 1).fillRect(-2, -1, 1, 20); }
+    row.slot.setItem(null).setIcon('screens/satchel').setAlpha(ok ? 1 : 0.5);
+    row.name.setText('Satchel pocket').setTextColor(ok ? C.goldHi : 0x5a5450);
+    row.type.setText(`+${RR.BAG.row} SLOTS   ${n} TO ${n + RR.BAG.row}`);
+    row.price.setText(String(cost)).setTextColor(ok ? C.goldHi : C.danger);
+    row.coin.setVisible(true).setX(row.w - 2 - row.price.width - 6);
+  }
+
   tipRow(row) {
     const e = row.entry;
+    if (e.bag) { this.tip.hide(); return; }
     if (e.ref) {
       const inv = RR.Inventory, obj = inv.get(e.ref);
       if (!obj) return;
@@ -166,18 +189,25 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
       return;
     }
     const ok = (RR.Inventory?.gold ?? 0) >= e.price;
-    this.tip.show({ id: e.id, qty: 1 }, row.x, row.y, { compare: true, anchorW: row.w + 2, price: { label: 'PRICE', value: e.price, ok }, hints: [ok ? 'CLICK  BUY' : 'NOT ENOUGH GOLD'] });
+    this.tip.show({ id: e.id, qty: 1 }, row.x, row.y, { compare: true, anchorW: row.w + 2, price: { label: 'PRICE', value: e.price, ok }, hints: [!ok ? 'NOT ENOUGH GOLD' : RR.Inventory.stackMax(e.id) > 1 ? 'CLICK  BUY    SHIFT  BUY 5' : 'CLICK  BUY'] });
   }
 
   refresh() {
     const K = RR.UIKit, C = K.colors, inv = RR.Inventory;
-    this.stock = this.mode === 'reforge' ? this.reforgeList() : this.wares;
+    this.stock = this.mode === 'reforge' ? this.reforgeList() : [...this.bagEntry(), ...this.wares];
+    this.scroll = Math.min(this.scroll, Math.max(0, this.stock.length - this.ROWS));
     this.goldText.setText(String(inv?.gold ?? 0));
     this.goldIcon.setX(this.goldText.x - this.goldText.width - 6);
     this.rows.forEach((r, i) => { r.entry = this.stock[i + this.scroll] || null; this.paintRow(r); });
     const more = this.stock.length - this.ROWS;
     this.scrollHint.setText(more > 0 ? 'SCROLL FOR MORE' : '');
     if (!inv) return;
+    this.bagMax = RR.Screens.layoutBag(this.bag, this.cats.cat, this.bagScroll);
+    this.bagScroll = Math.min(this.bagScroll, this.bagMax);
+    RR.Screens.bagBar(this.bagBarG, 435, 92, 118, this.bagScroll, this.bagMax, 5);
+    this.cats.paint();
+    const junk = inv.junk();
+    this.junkB.setLabel(junk.n ? `Sell junk: ${junk.gold}` : 'No junk marked').setEnabled(junk.n > 0);
     this.bag.forEach((b) => b.ui.setItem(inv.grid[b.index]));
     const used = inv.grid.filter(Boolean).length;
     this.bagCount.setText(`${used}/${inv.grid.length}`).setTextColor(used >= inv.grid.length ? C.danger : C.muted);
@@ -186,9 +216,14 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     if (hr) this.tipRow(hr);
   }
 
-  buy(row) {
+  buy(row, many) {
     const e = row.entry, inv = RR.Inventory;
     if (!inv || this.blocked()) return;
+    if (e.bag) {
+      const cost = inv.bagCost();
+      if (inv.growBag()) this.flash(`Satchel: ${inv.grid.length} slots`, -cost); else RR.bus.emit('ui:hover');
+      return;
+    }
     if (e.ref) {
       const obj = inv.get(e.ref);
       if (!obj || (obj.up || 0) >= RR.MAX_UPGRADE) { RR.bus.emit('ui:hover'); return; }
@@ -198,14 +233,15 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
       return;
     }
     if (inv.gold < e.price) { RR.bus.emit('ui:hover'); RR.bus.emit('toast', { text: 'Not enough gold', color: RR.UIKit.colors.danger }); return; }
-    if (inv.buy(e.id, e.price)) {
+    const n = many && inv.stackMax(e.id) > 1 ? Math.max(1, Math.min(5, Math.floor(inv.gold / Math.max(1, e.price)), inv.room(e.id))) : 1;
+    if (inv.buy(e.id, e.price, n)) {
       RR.bus.emit('ui:click');
-      this.flash(`Bought ${RR.ITEMS[e.id].name}`, -e.price);
+      this.flash(`Bought ${n > 1 ? n + ' ' : ''}${RR.ITEMS[e.id].name}`, -e.price * n);
     }
   }
 
   // ---- satchel: hover + click to sell
-  bagAt(x, y) { return this.bag.find((b) => x >= b.ui.x && y >= b.ui.y && x < b.ui.x + 22 && y < b.ui.y + 22) || null; }
+  bagAt(x, y) { return this.bag.find((b) => b.ui.visible && x >= b.ui.x && y >= b.ui.y && x < b.ui.x + 22 && y < b.ui.y + 22) || null; }
   blocked() { return !!(this.confirmBox && this.confirmBox.active); }
 
   setupInput() {
@@ -221,9 +257,21 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     this.input.on('pointerup', (p) => {
       const b = this.bagAt(p.x, p.y), pressed = this.pressBag;
       this.pressBag = null;
-      if (!this.blocked() && b && b === pressed) this.sell(b);
+      if (!this.blocked() && b && b === pressed) this.sell(b, p.event?.shiftKey);
+    });
+    this.input.keyboard.on('keydown', (e) => {
+      if (this.blocked()) return;
+      if (e.code === 'KeyQ' || e.code === 'KeyE') { RR.bus.emit('ui:click'); this.cats.step(e.code === 'KeyE' ? 1 : -1); return; }
+      const i = this.hoverBag?.index ?? -1;
+      if ((e.code === 'KeyF' || e.code === 'KeyX') && RR.Inventory?.grid[i]) RR.bus.emit(RR.Inventory.mark(i, e.code === 'KeyF' ? 'lock' : 'junk') ? 'ui:click' : 'ui:hover');
     });
     this.input.on('wheel', (p, o, dx, dy) => {
+      if (this.blocked()) return;
+      if (p.x > 279) { // over the satchel
+        const to = Phaser.Math.Clamp(this.bagScroll + Math.sign(dy), 0, this.bagMax);
+        if (to !== this.bagScroll) { this.bagScroll = to; this.refresh(); }
+        return;
+      }
       const max = Math.max(0, this.stock.length - this.ROWS);
       const n = Phaser.Math.Clamp(this.scroll + Math.sign(dy), 0, max);
       if (n !== this.scroll) { this.scroll = n; this.refresh(); }
@@ -233,23 +281,25 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
   tipBag(b) {
     const obj = RR.Inventory?.grid[b.index];
     if (!obj) { this.tip.hide(); return; }
-    const v = RR.Inventory.sellValue(obj);
-    this.tip.show(obj, b.ui.x, b.ui.y, { compare: true, anchorW: 22, side: 'left', price: v ? { label: 'SELLS FOR', value: v } : null, hints: [v ? 'CLICK  SELL' : 'CANNOT BE SOLD'] });
+    const v = RR.Inventory.sellValue({ ...obj, qty: 1 }), many = obj.qty > 1;
+    this.tip.show(obj, b.ui.x, b.ui.y, { compare: true, anchorW: 22, side: 'left', price: v ? { label: many ? 'SELLS FOR, EACH' : 'SELLS FOR', value: v } : null,
+      hints: [!v ? 'CANNOT BE SOLD' : obj.lock ? 'LOCKED    F  UNLOCK' : many ? `CLICK  SELL    SHIFT  ALL FOR ${v * obj.qty}` : 'CLICK  SELL'] });
   }
 
-  sell(b) {
-    const inv = RR.Inventory, obj = inv?.grid[b.index];
+  sell(b, all) {
+    const inv = RR.Inventory, index = b.index, obj = inv?.grid[index];
     if (!obj) return;
-    const v = inv.sellValue(obj), it = inv.itemOf(obj);
+    const n = all ? obj.qty : 1, v = inv.sellValue({ ...obj, qty: n }), it = inv.itemOf(obj), what = n > 1 ? `${n} ${it.name}` : it.name;
+    if (obj.lock) { RR.bus.emit('ui:hover'); RR.bus.emit('toast', { text: `${it.name} is locked`, color: RR.UIKit.colors.muted }); return; }
     if (!v) { RR.bus.emit('ui:hover'); RR.bus.emit('toast', { text: `${this.shop.name.replace(/'s .*/, '')} won't take that`, color: RR.UIKit.colors.muted }); return; }
     const doSell = () => {
-      if (inv.grid[b.index] !== obj) return;
-      const got = inv.sell(b.index);
-      if (got) { RR.bus.emit('ui:click'); this.flash(`Sold ${it.name}`, got); }
+      if (inv.grid[index] !== obj) return;
+      const got = inv.sell(index, n);
+      if (got) { RR.bus.emit('ui:click'); this.flash(`Sold ${what}`, got); }
     };
-    if ((RR.RARITY?.[it.rarity]?.order ?? 0) >= 2 || obj.affixes) {
+    if (((RR.RARITY?.[it.rarity]?.order ?? 0) >= 2 && (n > 1 || RR.GEAR_TYPES.includes(it.type))) || obj.affixes) {
       this.tip.hide();
-      this.confirmBox = RR.UIKit.confirm(this, `Sell ${it.name} for ${v} gold?`, () => { this.confirmBox = null; doSell(); }, () => { this.confirmBox = null; }, { yes: 'Sell', no: 'Keep' });
+      this.confirmBox = RR.UIKit.confirm(this, `Sell ${what} for ${v} gold?`, () => { this.confirmBox = null; doSell(); }, () => { this.confirmBox = null; }, { yes: 'Sell', no: 'Keep' });
     } else doSell();
   }
 

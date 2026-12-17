@@ -351,6 +351,23 @@
         item = UIKit.itemOf(s);
         c.slotObj = s; c.item = item;
         c.setIcon(item?.icon); c.setCount(s && typeof s === 'object' ? s.qty : 0); c.setRarity(item?.rarity);
+        c.setMark(s && item ? (s.lock ? 'lock' : s.junk ? 'junk' : s.fresh ? 'fresh' : null) : null);
+        return c;
+      };
+      // Corner mark: a gold padlock (locked), a grey cross (junk) or a bright dot (new).
+      let marks = null, mark = null;
+      c.setMark = (m) => {
+        if (m === mark) return c;
+        mark = m;
+        if (!marks) c.add(marks = scene.add.graphics());
+        marks.clear();
+        const art = { lock: [C.goldHi, ['.###.', '.#.#.', '#####', '#####', '#####']], junk: [0xb0a8a0, ['#...#', '.#.#.', '..#..', '.#.#.', '#...#']], fresh: [0xfff0c0, ['.#.', '###', '.#.']] }[m];
+        if (!art) return c;
+        marks.fillStyle(C.ink, 1);
+        const px = (f) => art[1].forEach((r, yy) => [...r].forEach((ch, xx) => { if (ch === '#') f(3 + xx, 3 + yy); }));
+        px((x, y) => marks.fillRect(x - 1, y - 1, 3, 3));
+        marks.fillStyle(art[0], 1);
+        px((x, y) => marks.fillRect(x, y, 1, 1));
         return c;
       };
       if (o.interactive || o.onClick || o.onHover) {

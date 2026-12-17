@@ -46,7 +46,7 @@ RR.Craft = {
       if (!RR.GEAR_TYPES.includes(RR.ITEMS[i].type)) { inv.remove(i, n); return; }
       for (let k = 0; k < n; k++) { // gear: use the plainest copy, and keep its reforging and affixes
         const at = inv.grid.map((x, j) => [x, j]).filter(([x]) => x && x.id === i)
-          .sort(([a], [b]) => (a.up || 0) - (b.up || 0) || (a.affixes?.length || 0) - (b.affixes?.length || 0))[0];
+          .sort(([a], [b]) => !!a.lock - !!b.lock || (a.up || 0) - (b.up || 0) || (a.affixes?.length || 0) - (b.affixes?.length || 0))[0];
         const used = inv.removeAt(at[1], 1);
         if (used && (used.up || used.affixes)) carry = used;
       }

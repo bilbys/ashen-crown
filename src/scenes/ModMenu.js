@@ -71,7 +71,7 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
   itemRows() {
     const all = Object.values(RR.ITEMS), order = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
     const list = (is, qty = 1) => () => all.filter(is).sort((a, b) => order.indexOf(a.rarity) - order.indexOf(b.rarity) || (a.name < b.name ? -1 : 1))
-      .map((it) => ({ label: it.name, color: RR.UIKit.rarity(it.rarity).color, run: () => RR.Admin.act.give(it.id, Math.min(qty, it.stack || 1)), hint: qty > 1 && it.stack > 1 ? `Gives ${Math.min(qty, it.stack)}` : undefined }));
+      .map((it) => ({ label: it.name, color: RR.UIKit.rarity(it.rarity).color, run: () => RR.Admin.act.give(it.id, Math.min(qty, RR.Inventory.stackMax(it.id))), hint: qty > 1 && it.stack > 1 ? `Gives ${qty}` : undefined }));
     const of = (type) => (it) => it.type === type && !it.recipe;
     return [
       { label: 'Legendary blades', sub: list((it) => it.type === 'weapon' && it.legendary) },

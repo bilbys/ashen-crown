@@ -253,8 +253,8 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
   // ------------------------------------------------------------ the dock (bottom-centre): hotbar sockets | health orb | spell sockets
   // Art: assets/ui/dock/*.png (tools/make-dock-art.js). Keys sit on small tabs under each socket and follow RR.Keys.
   dockGeom() {
-    const cx = Math.round(RR.VIEW_W / 2), H = RR.VIEW_H, SW = 24, gap = 2;
-    return { cx, H, SW, gap, oy: H - 22, sy: H - 31, left: cx - 25 - (4 * SW + 3 * gap), right: cx + 25 };
+    const cx = Math.round(RR.VIEW_W / 2), H = RR.VIEW_H, SW = 20, gap = 2, S = 16; // SW: socket, S: the slot inside it
+    return { cx, H, SW, gap, S, oy: H - 22, sy: H - 27, left: cx - 25 - (4 * SW + 3 * gap), right: cx + 25 };
   }
   keyTab(x, y, label) { // a small plate with the key, centred on x
     const K = RR.UIKit, t = K.text(this, 0, 0, label, { font: 'small', color: K.colors.goldHi, align: 'center', fx: 'none' });
@@ -266,13 +266,14 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
   }
   buildHotbar() {
     const K = RR.UIKit, D = this.dockGeom();
-    K.nine(this, D.left - 7, D.H - 34, D.right + 2 * D.SW + D.gap + 7 - (D.left - 7), 33, 'ui/dock/plate');
+    this.pipX = D.right + 2 * D.SW + D.gap + 4; // roll marks, right of the spells
+    K.nine(this, D.left - 6, D.H - 30, this.pipX + 18 - (D.left - 6), 29, 'ui/dock/plate');
     this.hotTabs = [];
     this.hot = [0, 1, 2, 3].map((i) => {
       const x = D.left + i * (D.SW + D.gap);
-      this.add.image(x, D.sy, 'ui/dock/socket').setOrigin(0);
-      const s = K.slot(this, x + 2, D.sy + 2);
-      this.hotTabs.push(this.keyTab(x + D.SW / 2, D.sy + 21, RR.Keys.label(`hot${i + 1}`)));
+      K.nine(this, x, D.sy, D.SW, D.SW, 'ui/dock/socket');
+      const s = K.slot(this, x + 2, D.sy + 2, { size: D.S });
+      this.hotTabs.push(this.keyTab(x + D.SW / 2, D.sy + 18, RR.Keys.label(`hot${i + 1}`)));
       return s;
     });
     // the health orb
@@ -286,9 +287,9 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.orbShown = -1;
     this.listen('keys:changed', () => {
       this.hotTabs.forEach((t, i) => t.destroy());
-      this.hotTabs = this.hot.map((s, i) => this.keyTab(s.x - 2 + D.SW / 2, D.sy + 21, RR.Keys.label(`hot${i + 1}`)));
+      this.hotTabs = this.hot.map((s, i) => this.keyTab(s.x - 2 + D.SW / 2, D.sy + 18, RR.Keys.label(`hot${i + 1}`)));
       this.spellTabs?.forEach((t) => t.destroy());
-      this.spellTabs = this.spells?.map((o, i) => { const t = this.keyTab(o.slot.x - 2 + D.SW / 2, D.sy + 21, RR.Keys.label(`spell${i + 1}`)); this.spellBox.add(t); return t; });
+      this.spellTabs = this.spells?.map((o, i) => { const t = this.keyTab(o.slot.x - 2 + D.SW / 2, D.sy + 18, RR.Keys.label(`spell${i + 1}`)); this.spellBox.add(t); return t; });
     });
   }
 
@@ -328,11 +329,11 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.spellTabs = [];
     this.spells = ['spell1', 'spell2'].map((act, i) => {
       const x = D.right + i * (D.SW + D.gap);
-      const sock = this.add.image(x, D.sy, 'ui/dock/socket').setOrigin(0);
-      const slot = K.slot(this, x + 2, D.sy + 2);
+      const sock = K.nine(this, x, D.sy, D.SW, D.SW, 'ui/dock/socket');
+      const slot = K.slot(this, x + 2, D.sy + 2, { size: D.S });
       const sweep = this.add.graphics().setPosition(slot.x, slot.y);
       const flash = this.add.graphics().setPosition(slot.x, slot.y);
-      const tab = this.keyTab(x + D.SW / 2, D.sy + 21, RR.Keys.label(act));
+      const tab = this.keyTab(x + D.SW / 2, D.sy + 18, RR.Keys.label(act));
       this.spellTabs.push(tab);
       this.spellBox.add([sock, slot, sweep, flash, tab]);
       return { slot, sweep, flash, cd: -1, def: null, dim: null };
@@ -370,9 +371,9 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
       if (cd === sp.cd && dim === sp.dim) return;
       sp.cd = cd; sp.dim = dim;
       const g = sp.sweep.clear();
-      if (dim) g.fillStyle(0x0a1430, 0.55).fillRect(2, 2, 16, 16);
+      if (dim) g.fillStyle(0x0a1430, 0.55).fillRect(1, 1, 14, 14);
       if (cd <= 0) return;
-      const c = 10, half = 8, pt = (t) => {
+      const c = 8, half = 7, pt = (t) => {
         const a = -Math.PI / 2 + t * Math.PI * 2, k = half / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
         return { x: c + Math.cos(a) * k, y: c + Math.sin(a) * k };
       };
@@ -391,7 +392,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     if (i < 0 && fail && e?.reason === 'none') i = this.spells.findIndex((sp) => !sp.def);
     const sp = this.spells[i];
     if (!sp) return;
-    sp.flash.clear().lineStyle(1, fail ? 0xff4a3a : 0xf0d080, 1).strokeRect(1.5, 1.5, 17, 17);
+    sp.flash.clear().lineStyle(1, fail ? 0xff4a3a : 0xf0d080, 1).strokeRect(0.5, 0.5, 15, 15);
     if (fail) sp.flash.fillStyle(0xa3201c, 0.35).fillRect(2, 2, 16, 16);
     sp.flash.setAlpha(1);
     this.tweens.killTweensOf(sp.flash);
@@ -411,7 +412,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this._rollKey = key;
     const C = RR.UIKit.colors, g = this.rollPips.clear();
     for (let i = 0; i < max; i++) {
-      const x = 130 + i * 6, y = 10;
+      const x = this.pipX + (i % 2) * 7, y = RR.VIEW_H - 25 + Math.floor(i / 2) * 8;
       g.fillStyle(C.ink, 1).fillRect(x - 1, y - 1, 6, 7);
       g.fillStyle(0x3a3440, 1).fillRect(x, y, 4, 5);
       if (i < left) g.fillStyle(C.stamina, 1).fillRect(x, y, 4, 5).fillStyle(0xe8e0a8, 1).fillRect(x, y, 4, 1);
@@ -459,15 +460,13 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.tweens.chain({ targets: this.discovery, tweens: [{ alpha: 1, y: 86, duration: 500, ease: 'Quad.easeOut' }, { alpha: 0, duration: 900, delay: 2400 }] });
   }
 
-  // ------------------------------------------------------------ key hints (a column at the left, under the vitals; fade after a while)
+  // ------------------------------------------------------------ key hints (bottom left, small; fade after a while)
   buildHints() {
-    const K = RR.UIKit;
-    const c = this.add.container(5, 64);
-    let y = 0;
-    [[RR.Keys.label('inventory'), 'Satchel'], [RR.Keys.label('atlas'), 'Atlas'], [RR.Keys.label('quests'), 'Quests'], [RR.Keys.label('skills'), 'Skills'], ['Esc', 'Menu']].forEach(([k, label]) => {
-      const cap = K.keycap(this, 0, y, k);
-      c.add([cap, K.text(this, cap.w + 3, y + 3, label, { font: 'small', color: K.colors.muted, fx: 'outline' })]);
-      y += 14;
+    const K = RR.UIKit, list = [['inventory', 'Satchel'], ['atlas', 'Atlas'], ['quests', 'Quests'], ['skills', 'Skills']];
+    const c = this.add.container(4, RR.VIEW_H - 4 - list.length * 8).setAlpha(0.85);
+    list.forEach(([act, label], i) => {
+      const k = K.text(this, 0, i * 8, RR.Keys.label(act), { font: 'small', color: K.colors.goldHi, fx: 'outline' });
+      c.add([k, K.text(this, 12, i * 8, label, { font: 'small', color: K.colors.muted, fx: 'outline' })]);
     });
     this.tweens.add({ targets: c, alpha: 0, delay: 30000, duration: 2000 });
   }

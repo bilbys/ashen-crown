@@ -336,19 +336,22 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
   }
   handleEsc() { if (!this.pick) return false; this.select(null); return true; }
 
-  // ------------------------------------------------------------ faction standing (top left)
+  // ------------------------------------------------------------ faction standing: inked on the map sheet itself (the bottom right sea
+  // corner; the other corners hold the title, the compass and the scale), so it pans and zooms with the map. H hides it.
   buildStanding() {
-    const K = RR.UIKit, C = K.colors, ids = Object.keys(RR.Rep ? RR.FACTIONS : {}), w = 122, h = ids.length * 22 + 14;
-    this.standing = this.add.container(6, 6);
-    this.uiL.add(this.standing);
+    const K = RR.UIKit, C = K.colors, A = RR.AtlasMap, ids = Object.keys(RR.Rep ? RR.FACTIONS : {}), INK = C.parchmentInk, RUBRIC = 0x8a2a18;
+    const w = 124, h = ids.length * 25 + 16;
+    this.standing = this.add.container(this.map.W - A.M - w - 10, this.map.H - A.M - h - 8);
+    this.mapL.add(this.standing);
     this.standing.box = { w, h };
-    this.standing.add(K.panel(this, 0, 0, w, h));
+    this.standing.add(K.text(this, 0, 0, 'STANDING', { font: 'script', color: RUBRIC, fx: 'halo', letterSpacing: 1 }));
     ids.forEach((id, i) => {
-      const f = RR.FACTIONS[id], t = RR.Rep.tierInfo(id), v = RR.Rep.get(id), y = 8 + i * 22, x0 = 29, bw = 84;
+      const f = RR.FACTIONS[id], t = RR.Rep.tierInfo(id), v = RR.Rep.get(id), y = 14 + i * 25, x0 = 20, bw = 100;
       const bar = this.add.graphics(), mid = x0 + bw / 2, len = Math.round(Math.abs(v) / 100 * (bw / 2));
-      bar.fillStyle(C.ink, 1).fillRect(x0 - 1, y + 15, bw + 2, 4).fillStyle(C.ironMid, 1).fillRect(x0, y + 16, bw, 2);
-      bar.fillStyle(t.color, 1).fillRect(v < 0 ? mid - len : mid, y + 16, len, 2).fillStyle(C.boneDim, 1).fillRect(mid, y + 15, 1, 4);
-      this.standing.add([this.add.image(17, y + 10, f.crest), K.text(this, x0, y + 1, f.name.toUpperCase(), { font: 'small', color: C.bone }), K.text(this, x0, y + 8, t.name.toUpperCase(), { font: 'small', color: t.color }), bar]);
+      bar.fillStyle(INK, 0.35).fillRect(x0, y + 20, bw, 1).fillStyle(INK, 1).fillRect(mid, y + 18, 1, 4); // a ruled line and its middle
+      bar.fillStyle(t.color, 1).fillRect(v < 0 ? mid - len : mid, y + 19, len, 2);
+      this.standing.add([this.add.image(8, y + 9, f.crest).setAlpha(0.9), K.text(this, x0, y, f.name, { font: 'script', color: INK, fx: 'halo' }),
+        K.text(this, x0, y + 11, t.name, { font: 'small', color: INK }), bar]);
     });
     this.standing.setVisible(ids.length > 0 && !RR.AtlasScene.hideStanding);
   }
@@ -360,8 +363,9 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
   }
   // The faction row under the cursor, shaped like a map mark so showTip can draw it.
   standingAt(sx, sy) {
-    const S = this.standing, ids = Object.keys(RR.FACTIONS || {}), i = Math.floor((sy - S.y - 7) / 22);
-    if (!S.visible || sx < S.x || sx >= S.x + S.box.w || sy < S.y || sy >= S.y + S.box.h) return null;
+    const S = this.standing, ids = Object.keys(RR.FACTIONS || {}), z = this.ZOOMS[this.zi];
+    const mx = this.vx + (sx - RR.VIEW_W / 2) / z, my = this.vy + (sy - RR.VIEW_H / 2) / z, i = Math.floor((my - S.y - 14) / 25);
+    if (!S.visible || mx < S.x || mx >= S.x + S.box.w || my < S.y + 12 || my >= S.y + S.box.h) return null;
     const id = ids[Math.max(0, Math.min(ids.length - 1, i))], pct = Math.round((RR.Rep.tierInfo(id).price - 1) * 100);
     this.repTips = this.repTips || {};
     return this.repTips[id] = this.repTips[id] || { kind: 'faction', tip: [`${RR.FACTIONS[id].name}: ${RR.Rep.get(id)}`, `${RR.FACTIONS[id].about} ${pct ? `Their prices: ${pct > 0 ? '+' : ''}${pct}%.` : ''}`.trim()] };

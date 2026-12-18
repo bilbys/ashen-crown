@@ -46,7 +46,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 3. **Press the left mouse button for light attacks.** Light attacks chain into a combo of three hits (four with the *Fourth Cut* skill).
 4. **Hold the right mouse button for a heavy attack.** It is slow, but it hits hard and breaks a foe's balance. A foe that loses its balance staggers and is open to more hits.
 5. **Press Space (or Shift) to roll.** A roll makes you untouchable for a moment. Rolling just as a blow lands is a *perfect dodge*, and some skills reward it.
-6. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks beside it show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row.
+6. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks at the right end of the dock show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row.
 7. **Read your foes.** Most enemies flash or wind up before a big attack. A red ring on the ground marks where something is about to land.
 
 > **Tip:** Burning, frost, poison and bleeding all work on foes, and on you. Fire slowly burns, frost slows or freezes, poison wears you down, and bleeding hurts more when you move.
@@ -145,7 +145,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Weeping Fen** and **Sunken Coast** (tier 2).
    - **Bone Fields**, **Frostfang Peaks**, **The Pale Wood** and **The Hollow Sea** (tier 3).
    - **The Wyrmspine**, **Blackspire** and **The Drowned City** (tier 4). The Drowned City is reached by ferry from the Sunken Coast lighthouse.
-2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Press **H** to see your standing with each faction.
+2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is inked in the bottom right corner of the map; **H** hides it.
 3. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
 4. **Drop your own pin.** Right-click anywhere on the Atlas to place a pin. A gold dashed line leads to it, and the pin disappears when you arrive. Right-click the pin to remove it.
 5. **Look for secrets.** Some walls are fake, some paths hide in the trees, and cracked walls break under a heavy attack. Lysa the bard's songs and old notes hint at where they are.
@@ -184,7 +184,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 1. **Visit the vendors.** Brann the smith sells arms and armour, Old Nettle sells potions, and Pell Marrow sells goods. More traders wait in the later regions.
 2. **Buy and sell.** Left-click buys or sells one item. Hold Shift to buy five or sell a whole stack.
-3. **Watch your standing.** There are three factions: **Hollowmere**, **The Hunters** and **The Ashen Cult**. Your deeds move each one from *Hated* through *Distrusted*, *Neutral* and *Friendly* to *Honoured*. Good standing lowers prices and unlocks extra stock. Press H in the Atlas to see it.
+3. **Watch your standing.** There are three factions: **Hollowmere**, **The Hunters** and **The Ashen Cult**. Your deeds move each one from *Hated* through *Distrusted*, *Neutral* and *Friendly* to *Honoured*. Good standing lowers prices and unlocks extra stock. It is written in the bottom right corner of the Atlas.
 
 ---
 

@@ -154,6 +154,15 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 4. **Drop your own pin.** Right-click anywhere on the Atlas to place a pin. A gold dashed line leads to it, and the pin disappears when you arrive. Right-click the pin to remove it.
 5. **Look for secrets.** Some walls are fake, some paths hide in the trees, and cracked walls break under a heavy attack. Lysa the bard's songs and old notes hint at where they are.
 6. **Enter buildings.** Doors in towns open with E. Hollowmere alone has the tavern, smithy, chapel, general store, apothecary, Reeve's Hall and more.
+7. **Watch for world events.** Every few minutes out in the open, something happens, and a message tells you what:
+   - **Ash Storm:** heavy ash for three minutes. Foes see only half as far, so you can slip past them, and glowing heaps of ash appear near you. Search them (E) for gold and an item.
+   - **Blood Moon:** only at night, until dawn. The sky turns red, and foes have more health and hit harder, but they give more experience and better loot.
+   - **Wandering Merchant:** Vesk stops on a road near you for five minutes with rare gear. The Atlas marks him with a small sack.
+8. **Beware the world bosses.** Three great foes walk set routes through the wild land, back and forth, and never enter a town:
+   - **The Blight Marshal**, between Hollowmere, the Bone Fields and the Wyrmspine.
+   - **The Cinder Colossus**, from the Elder Downs past Frostfang to Blackspire.
+   - **The Penitent in Chains**, between the Sunken Coast and the Weeping Fen.
+   When one walks near you, the Atlas shows it with a red skull. Each fights like a boss, drops gold, good gear and a trophy, and returns after half an hour.
 
 > **Tip:** Time passes outdoors. Nights are darker, and lit windows and lamps matter more.
 
@@ -188,7 +197,8 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 1. **Visit the vendors.** Brann the smith sells arms and armour, Old Nettle sells potions, and Pell Marrow sells goods. More traders wait in the later regions.
 2. **Buy and sell.** Left-click buys or sells one item. Hold Shift to buy five or sell a whole stack.
-3. **Watch your standing.** There are three factions: **Hollowmere**, **The Hunters** and **The Ashen Cult**. Your deeds move each one from *Hated* through *Distrusted*, *Neutral* and *Friendly* to *Honoured*. Good standing lowers prices and unlocks extra stock. It is written in the bottom right corner of the Atlas.
+3. **Take bounties.** The bounty board in Reeve's Hall posts three bounties each day: two kinds of foe to thin out, and one world boss. Kills count once a bounty is posted, so read the board first. Come back to claim gold and Hollowmere standing.
+4. **Watch your standing.** There are three factions: **Hollowmere**, **The Hunters** and **The Ashen Cult**. Your deeds move each one from *Hated* through *Distrusted*, *Neutral* and *Friendly* to *Honoured*. Good standing lowers prices and unlocks extra stock. It is written in the bottom right corner of the Atlas.
 
 ---
 

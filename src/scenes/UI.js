@@ -570,7 +570,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
   }
 
   layoutToasts() {
-    let y = RR.VIEW_H - 37; // above the dock
+    let y = RR.VIEW_H - 4 - 4 * 8 - 4; // above the key hints at the bottom left (buildHints)
     for (let i = this.toasts.length - 1; i >= 0; i--) { y -= this.toasts[i].h + 1; this.toasts[i].y = y; }
   }
 

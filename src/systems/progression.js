@@ -54,7 +54,7 @@ RR.Progress = {
     const base = T.kill[k] * (1 + 0.25 * (t - k));
     const mul = enemy.type === 'boss_isildur' ? T.isildur : enemy.boss ? T.boss : enemy.elite ? T.elite : enemy.small ? 0.4 : 1;
     const over = this.level - (T.levelOfTier[k] + 4 * (t - k)) - 5;
-    return Math.max(1, base * mul * (over > 0 ? Math.max(0.1, 1 - 0.15 * over) : 1));
+    return Math.max(1, base * mul * (enemy.xpMul || 1) * (over > 0 ? Math.max(0.1, 1 - 0.15 * over) : 1)); // xpMul: the blood moon
   },
   tierOf(regionId) { return Phaser.Math.Clamp(RR.regions[regionId]?.tier || RR.dungeons[regionId]?.tier || 1, 1, 4); },
   questXp(id) {

@@ -10,6 +10,7 @@ Download it from the [latest release](https://github.com/bilbys/ashen-crown/rele
 - A four-act story, side quests, and legendary blades to earn
 - Part two, the Underworld: a portal opens in Hollowmere when the story ends and leads down through the Cinder Shelf, the Bone Orchard and the Black Sun, to the last boss of the game
 - A character creator with five races and six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent and wretch
+- A living world: ash storms, blood moons, a wandering merchant, three world bosses that walk the wild roads, and a bounty board in Reeve's Hall
 - Swords, spears and warhammers, each with its own combo, and an off hand for a shield (block) or a lantern (light)
 - Levels and skills (with a Weapon Mastery page), crafting, companions, reputation, fishing, a bestiary and New Game+
 

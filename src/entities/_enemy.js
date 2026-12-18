@@ -509,7 +509,7 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
 
   // Nearest foe within aggro radius (player + allies for hostiles; hostiles for allies).
   findTarget() {
-    const aggro = this.def.aggro ?? 90;
+    const aggro = (this.def.aggro ?? 90) * (this.aggroMul ?? 1); // aggroMul: the ash storm (world_events.js)
     const from = this.ally && this.scene.player ? this.scene.player : this;
     let best = null, bestD = this.ally ? aggro * 1.4 : aggro;
     const consider = (t) => {

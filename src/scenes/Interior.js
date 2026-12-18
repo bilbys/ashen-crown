@@ -105,6 +105,11 @@ RR.Interior = RR.registerScene(class extends RR.World {
         this.npcBlockers.push(zone);
       }
       if (p.light) RR.Lights?.add?.(this, { x: x + (p.light.ox || 0), y: sy - (p.light.oy ?? 10) }, p.light);
+      if (p.onUse) { // a prop that does something (the bounty board)
+        const target = this.add.zone(x, y + 6, T, T);
+        target.active = true;
+        RR.Interact.add(this, target, { label: p.label || 'Use', range: 26, onUse: () => p.onUse(this) });
+      }
       if (p.notes && p.notes.length) {
         const target = this.add.zone(x, y + 6, T, T);
         target.active = true;

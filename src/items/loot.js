@@ -94,8 +94,9 @@ RR.Loot = {
     return entries[entries.length - 1][0];
   },
   // Rarity odds shift upward with tier and the table's bonus. Never legendary (those are found at altars).
+  bonus: 0, // added to every rarity roll (the blood moon, src/systems/world_events.js)
   pickRarity(tier = 1, bonus = 0) {
-    const t = tier + bonus;
+    const t = tier + bonus + (this.bonus || 0);
     return this.pickWeighted([['common', Math.max(8, 60 - 10 * t)], ['uncommon', 30], ['rare', 6 + 5 * t], ['epic', Math.max(0, 1 + 2 * (t - 2))]]);
   },
   gearOf(rarity) {

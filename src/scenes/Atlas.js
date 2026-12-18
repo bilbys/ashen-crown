@@ -140,6 +140,18 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
       this.tweens.add({ targets: img, scale: 1.35, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       mark({ kind: 'quest', mx: x, my: y, objs: [img], tip: [q.title || q.id, q.objective || 'Quest'] });
     });
+    // world bosses walking near you, and the wandering merchant (src/entities/world_bosses.js, src/systems/world_events.js)
+    const gs0 = RR.UIKit.gameScene(), outside = gs0?.scene.key === 'World' && gs0.player;
+    if (outside) {
+      (RR.WorldBosses?.near(gs0.player.x, gs0.player.y, 900) || []).forEach((b) => {
+        const { x, y } = A.px(b.x / RR.TILE - 0.5, b.y / RR.TILE - 0.5), img = this.add.image(0, 0, 'ui/atlas/marker_boss');
+        this.tweens.add({ targets: img, scale: 1.25, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        mark({ kind: 'boss', mx: x, my: y, objs: [img], tip: [b.name, 'A world boss walks this road'] });
+      });
+      const ped = gs0.peddler || null, ev = RR.WorldEvents?.active();
+      const at = ped?.active ? ped : ev?.id === 'peddler' ? ev.at : null;
+      if (at) { const { x, y } = A.px(at.x / RR.TILE - 0.5, at.y / RR.TILE - 0.5); mark({ kind: 'merchant', mx: x, my: y, objs: [this.add.image(0, 0, 'ui/atlas/marker_merchant')], tip: ['Vesk, a wandering merchant', 'Here for a few minutes'] }); }
+    }
     // the player
     const me = this.playerPos(), wx = me && (me.x - A.M) / A.S * RR.TILE, wy = me && (me.y - A.M) / A.S * RR.TILE;
     this.route = me ? RR.Route.toQuest(wx, wy).map((p) => A.px(p.wx, p.wy)) : [];

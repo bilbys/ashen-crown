@@ -40,6 +40,7 @@ RR.interiors.town_hall = {
     { key: 'interior/bench', tx: 8.5, ty: 14, solid: true, w: 2, sh: 6 }, { key: 'interior/bench', tx: 17.5, ty: 14, solid: true, w: 2, sh: 6 },
     { key: 'interior/rug_round', tx: 21.5, ty: 12, flat: true }, { key: 'interior/chair', tx: 21, ty: 12 }, { key: 'interior/chair', tx: 23, ty: 11, flip: true },
     { key: X('armor_stand'), tx: 10, ty: 14, solid: true, sh: 6 }, { key: X('armor_stand'), tx: 15, ty: 14, solid: true, sh: 6, flip: true },
+    { key: X('bounty_board'), tx: 2.5, ty: 10.5, label: 'Bounty board', onUse: () => RR.openScreen('Bounties') },
     { key: 'interior/notice_board', tx: 2.5, ty: 13, label: 'Read the petitions', notes: [
       'Petition: the Weeping Fen has crept another field closer. The Marrow family asks for drainage, or a boat.',
       'Petition: something knocks under the graveyard at night. Sexton Hale says it is only the frost. Hale is lying.',

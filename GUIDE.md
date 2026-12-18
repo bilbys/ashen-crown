@@ -1,6 +1,6 @@
 # How to Play Ashen Crown
 
-Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a burned kingdom, take back six lost blades, bring down the Hollow King, and then go down into the Underworld. This guide explains every part of the game, one step at a time.
+Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a burned kingdom, take back six lost blades, bring down the Hollow King, go down into the Underworld, and then climb into the Drowned Sky. This guide explains every part of the game, one step at a time.
 
 **Contents**
 - [Part 1: Getting Started](#part-1-getting-started)
@@ -18,6 +18,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 - [Part 13: Crafting, Gathering, Fishing and Your Camp](#part-13-crafting-gathering-fishing-and-your-camp)
 - [Part 14: Dungeons and the Endless Crypt](#part-14-dungeons-and-the-endless-crypt)
 - [Part 15: The Underworld](#part-15-the-underworld)
+- [Part 15b: The Drowned Sky](#part-15b-the-drowned-sky)
 - [Part 16: After the Story](#part-16-after-the-story)
 - [Part 17: Settings and Controls](#part-17-settings-and-controls)
 - [Part 18: Making It Your Own](#part-18-making-it-your-own)
@@ -179,6 +180,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Act III, The Hollow King:** the Ash Knight in Duskhold Cathedral carries the Sigil of the Crown, which opens Blackspire Keep. Corrupted Isildur waits on the Ashen Throne.
    - **Act IV:** what to do with the Crown itself. Your choice decides the ending.
    - **Act V, the Underworld:** see [Part 15](#part-15-the-underworld).
+   - **Act VI, the Drowned Sky:** see [Part 15b](#part-15b-the-drowned-sky).
 5. **Do side quests.** Every region has its own, and they pay in gold, gear, standing and companions.
 
 ---
@@ -260,7 +262,21 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    3. **The Black Sun:** home of Vael, the last and largest boss of the game.
 3. **Keep your torment down.** A torment meter rises the whole time you are below, and faster when you are hit. Kills, blue ward fires and the bonfire calm it. If it reaches the top, the Pit sends hunters after you.
 4. **Mind the vents.** Glowing cracks in the ground blow a pillar of fire a second later. The fire burns foes too, so lure them over the cracks.
-5. **Beat Vael.** He drops the Crown of the Black Sun, and the ending plays.
+5. **Beat Vael.** He drops the Crown of the Black Sun, and the story goes on above.
+
+---
+
+## Part 15b: The Drowned Sky
+
+1. **Climb the light.** After Vael, a column of light stands in Lantern Square, beside the portal (and one where Vael fell). Press **E** by it to go up. Act VI begins.
+2. **Cross the three lands:**
+   1. **The Hanging Isles:** islands of stone joined by narrow bridges. Three dark beacons stand on the west, east and north isles. Light one, beat the keepers the storm sends, and it burns. When all three burn, the gate to the citadel opens.
+   2. **The Storm Citadel:** home of Ister, the Tempest Warden. Beat him to open the gate to the throne.
+   3. **The First Throne:** home of Aurel, the Drowned King, the last boss of the game.
+3. **Mind the edges.** You can step off an isle. A fall costs some health, and you wake on the last firm stone you stood on. A dodge roll carries you over a gap of a tile or two.
+4. **Brace against the wind.** On the isles and the throne the air streaks, then a gust pushes you for a few seconds. Hold block with a shield to stand firm, or keep stone behind you.
+5. **Stay clear of tall metal.** In the citadel, lightning goes to the brass rods: a ring marks the rod, then the bolt falls. It hurts foes too, so lead them under it.
+6. **Beat Aurel.** He drops the Crown of the First King, and the last ending plays.
 
 ---
 

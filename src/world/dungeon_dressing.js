@@ -26,6 +26,9 @@ RR.Depths = (() => {
     uw_shelf: { pool: ['chain', 'chain', 'weapons'], every: 0.3, webs: 0, sconce: 0xff6a3a },
     uw_orchard: { pool: ['alcove_crypt', 'roots', 'chain', 'roots'], every: 0.45, webs: 0.4, sconce: 0xe0a080 },
     uw_sun: { pool: ['alcove_knight', 'chain', 'chain'], every: 0.35, webs: 0, sconce: 0xff5a3a },
+    sky_isles: { pool: [], every: 0, webs: 0, sconce: 0xe0ecff },
+    sky_citadel: { pool: [], every: 0, webs: 0, sconce: 0x8ab0ff },
+    sky_throne: { pool: [], every: 0, webs: 0, sconce: 0xe0ecff },
     hollow_throne: { pool: ['alcove_knight', 'chain', 'sconce', 'chain'], every: 0.4, webs: 0.3, sconce: 0x9a8ad0 },
   };
   const MAX_SCONCES = 12;
@@ -126,7 +129,7 @@ RR.Depths = (() => {
     const worn = wornPath(rows, isWall);
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const ch = at(x, y), secret = ch === 'G' || ch === 'Q';
-      if ((isWall(x, y) && !secret) || ch === '<') continue;
+      if ((isWall(x, y) && !secret) || ch === '<' || ch === 'ѵ' || ch === 'ѫ') continue; // open sky and bridges: src/world/sky.js
       const px = x * T, py = y * T, k = secret ? '@' : kind(x, y), h = hash(x, y, 4), h2 = hash(x, y, 5);
       const floor = () => {
         stamp(g, F, h < 0.84 ? Math.floor(h2 * 4) : h < 0.97 ? 4 + Math.floor(h2 * 3) : 7, 0, px, py);

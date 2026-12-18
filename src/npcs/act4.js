@@ -2,7 +2,7 @@
 //   RR.Act4.sync()             sets the chapter flags from what has really happened (bosses dead, crypt depth); safe to call any time
 //   RR.Act4.cryptDepth()       deepest floor of the Endless Crypt reached so far
 //   RR.Act4.choose(id)         'quench' | 'guard' | 'wear': decides the last shard, then queues the epilogue
-//   RR.Act4.pages(id)          the cards of an ending: [{art, title?, text}]; id may also be 'nameless' (after the Crownless King) or 'underworld' (after Vael)
+//   RR.Act4.pages(id)          the cards of an ending: [{art, title?, text}]; id may also be 'nameless' (after the Crownless King) 'underworld' (after Vael) or 'sky' (after Aurel)
 //   RR.openScreen('Epilogue', {id})   plays them
 // Events: story:act4_end {ending} (the choice), story:epilogue_done {id} (the cards were read).
 // The quests are in src/data/quests_act4.js, the conversations in src/data/dialogue_act4.js.
@@ -103,8 +103,15 @@ RR.Act4 = {
       { title: 'THE LIGHT GOES OUT', text: 'Vael does not roar. The ring breaks, and the fire runs down into the rock, and for the first time since there were kings it is simply dark at the bottom of the world.' },
       { text: 'Then the chains start to fall, all over the Pit. It sounds like rain. The rows of the Orchard stand up, look about them, and leave.' },
       { title: 'THE WAY UP', text: `You climb for a long time. In Lantern Square somebody has put a chair beside the door, and a blanket, and a bowl that is still warm. ${hero} sits down.` },
-      { title: 'ASHEN CROWN', text: 'You have beaten the game. Thank you for playing.' },
+      { title: 'NOT QUITE THE END', text: 'In the morning there is a thread of light standing in the square where the door was. It goes straight up into the clouds, and it does not come down. (Act VI: climb the light.)' },
     ].map((p) => ({ art: 'under/ending', ...p }));
+    if (id === 'sky') return [
+      { title: 'THE RAIN STOPS', text: 'Aurel lowers the old sword and looks up, as if he has heard someone call his name from a long way off. Then the rain stops, all at once, the way it does in summer.' },
+      { text: 'The clouds tear and fall away under the isles like a sheet pulled off a bed. Below them is the whole world: the fen, the peaks, the sea, a small town with a lantern in a window. It is morning in all of it.' },
+      { text: 'He sits down on his throne, which is only a chair of white stone after all, and holds out the empty crown. You do not take it. He nods, as though that was the right answer, and he is gone before the light reaches him.' },
+      { title: 'THE WAY DOWN', text: `The light carries you down slowly. In Lantern Square there are two chairs now, and a pot of tea between them. ${hero} sits down in one, and for once nobody needs anything.` },
+      { title: 'ASHEN CROWN', text: 'You have beaten the game. Thank you for playing.' },
+    ].map((p) => ({ art: 'sky/ending', ...p }));
     const out = { // the choice itself
       quench: [
         { title: 'THE LAST OF THE OLD SUN', text: 'Ysolde lets you do it. The shard goes into the flame, and for one breath the chapel is brighter than noon. Everyone there sees the same thing: a man with no crown, walking away from them down a long road, not looking back. Then there is a hiss, and a smell of rain.' },

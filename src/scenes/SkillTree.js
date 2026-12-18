@@ -1,4 +1,5 @@
 // Skill tree (K): three constellations over a cold sky. A sword (Blade), a flame (Arcane) and a tree (Survival).
+// Tab (or the tab in the top right corner) turns to the second page, Weapon Mastery (RR.SKILL_PAGES).
 // Hover or WASD/arrows pick a star; hold the mouse button, Enter or Space to learn it. R re-kindles all points for gold,
 // only next to a fire. Data: src/data/skills.js. Rules: RR.Progress. Art: assets/growth/ (tools/make-growth-art.js).
 RR.SkillTree = RR.registerScene(class extends Phaser.Scene {
@@ -9,7 +10,8 @@ RR.SkillTree = RR.registerScene(class extends Phaser.Scene {
     K.init(this);
     this.low = RR.LOW_FX || RR.Settings.get().lowFx;
     this.HOLD_MS = 380; this.holding = null; this.dialog = null;
-    this.add.image(0, 0, 'growth/sky').setOrigin(0).setInteractive(); // also blocks clicks to the game below
+    this.sky = this.add.image(0, 0, 'growth/sky').setOrigin(0).setInteractive(); // also blocks clicks to the game below
+    this.page = 0;
     this.twinkles();
     this.links = this.add.graphics();
     this.ring = this.add.graphics().setDepth(20);
@@ -17,8 +19,11 @@ RR.SkillTree = RR.registerScene(class extends Phaser.Scene {
     Object.entries(RR.SKILL_BRANCHES).forEach(([id, b], i) => {
       const t = K.text(this, b.x, 4, b.name.toUpperCase(), { font: 'title', align: 'center', color: b.color });
       const n = K.text(this, b.x + Math.ceil(t.width / 2) + 5, 10, '', { font: 'small', color: C.boneDim, fx: 'outline' });
-      b.countText = n; b.order = i; b.id = id;
+      b.countText = n; b.order = i; b.id = id; b.titleText = t; b.page = b.page || 0;
     });
+    // the page tab, top right: names the other page
+    this.pageTab = K.text(this, 474, 4, '', { font: 'small', color: C.boneDim, align: 'right', fx: 'outline' }).setDepth(30).setInteractive({ useHandCursor: true });
+    this.pageTab.on('pointerdown', () => !this.dialog && this.setPage(1 - this.page));
 
     this.nodes = {};
     Object.values(RR.SKILLS).forEach((p) => this.buildNode(p));
@@ -32,8 +37,25 @@ RR.SkillTree = RR.registerScene(class extends Phaser.Scene {
     // start on something useful: the first star that can be learned, else the first root
     const first = Object.keys(RR.SKILLS).find((id) => RR.Progress.canTake(id).ok) || 'keen_edge';
     this.select(first, true);
-    this.refresh();
+    this.setPage(this.pageOf(first), true);
     this.cameras.main.fadeIn(160, 7, 6, 12);
+  }
+
+  pageOf(id) { return RR.SKILL_BRANCHES[RR.SKILLS[id].branch].page || 0; }
+
+  // Show one page of the sky: its stars, titles and threads.
+  setPage(n, quiet) {
+    this.page = n;
+    this.sky.setTexture(RR.SKILL_PAGES[n].sky);
+    Object.values(RR.SKILL_BRANCHES).forEach((b) => { const on = b.page === n; b.titleText.setVisible(on); b.countText.setVisible(on); });
+    Object.values(this.nodes).forEach(({ p, glow, star, icon, pips }) => { const on = this.pageOf(p.id) === n; [glow, star, icon, pips].forEach((o) => o.setVisible(on)); });
+    this.pageTab.setText(`TAB  ${RR.SKILL_PAGES[1 - n].name} >`);
+    if (this.pageOf(this.sel) !== n) {
+      const ids = Object.keys(RR.SKILLS).filter((id) => this.pageOf(id) === n);
+      this.select(ids.find((id) => RR.Progress.canTake(id).ok) || ids[0], true);
+    }
+    if (!quiet) RR.bus.emit('ui:click', {});
+    this.refresh();
   }
 
   // A few stars that breathe.
@@ -76,7 +98,7 @@ RR.SkillTree = RR.registerScene(class extends Phaser.Scene {
         pips.fillStyle(C.ink, 1).fillRect(x0 - 1, y - 1, p.ranks * 4 + 1, 5);
         for (let i = 0; i < p.ranks; i++) pips.fillStyle(i < rank ? C.goldHi : 0x4a4454, 1).fillRect(x0 + i * 4, y, 3, 3);
       }
-      p.req.forEach((r) => this.drawLink(RR.SKILLS[r], p, br));
+      if (this.pageOf(p.id) === this.page) p.req.forEach((r) => this.drawLink(RR.SKILLS[r], p, br));
     });
     Object.values(RR.SKILL_BRANCHES).forEach((b) => { const n = P.branchPoints(b.id); b.countText.setText(n ? String(n) : ''); });
     this.refreshPanel();
@@ -141,6 +163,7 @@ RR.SkillTree = RR.registerScene(class extends Phaser.Scene {
     const from = RR.SKILLS[this.sel];
     let best = null, bd = Infinity;
     Object.values(RR.SKILLS).forEach((p) => {
+      if (this.pageOf(p.id) !== this.page) return;
       const ax = p.x - from.x, ay = p.y - from.y, along = ax * dx + ay * dy, side = Math.abs(ax * dy - ay * dx);
       if (along <= 3) return;
       const d = along + side * 2.2;
@@ -154,6 +177,7 @@ RR.SkillTree = RR.registerScene(class extends Phaser.Scene {
     const dir = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }[e.code];
     if (dir) { this.step(...dir); return; }
     if (e.repeat) return;
+    if (e.code === 'Tab') { e.preventDefault?.(); this.setPage(1 - this.page); return; }
     if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE' || e.code === 'NumpadEnter') this.press('key', e.timeStamp);
     if (e.code === 'KeyR') this.askRespec();
   }

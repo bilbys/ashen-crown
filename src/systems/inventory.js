@@ -12,7 +12,7 @@ RR.BAG = { row: 6, max: 60, cost: (level) => 40 + 30 * level };
 // Satchel categories, in tab order. Anything unknown counts as a key item, so nothing can go missing.
 RR.BAG_CATS = [
   { id: 'all', name: 'Satchel' },
-  { id: 'weapon', name: 'Weapons', types: ['weapon'] },
+  { id: 'weapon', name: 'Weapons and shields', types: ['weapon', 'offhand'] },
   { id: 'armor', name: 'Armor', types: ['helm', 'chest', 'gloves', 'boots'] },
   { id: 'jewel', name: 'Rings and relics', types: ['ring', 'relic'] },
   { id: 'potion', name: 'Potions and food', types: ['consumable'] },
@@ -20,8 +20,8 @@ RR.BAG_CATS = [
   { id: 'key', name: 'Key items', types: ['key'] },
 ];
 RR.BAG_SORTS = { type: 'By type', rarity: 'By rarity', value: 'By value', newest: 'Newest' };
-RR.EQUIP_SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring1', 'ring2', 'relic1', 'relic2'];
-RR.EQUIP_SLOT_TYPE = { weapon: 'weapon', helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', ring1: 'ring', ring2: 'ring', relic1: 'relic', relic2: 'relic' };
+RR.EQUIP_SLOTS = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'ring1', 'ring2', 'relic1', 'relic2'];
+RR.EQUIP_SLOT_TYPE = { weapon: 'weapon', offhand: 'offhand', helm: 'helm', chest: 'chest', gloves: 'gloves', boots: 'boots', ring1: 'ring', ring2: 'ring', relic1: 'relic', relic2: 'relic' };
 RR.SELL_RATE = 0.3;
 RR.MAX_UPGRADE = 5;
 
@@ -334,7 +334,7 @@ RR.Inventory = {
   get sortMode() { return RR.BAG_SORTS[this.s.sortMode] ? this.s.sortMode : 'type'; },
   sort(mode = this.sortMode) {
     this.s.sortMode = mode;
-    const order = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'relic', 'consumable', 'key', 'material'];
+    const order = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'ring', 'relic', 'consumable', 'key', 'material'];
     const type = (s) => order.indexOf(this.def(s.id)?.type), rar = (s) => RR.RARITY[this.def(s.id)?.rarity]?.order ?? 0;
     const each = (s) => this.sellValue({ ...s, qty: 1 }), name = (s) => this.def(s.id)?.name || s.id;
     const by = {
@@ -497,7 +497,7 @@ RR.Inventory = {
   // ---------- blacksmith reforging (+1..+5): weapons gain damage, armor pieces gain armor
   canUpgrade(slotObj) {
     const it = this.def(slotObj?.id);
-    return !!it && ['weapon', 'helm', 'chest', 'gloves', 'boots'].includes(it.type) && (slotObj.up || 0) < RR.MAX_UPGRADE;
+    return !!it && ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots'].includes(it.type) && (slotObj.up || 0) < RR.MAX_UPGRADE;
   },
   upgradeStats(base, up) {
     if (base.type === 'weapon') return { damage: Math.max(up, Math.round((base.stats.damage || 0) * 0.07 * up)) };
@@ -619,6 +619,7 @@ RR.Stats = {
     out.poisonResist = Math.min(1, Math.max(0, out.poisonResist));
     out.rolls = Math.min((RR.PLAYER_TUNING?.roll.maxRolls || 5) - 1, Math.max(0, out.rolls));
     out.weapon = weapon;
+    out.offhand = inv.itemOf(inv.equipment.offhand) || null;
     out.legendary = weapon?.effect || null;
     return out;
   },

@@ -1,4 +1,4 @@
-// Skill tree data (GROWTH team): three constellations of twelve perks. Effects live in src/systems/progression.js
+// Skill tree data (GROWTH team): three constellations of twelve perks, and Weapon Mastery on a second page (`page: 1`). Effects live in src/systems/progression.js
 // (RR.Perks) and src/entities/player.js; the screen is src/scenes/SkillTree.js.
 // Perk: {name, branch, x, y (position on the 480x270 sky), ranks (default 1), req: [ids, any one of them opens it],
 //   text: string or (rank) => string, stats: per-rank bonus folded into RR.Stats, capstone}
@@ -7,7 +7,9 @@ RR.SKILL_BRANCHES = {
   blade:    { name: 'Blade',    x: 82,  color: 0xf08a4a, dim: 0x5a2a20 },
   arcane:   { name: 'Arcane',   x: 240, color: 0x8ab0ff, dim: 0x2a3668 },
   survival: { name: 'Survival', x: 398, color: 0x8ad07a, dim: 0x244a34 },
+  mastery:  { name: 'Weapon Mastery', x: 240, color: 0xc8d4e8, dim: 0x343a4a, page: 1 },
 };
+RR.SKILL_PAGES = [{ name: 'Constellations', sky: 'growth/sky' }, { name: 'Weapon Mastery', sky: 'growth/sky_mastery' }];
 RR.CAPSTONE_POINTS = 10; // points in the branch before its capstone opens
 
 RR.SKILLS = {
@@ -52,5 +54,16 @@ RR.SKILLS = {
   grave_robber: { name: 'Grave Robber', branch: 'survival', x: 366, y: 68, req: ['keepers_rest'], text: 'One foe in four drops a little extra gold.' },
   last_stand: { name: 'Last Stand', branch: 'survival', x: 430, y: 68, req: ['ash_double'], text: 'A blow that would kill you leaves you with 1 health and a moment of safety. Ready again after you rest, or in 3 minutes.' },
   lantern_unquenched: { name: 'Lantern Unquenched', branch: 'survival', x: 398, y: 34, capstone: true, req: ['grave_robber', 'last_stand'], text: 'Below a third of your health, you take 20% less damage and every kill heals you.' },
+
+  // ------------------------------------------------------------------ WEAPON MASTERY (a spear and a hammer; second page)
+  arms_drill: { name: 'Arms Drill', branch: 'mastery', x: 240, y: 186, ranks: 3, text: (r) => `Spears and hammers deal ${r * 3}% more damage, and blocking costs ${r * 5}% less stamina.` },
+  long_haft: { name: 'Long Haft', branch: 'mastery', x: 192, y: 158, ranks: 2, req: ['arms_drill'], text: (r) => `Your spear reaches ${r * 3} further.` },
+  shield_wall: { name: 'Shield Wall', branch: 'mastery', x: 240, y: 150, ranks: 2, req: ['arms_drill'], text: (r) => `Your shield stops ${r * 10}% more of each blow.` },
+  heavy_hands: { name: 'Heavy Hands', branch: 'mastery', x: 288, y: 158, ranks: 2, req: ['arms_drill'], text: (r) => `Hammer swings are ${r * 8}% faster.` },
+  skewer: { name: 'Skewer', branch: 'mastery', x: 180, y: 116, req: ['long_haft'], text: 'A charged spear thrust reaches further and makes every foe it runs through bleed.' },
+  clean_parry: { name: 'Clean Parry', branch: 'mastery', x: 240, y: 110, req: ['shield_wall'], text: 'Raise your shield just as a blow lands to turn it aside: no damage, the foe reels, and your next swing is a critical blow.' },
+  aftershock: { name: 'Aftershock', branch: 'mastery', x: 300, y: 116, req: ['heavy_hands'], text: 'Half a second after a hammer slam, a wider second shockwave follows for half the damage.' },
+  keeper_light: { name: 'Keeper\'s Light', branch: 'mastery', x: 240, y: 74, req: ['skewer', 'clean_parry', 'aftershock'], text: 'Your lantern burns 40% wider, and foes inside its light take 10% more damage.' },
+  master_at_arms: { name: 'Master at Arms', branch: 'mastery', x: 240, y: 34, capstone: true, req: ['keeper_light'], text: 'The last hit of a spear or hammer combo strikes a second time, and every blow you block gives back 10 stamina.' },
 };
 Object.entries(RR.SKILLS).forEach(([id, p]) => { p.id = id; p.ranks = p.ranks || 1; p.req = p.req || []; p.icon = `growth/perks/${id}`; });

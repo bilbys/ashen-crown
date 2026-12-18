@@ -370,7 +370,8 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
       thread.fillStyle(C.goldDark, 0.45).fillRect(55, y + 11, 8, 1).fillRect(141, y + 11, 8, 1);
       thread.fillStyle(C.gold, 0.6).fillRect(63, y + 11, 1, 1).fillRect(140, y + 11, 1, 1);
     });
-    slotAt('weapon', 91, 118, 'WEAPON');
+    slotAt('weapon', 78, 118, 'MAIN');
+    slotAt('offhand', 104, 118, 'OFF');
 
     for (let i = 0; i < 4; i++) {
       const x = cx - 47 + i * 24, y = 165;

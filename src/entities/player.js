@@ -1,7 +1,9 @@
 // The player: tight 8-way movement, mouse aim, 3-hit light combo (LMB), charged heavy (hold RMB),
 // dodge roll with i-frames (Space/Shift), stamina, HP. Talks to the rest of the game via RR.bus player:* events.
 // Perks (the skill tree) hook in through `perks()`: RR.Perks in src/systems/progression.js.
-// States: idle | walk | swing | heavyCharge | heavy | roll | hurt | dead
+// States: idle | walk | swing | heavyCharge | heavy | block | roll | hurt | dead
+// Weapons carry a `class` (RR.WEAPON_CLASSES: spear, hammer; anything else swings like a sword). A shield in the off
+// hand turns the right mouse button into a block (state 'block'); a lantern widens the player's light.
 RR.PLAYER_TUNING = {
   // cancel: ms after the active frames end when the next light swing (or a roll) may cut the recovery short.
   light: { arc: 110, reach: 22, time: 250, active: 55, activeEnd: 130, cancel: 25, lunge: 70, comboWindow: 420, knock: 120 },
@@ -18,6 +20,34 @@ RR.PLAYER_TUNING = {
 
 // The fourth hit of the combo (perk Fourth Cut): a full spin.
 RR.PLAYER_TUNING.spin = { arc: 360, time: 420, active: 110, activeEnd: 230, mult: 1.7, knock: 240 };
+
+// Spear: narrow thrusts with long reach, and the charged thrust is a dash that runs through foes.
+// Hammer: slow wide swings that break balance (poise), and the charged blow is a ground slam (quake = radius) that staggers.
+RR.WEAPON_CLASSES = {
+  spear: { name: 'Spear', thrust: true, poise: 1,
+    light: { arc: 40, time: 270, active: 60, activeEnd: 140, lunge: 90, knock: 130 },
+    finisher: { arc: 30, time: 380, active: 110, activeEnd: 200, mult: 1.6, knock: 200, lunge: 150 },
+    heavy: { arc: 34, time: 470, active: 40, activeEnd: 300, mult: 2.3, knock: 220, lunge: 330, dash: true } },
+  hammer: { name: 'Warhammer', poise: 1.6,
+    light: { arc: 150, time: 380, active: 120, activeEnd: 200, mult: 1.25, knock: 210, lunge: 45 },
+    finisher: { time: 500, active: 190, activeEnd: 270, mult: 1.9, knock: 300 },
+    heavy: { arc: 360, time: 600, active: 250, activeEnd: 320, mult: 2.6, stamina: 38, charge: 480, knock: 320, lunge: 0, quake: 44 } },
+};
+RR.weaponClass = (it) => RR.WEAPON_CLASSES[it?.class] || null;
+// Shield block: a blow from the front costs stamina (BLOCK.stamina per point of damage) instead of health, and the shield's
+// `block` share of it is stopped. With the perk Clean Parry, a blow in the first `parry` ms of raising it is turned aside.
+RR.BLOCK = { stamina: 1.1, arc: 100, parry: 220, speed: 0.45 };
+
+// Perks of the Weapon Mastery branch that work outside the player: a lantern's light makes foes take more (Keeper's Light),
+// the Soul Lantern hurts the dead more.
+RR.Combat.modifiers.push((ctx) => {
+  if (!ctx.byPlayer || !ctx.target || ctx.target.isPlayer) return;
+  const off = RR.Stats?.get?.().offhand;
+  if (!off?.light) return;
+  const p = ctx.scene?.player, d = ctx.target.def;
+  if (off.undead && d && (d.undead || d.wraith)) ctx.dmg *= 1 + off.undead;
+  if (p && RR.Perks?.r('keeper_light') && Phaser.Math.Distance.Between(p.x, p.y, ctx.target.x, ctx.target.y) < p.lanternRadius?.() * 0.8) ctx.dmg *= 1.1;
+});
 
 RR.WEAPON_TINT = { brisingr: 0x5aa0e8, duskreaver: 0x8a4ad0, rimeheart: 0xa8dcff, soulthirst: 0x40e0c8, stormbrand: 0xc8d0ff, grave_oath: 0x6ac070, anduril: 0xe8f0ff };
 
@@ -97,8 +127,28 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
       if (this.stamina > this.maxStamina) this.stamina = this.maxStamina;
       if (oldMax !== this.maxHp) this.emitHp(0);
     }
-    if (fromEquip) this.updateWeaponSprite();
+    if (fromEquip) { this.updateWeaponSprite(); this.updateOffhand(); }
   }
+
+  // The off hand: a small shield on the arm (raised while blocking) or a lantern at the hip, and the lantern's light.
+  updateOffhand() {
+    const off = this.stats.offhand, kind = off?.offhand || null;
+    if (kind !== this.offKind) {
+      this.offKind = kind;
+      this.offImg?.destroy(); this.offImg = null;
+      if (kind && this.scene.textures.exists(`characters/held_${kind}`)) this.offImg = this.scene.add.image(this.x, this.y, `characters/held_${kind}`);
+    }
+    const light = this.scene.playerLight;
+    if (light) {
+      const l = (off?.light || 0) * (off?.light && this.perks()?.r('keeper_light') ? 1.4 : 1), key = `${l}|${off?.id}`;
+      if (key !== this._lightKey) { this._lightKey = key; light.set({ lantern: l, color: off?.undead ? 0x9ae8ff : 0xffa060 }); }
+    }
+  }
+
+  lanternRadius() { return this.scene.playerLight?.radius || 70; }
+
+  wclass() { return RR.weaponClass(this.stats.weapon); }
+  heavyCfg() { return { ...RR.PLAYER_TUNING.heavy, ...this.wclass()?.heavy }; }
 
   updateWeaponSprite() {
     const w = this.stats.weapon;
@@ -161,6 +211,11 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
   hurt(dmg, source, opts = {}) {
     if (this.state === 'dead' || (!opts.dot && this.isInvulnerable())) return 0;
     if (RR.Interact.locked && this.scene.cameras.main.fadeEffect.isRunning) return 0; // on the way to another map
+    if (this.state === 'block' && !opts.dot && opts.kind !== 'hazard') {
+      const left = this.blockHit(dmg, source, opts);
+      if (left === 0) return 0;
+      if (left != null) dmg = left;
+    }
     const perks = this.perks(), braced = this.state === 'heavyCharge' && perks?.r('iron_stance');
     dmg = Math.max(1, Math.round(perks ? perks.incoming(this, dmg, opts) : dmg));
     if (dmg >= this.hp && perks?.lastStand(this)) dmg = Math.max(0, this.hp - 1); // Last Stand: left with 1 health
@@ -184,6 +239,54 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const k = Math.max(110, opts.knock || 0);
     this.setVelocity(Math.cos(a) * k, Math.sin(a) * k);
     return dmg;
+  }
+
+  // A blow while the shield is up. Returns null (not blocked: from behind), 0 (stopped) or the damage that gets through.
+  blockHit(dmg, source, opts) {
+    const B = RR.BLOCK, scene = this.scene, perks = this.perks(), off = this.stats.offhand;
+    const from = opts.angle != null ? opts.angle + Math.PI : source ? Phaser.Math.Angle.Between(this.x, this.y, source.x, source.y) : this.aimAngle;
+    if (Math.abs(Phaser.Math.Angle.Wrap(from - this.aimAngle)) > Phaser.Math.DegToRad(B.arc)) return null;
+    const sx = this.x + Math.cos(from) * 7, sy = this.y - 5 + Math.sin(from) * 7;
+    // Clean Parry: raised just in time, the blow is turned aside and the foe reels.
+    if (perks?.r('clean_parry') && this.stateT <= B.parry) {
+      RR.FX.sparks(scene, sx, sy, from + Math.PI, { count: 10 });
+      RR.FX.ring(scene, sx, sy, { r0: 3, r1: 16, color: 0xffe8a0, ms: 220 });
+      RR.FX.callout?.(scene, this.x, this.y - 22, 'PARRY', 0xffe8a0);
+      RR.Audio?.play?.('hit_metal', { pitch: 1.3 });
+      if (source?.stagger && source.canStagger?.()) source.stagger({ heavy: true });
+      this.riposteUntil = scene.time.now + 1000;
+      this.blocked(source);
+      RR.bus.emit('player:parry', { source: source || null });
+      return 0;
+    }
+    const cost = dmg * B.stamina * (1 - 0.05 * (perks?.r('arms_drill') || 0));
+    const share = Math.min(0.95, (off?.block || 0.5) + 0.1 * (perks?.r('shield_wall') || 0));
+    RR.Audio?.play?.('hit_metal', { pitch: 0.9 });
+    RR.FX.sparks(scene, sx, sy, from + Math.PI, { count: 5 });
+    if (this.stamina < cost) {
+      // Guard broken: the shield is knocked aside and half the blow gets through.
+      this.useStamina(this.stamina);
+      RR.FX.callout?.(scene, this.x, this.y - 22, 'GUARD BROKEN', 0xd06050);
+      this.setState('idle');
+      return Math.max(1, Math.round(dmg * 0.5));
+    }
+    this.useStamina(cost);
+    this.setVelocity(-Math.cos(from) * 60, -Math.sin(from) * 60);
+    this.blocked(source);
+    const left = Math.round(dmg * (1 - share));
+    if (left > 0) RR.FX.damageNumber(scene, this.x, this.y - 18, left, { color: 0x9a9aa8 });
+    return left > 0 ? left : 0;
+  }
+
+  // After any block: Master at Arms gives back stamina.
+  blocked(source) {
+    if (this.perks()?.r('master_at_arms')) this.restoreStamina(10);
+    RR.bus.emit('player:block', { source: source || null });
+  }
+
+  startBlock() {
+    this.setState('block');
+    RR.FX.dust(this.scene, this.x, this.y + 1, { count: 2, speed: 10 });
   }
 
   die() {
@@ -274,7 +377,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     if (this.state !== 'dead') this.updateAim(dx, dy);
 
     // Stamina regen after a short delay.
-    if (this.state !== 'dead' && this.stamina < this.maxStamina && time - this.staminaUsedAt > T.stamina.delay && this.state !== 'heavyCharge' && this.state !== 'roll') {
+    if (this.state !== 'dead' && this.stamina < this.maxStamina && time - this.staminaUsedAt > T.stamina.delay && this.state !== 'heavyCharge' && this.state !== 'roll' && this.state !== 'block') {
       this.stamina = Math.min(this.maxStamina, this.stamina + (perks?.staminaRegen(T.stamina.regen) ?? T.stamina.regen) * (delta / 1000));
       this.emitStamina();
     }
@@ -294,17 +397,19 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const rmbHeld = this.rmbDownAt != null && scene.input.activePointer.rightButtonDown();
     if (!rmbHeld) this.rmbDownAt = null;
     const swingCancel = this.state === 'swing' && this.stateT >= this.swingActive[1] + T.light.cancel;
-    if (buf === 'roll' && (this.canAct() || swingCancel || (this.state === 'heavy' && this.stateT > this.swingActive[1]) || this.state === 'heavyCharge') && this.stamina >= 1 && this.rollsLeft > 0) {
+    const H = this.heavyCfg(), shield = this.stats.offhand?.offhand === 'shield';
+    if (buf === 'roll' && (this.canAct() || swingCancel || (this.state === 'heavy' && this.stateT > this.swingActive[1]) || this.state === 'heavyCharge' || this.state === 'block') && this.stamina >= 1 && this.rollsLeft > 0) {
       this.buffered = null; this.startRoll(dx, dy);
     } else if (buf === 'light' && (this.canAct() || swingCancel)) {
       this.buffered = null; this.startSwing(false);
     } else if (buf === 'heavy' && this.canAct()) {
       this.buffered = null;
-      if (this.stamina >= T.heavy.stamina * 0.5 && rmbHeld) this.startCharge();
+      if (shield) { if (rmbHeld) this.startBlock(); } // a shield takes the right hand's place: no heavy attack
+      else if (this.stamina >= H.stamina * 0.5 && rmbHeld) this.startCharge();
     }
 
     const speed = this.stats.moveSpeed * RR.Combat.slowOf(this) * (perks?.travelSpeed() ?? 1);
-    const chargeMs = perks?.chargeMs(T.heavy.charge) ?? T.heavy.charge;
+    const chargeMs = perks?.chargeMs(H.charge) ?? H.charge;
     let vx = 0, vy = 0;
     const len = Math.hypot(dx, dy) || 1;
     switch (this.state) {
@@ -337,6 +442,12 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
             this.setState('idle');
           }
         }
+        break;
+      }
+      case 'block': {
+        const k = RR.BLOCK.speed;
+        this.setVelocity((dx / len) * speed * k, (dy / len) * speed * k);
+        if (!rmbHeld || !shield) this.setState('idle');
         break;
       }
       case 'roll': {
@@ -419,15 +530,19 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     this.comboMax = perks?.comboMax() ?? 3;
     this.chargeFx?.destroy(); this.chargeFx = null; this.chargeReady = false;
     this.chargeRing?.destroy(); this.chargeRing = null;
+    const C = this.wclass();
     if (heavy) {
-      this.useStamina(T.heavy.stamina);
+      this.useStamina(this.heavyCfg().stamina);
       this.combo = 0;
     } else {
       const chaining = this.state === 'swing' || scene.time.now - this.lastSwingEnd < T.light.comboWindow;
       this.combo = chaining && this.combo < this.comboMax ? this.combo + 1 : 1;
     }
-    const cfg = heavy ? T.heavy : this.lightCfg();
-    const spd = Math.max(0.4, this.stats.speed || 1) * (perks?.swingSpeed(scene) ?? 1);
+    const cfg = heavy ? this.heavyCfg() : this.lightCfg();
+    this.swingCfg = cfg;
+    this.swingClass = C;
+    const handy = C === RR.WEAPON_CLASSES.hammer ? 1 + 0.08 * (perks?.r('heavy_hands') || 0) : 1; // Heavy Hands
+    const spd = Math.max(0.4, this.stats.speed || 1) * (perks?.swingSpeed(scene) ?? 1) * handy;
     this.swingTime = cfg.time / spd;
     this.swingActive = [cfg.active / spd, cfg.activeEnd / spd];
     this.swingHeavy = heavy;
@@ -445,7 +560,8 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
   // Tuning of the current light swing: 3rd hit = finisher, 4th (perk) = spin.
   lightCfg() {
     const T = RR.PLAYER_TUNING;
-    return this.combo >= 4 ? { ...T.light, ...T.spin } : this.combo === 3 ? { ...T.light, ...T.finisher } : T.light;
+    const C = this.wclass(), L = { ...T.light, ...C?.light };
+    return this.combo >= 4 ? { ...L, ...T.spin } : this.combo === 3 ? { ...L, ...T.finisher, ...C?.finisher } : L;
   }
 
   updateSwing(mx, my, speed) {
@@ -453,14 +569,17 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const [a0, a1] = this.swingActive;
     const t = this.stateT;
     // Small lunge, then rooted during active frames, then you can drift again.
-    if (t < a0) this.body.velocity.scale(0.86);
-    else if (t <= a1) this.body.velocity.scale(0.6);
+    const dash = this.swingCfg?.dash;
+    if (t < a0) this.body.velocity.scale(dash ? 0.97 : 0.86);
+    else if (t <= a1) this.body.velocity.scale(dash ? 0.92 : 0.6);
     else this.setVelocity(mx * speed * 0.35, my * speed * 0.35);
 
     if (t >= a0 && !this.slashDone) {
       this.slashDone = true;
       const heavy = this.swingHeavy, finisher = !heavy && this.combo >= 3;
       if (!heavy && this.combo >= 4) this.spinFx();
+      else if (this.swingCfg?.quake) this.quake(this.swingCfg.quake, 1);
+      else if (this.swingClass?.thrust) this.thrustFx(heavy, finisher);
       else RR.FX.slash(this.scene, this.x, this.y - 5, this.swingAngle, {
         tint: this.weaponTint, scale: heavy ? 1.35 : finisher ? 1.15 : 0.9, flip: this.swingDir < 0, offset: heavy ? 10 : 8,
       });
@@ -477,22 +596,61 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
   }
 
   swingHits() {
-    const heavy = this.swingHeavy, finisher = !heavy && this.combo >= 3;
-    const cfg = heavy ? RR.PLAYER_TUNING.heavy : this.lightCfg();
-    const reachBonus = (this.stats.reach || 22) - 22;
+    const heavy = this.swingHeavy, finisher = !heavy && this.combo >= 3, perks = this.perks(), C = this.swingClass;
+    const cfg = this.swingCfg || (heavy ? this.heavyCfg() : this.lightCfg());
+    if (cfg.quake) return; // the slam hits once, in quake()
+    let reachBonus = (this.stats.reach || 22) - 22;
+    if (C?.thrust) reachBonus += 3 * (perks?.r('long_haft') || 0) + (heavy && perks?.r('skewer') ? 8 : 0); // Long Haft, Skewer
     const targets = RR.Combat.inArc(RR.Combat.foesOf(this, this.x, this.y - 3, cfg.reach + reachBonus + 16), this.x, this.y - 3,
       this.swingAngle, Phaser.Math.DegToRad(cfg.arc / 2), cfg.reach + reachBonus);
     for (const t of targets) {
       if (this.hitSet.has(t)) continue;
       this.hitSet.add(t);
-      let dmg = this.stats.damage * (cfg.mult ?? 1);
+      let dmg = this.stats.damage * (cfg.mult ?? 1) * (C ? 1 + 0.03 * (perks?.r('arms_drill') || 0) : 1);
       dmg *= Phaser.Math.FloatBetween(0.9, 1.1);
       // Riposte after a perfect dodge: the first hit lands as a boosted crit.
       let crit;
       if (this.scene.time.now < (this.riposteUntil || 0)) { crit = true; dmg *= 1.3; this.riposteUntil = 0; this.riposteSwing = this.perks()?.r('cold_riposte') ? this.hitSet : null; }
       else if (this.riposteSwing && this.riposteSwing === this.hitSet) { crit = true; dmg *= 1.3; } // Cold Riposte: the whole swing
-      RR.Combat.hit(this, t, { dmg, crit, knock: cfg.knock, heavy, weapon: this.stats.weapon, finisher, combo: this.combo, status: finisher && this.combo >= this.comboMax ? this.perks()?.finisherStatus(this) : undefined });
+      const last = finisher && this.combo >= this.comboMax;
+      const status = heavy && C?.thrust && perks?.r('skewer') ? 'bleed' : last ? perks?.finisherStatus(this) : undefined;
+      RR.Combat.hit(this, t, { dmg, crit, knock: cfg.knock, heavy, weapon: this.stats.weapon, finisher, combo: this.combo, status, poiseMul: C?.poise });
+      // Master at Arms: the last hit of a spear or hammer combo strikes again a moment later.
+      if (last && C && perks?.r('master_at_arms')) this.scene.time.delayedCall(140, () => {
+        if (!this.active || !t.active || t.dead) return;
+        RR.FX.sparks(this.scene, t.x, t.y - 4, this.swingAngle, { count: 4 });
+        RR.Combat.hit(this, t, { dmg: dmg * 0.6, knock: 60, weapon: this.stats.weapon, combo: this.combo, poiseMul: C.poise });
+      });
     }
+  }
+
+  // A spear thrust: a straight streak of light along the aim, longer for the finisher and the charged dash.
+  thrustFx(heavy, finisher) {
+    const scene = this.scene, a = this.swingAngle, len = (this.stats.reach || 30) + (heavy ? 14 : finisher ? 6 : 0);
+    const g = scene.add.graphics().setDepth(this.y + 20).setBlendMode(Phaser.BlendModes.ADD);
+    const x0 = this.x + Math.cos(a) * 6, y0 = this.y - 5 + Math.sin(a) * 6, x1 = this.x + Math.cos(a) * len, y1 = this.y - 5 + Math.sin(a) * len;
+    const k = { v: 1 };
+    const draw = () => g.clear().lineStyle(heavy ? 3 : 2, this.weaponTint, 0.55 * k.v).lineBetween(x0, y0, x1, y1).lineStyle(1, 0xffffff, 0.9 * k.v).lineBetween(x0, y0, x1, y1);
+    draw();
+    scene.tweens.add({ targets: k, v: 0, duration: heavy ? 260 : 160, onUpdate: draw, onComplete: () => g.destroy() });
+    RR.FX.burst(scene, x1, y1, 'fx/spark', { count: heavy ? 6 : 3, speed: 40, life: 200, tint: this.weaponTint, blend: Phaser.BlendModes.ADD });
+    if (heavy) RR.FX.afterimage(this, { tint: this.weaponTint, alpha: 0.4, life: 220, blend: Phaser.BlendModes.ADD });
+  }
+
+  // A hammer's ground slam: every foe within r is struck and loses its balance. Aftershock repeats it, weaker.
+  quake(r, mult, x = this.x, y = this.y + 2) {
+    const scene = this.scene, perks = this.perks(), cfg = this.swingCfg || this.heavyCfg();
+    RR.FX.ring(scene, x, y, { r0: 6, r1: r, color: 0xe8d8b0, ms: 300, width: 2 });
+    RR.FX.ring(scene, x, y, { r0: 3, r1: r * 0.6, color: this.weaponTint, ms: 220 });
+    RR.FX.dust(scene, x, y, { count: RR.FX.lowFx() ? 4 : 10, speed: 60 });
+    RR.FX.shake(scene, 0.008 * mult, 200);
+    RR.Audio?.play?.('hit_metal', { pitch: 0.6, vol: 0.8 });
+    RR.Combat.foesOf(this, x, y, r + 8).forEach((t) => {
+      if (Phaser.Math.Distance.Between(x, y, t.x, t.y) > r + 6) return;
+      const dmg = this.stats.damage * cfg.mult * mult * (1 + 0.03 * (perks?.r('arms_drill') || 0)) * Phaser.Math.FloatBetween(0.9, 1.1);
+      RR.Combat.hit(this, t, { dmg, knock: cfg.knock * mult, heavy: true, weapon: this.stats.weapon, poiseMul: 4 });
+    });
+    if (mult === 1 && perks?.r('aftershock')) scene.time.delayedCall(500, () => this.active && this.state !== 'dead' && this.quake(r * 1.25, 0.5, x, y));
   }
 
   // The spin of the fourth hit: four arcs around the player and a ring of steel.
@@ -544,11 +702,16 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     let ang;
     let dist = 5;
     if (this.state === 'swing' || this.state === 'heavy') {
-      const arc = Phaser.Math.DegToRad((this.swingHeavy ? RR.PLAYER_TUNING.heavy.arc : this.combo >= 4 ? 340 : RR.PLAYER_TUNING.light.arc) / 2 + 10);
+      const arc = Phaser.Math.DegToRad(Math.min(340, this.swingCfg?.arc ?? RR.PLAYER_TUNING.light.arc) / 2 + 10);
       const p = Phaser.Math.Clamp(this.stateT / this.swingActive[1], 0, 1);
       const e = 1 - Math.pow(1 - p, 3);
       ang = this.swingAngle + this.swingDir * (-arc + 2 * arc * e);
       dist = 7;
+      if (this.swingClass?.thrust && this.combo < 4) {
+        // a spear pokes straight out and back instead of sweeping
+        ang = this.swingAngle;
+        dist = 3 + Math.sin(Math.PI * Phaser.Math.Clamp(this.stateT / (this.swingActive[1] * 1.2), 0, 1)) * (this.swingHeavy ? 14 : 10);
+      }
     } else if (this.state === 'heavyCharge') {
       ang = this.aimAngle + Math.PI * 0.75 * (Math.cos(this.aimAngle) < 0 ? 1 : -1);
       dist = 4 + Math.sin(this.scene.time.now / 40) * 0.5;
@@ -573,7 +736,16 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     }
     this.setDepth(this.y);
     this.chargeFx?.setDepth(this.y + 30);
+    const o = this.offImg;
+    if (o) {
+      // the shield rides on the far arm and comes up in front while blocking; the lantern hangs at the hip
+      const up = this.state === 'block', a = up ? this.aimAngle : this.aimAngle + Math.PI * (Math.cos(this.aimAngle) < 0 ? -0.6 : 0.6);
+      const d = up ? 7 : 4, ox = this.offKind === 'lantern' ? -this.facing * 5 : Math.cos(a) * d, oy = this.offKind === 'lantern' ? -2 : -5 + Math.sin(a) * d;
+      o.setPosition(Math.round(this.x + ox), Math.round(this.y + oy));
+      o.setDepth(this.offKind === 'lantern' || up ? this.y + (Math.sin(a) < -0.2 && !up ? -1 : 2) : this.y - 1);
+      o.setAlpha(this.alpha).setVisible(this.visible && this.state !== 'roll');
+    }
   }
 
-  preDestroy() { this.weapon?.destroy(); this.shadow?.destroy(); this.chargeFx?.destroy(); this.chargeRing?.destroy(); super.preDestroy?.(); }
+  preDestroy() { this.offImg?.destroy(); this.weapon?.destroy(); this.shadow?.destroy(); this.chargeFx?.destroy(); this.chargeRing?.destroy(); super.preDestroy?.(); }
 };

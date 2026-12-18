@@ -45,9 +45,12 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 2. **Aim with the mouse.** You swing toward the cursor.
 3. **Press the left mouse button for light attacks.** Light attacks chain into a combo of three hits (four with the *Fourth Cut* skill).
 4. **Hold the right mouse button for a heavy attack.** It is slow, but it hits hard and breaks a foe's balance. A foe that loses its balance staggers and is open to more hits.
-5. **Press Space (or Shift) to roll.** A roll makes you untouchable for a moment. Rolling just as a blow lands is a *perfect dodge*, and some skills reward it.
-6. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks at the right end of the dock show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row.
-7. **Read your foes.** Most enemies flash or wind up before a big attack. A red ring on the ground marks where something is about to land.
+5. **Pick a weapon that suits you.** Swords and axes sweep in an arc. **Spears** thrust straight ahead with long reach, and their heavy attack is a dash that runs through foes. **Warhammers** are slow and wide, break balance fast, and their heavy attack slams the ground around you and staggers everything near.
+6. **Hold up a shield.** With a shield in your off hand, holding the right mouse button raises it instead of a heavy attack. A blow from the front then costs stamina instead of health, and the shield stops part of it (the better the shield, the more). Blows from behind still land, and when your stamina runs out your guard breaks.
+7. **Carry a lantern for dark places.** A lantern in the off hand makes the light around you much wider, in caves, crypts and at night. The Soul Lantern also hurts the dead more.
+8. **Press Space (or Shift) to roll.** A roll makes you untouchable for a moment. Rolling just as a blow lands is a *perfect dodge*, and some skills reward it.
+9. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks at the right end of the dock show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row.
+10. **Read your foes.** Most enemies flash or wind up before a big attack. A red ring on the ground marks where something is about to land.
 
 > **Tip:** Burning, frost, poison and bleeding all work on foes, and on you. Fire slowly burns, frost slows or freezes, poison wears you down, and bleeding hurts more when you move.
 
@@ -87,7 +90,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ## Part 5: Gear, Sets and Legendary Blades
 
-1. **Fill your nine equipment slots.** They are weapon, helm, chest, gloves, boots, two rings and two relics.
+1. **Fill your ten equipment slots.** They are main hand (weapon), off hand (shield or lantern), helm, chest, gloves, boots, two rings and two relics. Brann sells spears, mauls and shields; Pell sells a lantern. Better ones drop from foes and chests.
 2. **Know the rarities.** From weakest to strongest: common (grey), uncommon (green), rare (blue), epic (purple) and legendary (gold). Each region has a tier from 1 to 4, and stronger regions drop better loot.
 3. **Collect armour sets.** Wearing 2 or 4 pieces of one set adds a bonus. Lesser sets include Ashguard, Saltworn, Bonewright, Frostborne and Wyrmscale. Legendary sets are stronger:
    - **Speedster's Regalia:** speed, and with all four pieces a lightning trail that hurts foes you run through.
@@ -127,10 +130,11 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 ## Part 7: Levelling Up and Skills
 
 1. **Earn experience.** Kills and quests give XP; the gold ring around the health orb fills toward the next level. Small motes fly from each kill to show it.
-2. **Spend skill points with K.** Each level gives a point. The skill tree has three branches:
+2. **Spend skill points with K.** Each level gives a point. The skill tree has three branches, and a second page:
    - **Blade:** reach, combo hits, crits, heavy attacks that throw waves of light, and executions.
    - **Arcane:** more mana, spell power, sparks that jump between foes, and every third spell for free.
    - **Survival:** health, armour, faster stamina, safer dodges, healing after rest, and *Last Stand*, which saves you from one killing blow.
+   - **Weapon Mastery** (press **Tab** in the skill tree to turn the page): longer spear reach and bleeding thrusts, faster hammers and a second shockwave, stronger blocks, *Clean Parry* (raise the shield just as a blow lands to turn it aside), a wider lantern, and *Master at Arms*, where combo finishers strike twice.
 3. **Start over if you want.** Press R in the skill tree to take your points back and spend them again.
 
 > **Tip:** Feats are achievements, such as *First Blood* or *A Thousand Graves*. There are 27 of them. They are kept outside your save, so they survive a new game. See them from the title screen.
@@ -271,6 +275,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 |---|---|
 | Move | W A S D or the arrow keys |
 | Light attack / heavy attack | Left mouse / hold right mouse |
+| Block (with a shield) | Hold right mouse |
 | Roll | Space or Shift |
 | Interact, talk, rest | E |
 | Satchel | I or Tab |

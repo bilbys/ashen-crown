@@ -10,12 +10,13 @@ Download it from the [latest release](https://github.com/bilbys/ashen-crown/rele
 - A four-act story, side quests, and legendary blades to earn
 - Part two, the Underworld: a portal opens in Hollowmere when the story ends and leads down through the Cinder Shelf, the Bone Orchard and the Black Sun, to the last boss of the game
 - A character creator with five races and six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent and wretch
-- Levels and skills, crafting, companions, reputation, fishing, a bestiary and New Game+
+- Swords, spears and warhammers, each with its own combo, and an off hand for a shield (block) or a lantern (light)
+- Levels and skills (with a Weapon Mastery page), crafting, companions, reputation, fishing, a bestiary and New Game+
 
 ## Play
 Open the HTML file in Chrome or Edge (double-click it). To play on another computer, copy only that file.
 
-- **Move:** WASD or the arrow keys. **Attack:** left mouse button for light attacks; hold the right button for a heavy attack. **Roll:** Space. A roll needs about a second to recover; gear with Extra Rolls lets you chain several in a row first (the marks at the right end of the dock show how many are ready).
+- **Move:** WASD or the arrow keys. **Attack:** left mouse button for light attacks; hold the right button for a heavy attack (or to block, with a shield in the off hand). **Roll:** Space. A roll needs about a second to recover; gear with Extra Rolls lets you chain several in a row first (the marks at the right end of the dock show how many are ready).
 - **E** interacts: talk, enter buildings, rest, search. **I** opens the inventory and **1–4** use the hotbar.
 - **Satchel:** items stack to 50. **Q / E** switch category, **Sort** tidies up by type, rarity, value or newest, **F** locks an item (never sold or dropped), **X** marks junk and **S** splits a stack. **Del** drops an item at once; quest items and legendaries stay with you, and one-time finds ask first. Every vendor sells extra slots (30 up to 60) and buys all your junk with one click. In shops, hold **Shift** to buy five or sell a whole stack.
 - **Q / R** cast your relic spells (21 of them). With the Stormcaller's Rod, each left click calls lightning down where you click. **M** opens the Atlas (a red dashed line shows the way to your tracked quest), **J** opens the quest book (pick one quest to track), **K** opens skills, **F** tells your companion to follow or hold, and **Esc** opens the pause menu.

@@ -51,7 +51,7 @@ RR.ITEM_TYPES = {
   consumable: 'Consumable', key: 'Key', material: 'Material',
 };
 // Gear types (can be equipped). Loot pickups of these show a beam and need E or walk-over.
-RR.GEAR_TYPES = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'ring', 'relic'];
+RR.GEAR_TYPES = ['weapon', 'offhand', 'helm', 'chest', 'gloves', 'boots', 'ring', 'relic'];
 
 // Random affixes rolled onto non-legendary gear drops. `types` limits where they can appear.
 // Prefix affixes go before the name ("Keen Iron Sword"), suffixes after ("... of Vigor").
@@ -59,10 +59,10 @@ RR.AFFIXES = {
   keen:     { name: 'Keen',      prefix: true,  types: ['weapon', 'ring', 'gloves'],                roll: (t) => ({ crit: 0.02 + 0.01 * t }) },
   heavy:    { name: 'Heavy',     prefix: true,  types: ['weapon'],                                  roll: (t) => ({ damage: 1 + t, speed: -0.08 }) },
   swift:    { name: 'Swift',     prefix: true,  types: ['weapon', 'chest', 'ring', 'boots'],        roll: () => ({ speed: 0.05, moveSpeed: 0.03 }) },
-  warded:   { name: 'Warded',    prefix: true,  types: ['helm', 'chest', 'gloves', 'boots', 'relic'], roll: (t) => ({ armor: 1 + Math.floor(t / 2) }) },
+  warded:   { name: 'Warded',    prefix: true,  types: ['helm', 'chest', 'gloves', 'boots', 'relic', 'offhand'], roll: (t) => ({ armor: 1 + Math.floor(t / 2) }) },
   cruel:    { name: 'Cruel',     prefix: true,  types: ['weapon', 'relic', 'gloves'],               roll: (t) => ({ critMult: 0.1 + 0.05 * t }) },
   arcane:   { name: 'Arcane',    prefix: true,  types: ['helm', 'ring', 'relic', 'gloves'],         roll: (t) => ({ spellPower: 3 + 2 * t }) },
-  vigor:    { name: 'of Vigor',  prefix: false, types: ['helm', 'chest', 'ring', 'relic', 'weapon', 'boots'], roll: (t) => ({ maxHp: 5 + 4 * t }) },
+  vigor:    { name: 'of Vigor',  prefix: false, types: ['helm', 'chest', 'ring', 'relic', 'weapon', 'boots', 'offhand'], roll: (t) => ({ maxHp: 5 + 4 * t }) },
   endurance:{ name: 'of Endurance', prefix: false, types: ['helm', 'chest', 'ring', 'relic', 'boots'], roll: (t) => ({ maxStamina: 6 + 4 * t }) },
   wisdom:   { name: 'of Wisdom', prefix: false, types: ['helm', 'chest', 'ring', 'relic'],          roll: (t) => ({ maxMana: 6 + 4 * t, manaRegen: 0.3 * t }) },
   leech:    { name: 'of the Leech', prefix: false, types: ['weapon', 'ring', 'gloves'],             roll: (t) => ({ lifesteal: 0.01 + 0.005 * t }) },

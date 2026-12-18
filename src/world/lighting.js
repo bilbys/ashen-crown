@@ -93,8 +93,8 @@ RR.addWorldPlugin({
     scene._darkA = alpha;
     const lit = time - scene._flashUntil; // a flash lifts the dark at once and lets it settle back
     if (lit < 260) alpha *= lit < 0 ? 0.15 : 0.15 + 0.85 * (lit / 260);
-    // player torch: wider at night, barely needed by day
-    if (scene.playerLight) { scene.playerLight.radius = 58 + alpha * 40; scene.playerLight.intensity = 0.5 + alpha * 0.3; }
+    // player torch: wider at night, barely needed by day; a lantern in the off hand (playerLight.lantern, set by the player) widens it
+    if (scene.playerLight) { const L = scene.playerLight.lantern || 0; scene.playerLight.radius = (58 + alpha * 40) * (1 + 0.45 * L); scene.playerLight.intensity = 0.5 + alpha * 0.3 + 0.12 * L; }
 
     rt.clear();
     rt.fill(color, alpha);

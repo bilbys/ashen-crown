@@ -59,7 +59,7 @@ RR.Combat = {
     if (crit === undefined) crit = byPlayer ? Math.random() < ps.crit : false;
     const ctx = {
       attacker, target, scene, dmg: opts.dmg ?? 1, crit, heavy: !!opts.heavy, weapon: opts.weapon ?? null,
-      status: opts.status, knock: opts.knock ?? 0, byPlayer, kind: opts.kind || (opts.spell ? 'spell' : 'melee'), combo: opts.combo,
+      status: opts.status, knock: opts.knock ?? 0, poiseMul: opts.poiseMul, byPlayer, kind: opts.kind || (opts.spell ? 'spell' : 'melee'), combo: opts.combo,
       spell: opts.spell ?? null, school: opts.school ?? null,
     };
     for (const m of this.modifiers) { try { m(ctx); } catch (e) { console.error('combat modifier', e); } }
@@ -73,7 +73,7 @@ RR.Combat = {
     ctx.dmg = dmg;
 
     if (target.isPlayer) {
-      dmg = target.hurt(dmg, attacker, { angle: ang, knock: ctx.knock, silent: true });
+      dmg = target.hurt(dmg, attacker, { angle: ang, knock: ctx.knock, silent: true, kind: ctx.kind });
       if (!dmg) return 0;
     } else {
       target.hp = Math.max(0, target.hp - dmg);

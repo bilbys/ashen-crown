@@ -1,4 +1,4 @@
-// Title screen of Ashen Crown: a slow pan over the realm at night with ash falling, the logo, "Press any key", then the main menu.
+// Title screen of Ashen Crown: a painted night in parallax layers (a knight by a fire below the black keep), the logo, "Press any key", then the main menu on the left.
 // New Game opens the CharacterCreator scene, which starts the game itself. New Game+ appears once the saved journey is finished;
 // starting over never loses the old journey: RR.Save keeps it as a backup, offered here as "Earlier Journey".
 RR.START_SCENE = 'Menu';
@@ -18,12 +18,13 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     // ---- title layer
     this.hud = this.add.container(0, 0).setDepth(2e6);
     const add = (o) => { this.hud.add(o); return o; };
-    this.glow = add(this.add.image(RR.VIEW_W / 2, 52, 'ui/glow').setScale(2.6, 1.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.45));
+    const MX = this.MX = 128; // the title column, left of the fire
+    this.glow = add(this.add.image(MX, 52, 'ui/glow').setScale(2.6, 1.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.45));
     this.tweens.add({ targets: this.glow, alpha: 0.7, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.logo = add(this.add.image(RR.VIEW_W / 2, 22, 'ui/logo').setOrigin(0.5, 0));
-    this.press = add(K.text(this, RR.VIEW_W / 2, 186, 'PRESS ANY KEY', { color: C.bone, align: 'center', fx: 'outline', letterSpacing: 1 }));
+    this.logo = add(this.add.image(MX, 22, 'ui/logo').setOrigin(0.5, 0));
+    this.press = add(K.text(this, MX, 186, 'PRESS ANY KEY', { color: C.bone, align: 'center', fx: 'outline', letterSpacing: 1 }));
     this.tweens.add({ targets: this.press, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.31.0', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
+    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.32.0', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
     this.buildSeal(add);
     this.menuBox = null;
     this.settings = null;
@@ -55,53 +56,68 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
 
   listen(e, f) { RR.bus.on(e, f); this.subs.push([e, f]); }
 
-  // ------------------------------------------------------------ night-time realm behind the title
+  // ------------------------------------------------------------ the backdrop: a painted night in parallax layers
+  // Art: assets/ui/menu/{sky,far,mid,near,fog}.png (tools/make-menu-art.js). A knight rests by a fire below the black keep;
+  // the layers drift at their own pace, fog rolls between them, ash falls and embers rise from the fire.
   buildBackdrop() {
-    const K = RR.UIKit;
-    const cam = this.cameras.main;
-    cam.setBackgroundColor('#07060a');
-    let world = null;
-    try { world = RR.buildWorld(this, RR.composeWorld(false)); } catch (e) { console.warn('[Menu] backdrop world failed', e); }
-    // The camera stays still (so menus need no scroll factors); the world itself slides underneath.
-    this.bg = [];
-    if (world) {
-      this.bg.push(world.layer);
-      const fires = world.spawns.filter((s) => s.type === 'bonfire');
-      const start = world.spawns.find((s) => s.type === 'player') || fires[0] || { x: world.pixelW / 2, y: world.pixelH / 2 };
-      fires.forEach((f) => {
-        const s = this.add.sprite(f.x, f.y, 'props/bonfire').setOrigin(0.5, 0.75).setDepth(f.y);
-        if (this.anims.exists('props/bonfire')) s.play('props/bonfire');
-        const g = this.add.image(f.x, f.y - 2, 'ui/glow').setScale(1.3, 2.6).setBlendMode(Phaser.BlendModes.ADD).setDepth(5e5).setAlpha(0.8);
-        this.bg.push(s, g);
-        this.tweens.add({ targets: g, alpha: 0.6, duration: 140 + Math.random() * 90, yoyo: true, repeat: -1 });
-      });
-      this.bg.forEach((o) => { o.bx = o.x; o.by = o.y; });
-      this.view = { x: start.x - 140 - RR.VIEW_W / 2, y: start.y - 30 - RR.VIEW_H / 2, maxX: world.pixelW - RR.VIEW_W, maxY: world.pixelH - RR.VIEW_H };
-      this.tweens.add({ targets: this.view, x: this.view.x + 280, y: this.view.y + 40, duration: 60000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const K = RR.UIKit, W = RR.VIEW_W, H = RR.VIEW_H;
+    this.cameras.main.setBackgroundColor('#07060a');
+    if (!this.textures.exists('ui/menu/near')) { this.add.image(0, 0, K.vignetteKey(this, [5, 3, 8], 110, 235)).setOrigin(0); return; }
+    const FIRE = { x: 404, y: 236 };
+    this.add.image(0, 0, 'ui/menu/sky').setOrigin(0);
+    // a few stars that breathe
+    for (let i = 0; i < (this.lowFx ? 4 : 10); i++) {
+      const st = this.add.image(20 + Math.random() * 300, 10 + Math.random() * 110, 'ui/glow').setScale(0.08).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+      this.tweens.add({ targets: st, alpha: 0.9, duration: 900 + Math.random() * 900, yoyo: true, repeat: -1, delay: Math.random() * 4000, repeatDelay: 2000 + Math.random() * 5000 });
     }
-    // night: cold blue wash, then a dark vignette
-    this.add.rectangle(0, 0, RR.VIEW_W, RR.VIEW_H, 0x0a0c20, 0.62).setOrigin(0).setDepth(4e5);
-    this.add.image(0, 0, K.vignetteKey(this, [5, 3, 8], 110, 235)).setOrigin(0).setDepth(9e5);
-    // ash drifting down, embers rising
-    const ash = this.add.particles(0, 0, 'fx/ash', {
-      x: { min: -20, max: RR.VIEW_W + 20 }, y: -4, lifespan: 14000, speedY: { min: 7, max: 16 }, speedX: { min: -8, max: 3 },
-      frequency: this.lowFx ? 400 : 110, alpha: { start: 0.9, end: 0 }, maxAliveParticles: this.lowFx ? 25 : 90,
-    }).setDepth(9.5e5);
-    ash.fastForward?.(8000);
+    // [texture, resting offset, drift] - nearer layers drift further
+    this.layers = [['far', 60, 18], ['mid', 100, 34], ['near', 112, 60]].map(([k, base, amp], n) => {
+      const img = this.add.image(-base, 0, 'ui/menu/' + k).setOrigin(0);
+      let fog = null;
+      if (k !== 'far' && this.textures.exists('ui/menu/fog')) fog = this.add.tileSprite(0, k === 'mid' ? 176 : 196, W, 60, 'ui/menu/fog').setOrigin(0).setAlpha(k === 'mid' ? 0.8 : 0.55);
+      return { img, base, amp, fog, speed: 3 + n * 4 };
+    });
+    // the camp fire on the near layer
+    const near = this.layers[2];
+    this.fire = this.add.sprite(0, 0, 'props/bonfire').setOrigin(0.5, 0.75);
+    if (this.anims.exists('props/bonfire')) this.fire.play('props/bonfire');
+    this.fireGlow = this.add.image(0, 0, 'ui/glow').setScale(2.4, 1.8).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55).setTint(0xffa040);
+    this.tweens.add({ targets: this.fireGlow, alpha: 0.4, scaleX: 2.2, duration: 160, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    near.fire = FIRE;
     if (!this.lowFx) {
-      this.add.particles(0, 0, 'fx/ember', {
-        x: { min: 120, max: 360 }, y: RR.VIEW_H + 4, lifespan: 6000, speedY: { min: -26, max: -12 }, speedX: { min: -6, max: 6 },
-        frequency: 260, alpha: { start: 1, end: 0 }, blendMode: 'ADD', maxAliveParticles: 30,
-      }).setDepth(9.6e5);
+      this.embers = this.add.particles(0, 0, 'fx/ember', {
+        x: { min: -4, max: 4 }, y: 0, lifespan: 3200, speedY: { min: -30, max: -14 }, speedX: { min: -8, max: 10 },
+        frequency: 140, alpha: { start: 1, end: 0 }, scale: { start: 1, end: 0.4 }, blendMode: 'ADD', maxAliveParticles: 24,
+      });
     }
+    this.add.image(0, 0, K.vignetteKey(this, [5, 3, 8], 120, 235)).setOrigin(0);
+    // the left side darkens under the menu
+    const shade = this.add.graphics();
+    for (let x = 0; x < 270; x += 2) shade.fillStyle(0x07060a, 0.6 * (1 - x / 270) ** 1.4).fillRect(x, 0, 2, H);
+    const ash = this.add.particles(0, 0, 'fx/ash', {
+      x: { min: -20, max: W + 20 }, y: -4, lifespan: 14000, speedY: { min: 7, max: 16 }, speedX: { min: -8, max: 3 },
+      frequency: this.lowFx ? 400 : 130, alpha: { start: 0.8, end: 0 }, maxAliveParticles: this.lowFx ? 25 : 70,
+    });
+    ash.fastForward?.(8000);
+    this.placeLayers(0);
   }
 
-  update() {
-    if (!this.view) return;
-    const v = this.view;
-    const x = Math.round(Phaser.Math.Clamp(v.x, 0, Math.max(0, v.maxX))), y = Math.round(Phaser.Math.Clamp(v.y, 0, Math.max(0, v.maxY)));
-    this.bg.forEach((o) => o.setPosition(o.bx - x, o.by - y));
+  placeLayers(time) {
+    if (!this.layers) return;
+    const t = time / 1000;
+    this.layers.forEach((L) => {
+      const x = -Math.round(L.base + Math.sin(t / 26) * L.amp);
+      L.img.x = x;
+      if (L.fog) L.fog.tilePositionX = t * L.speed - x * 0.2;
+      if (L.fire) {
+        const fx = x + L.fire.x, fy = L.fire.y;
+        this.fire.setPosition(fx, fy); this.fireGlow.setPosition(fx, fy - 6);
+        this.embers?.setPosition(fx, fy - 6);
+      }
+    });
   }
+
+  update(time) { this.placeLayers(time); }
 
   // ------------------------------------------------------------ main menu
   showMenu() {
@@ -117,7 +133,7 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     if (RR.Save?.hasBackup?.()) items.push({ label: 'Earlier Journey', onSelect: () => this.confirmRestore() });
     if (RR.Save?.exportFile) items.push({ label: 'Export Save', disabled: !hasSave, onSelect: () => { RR.Save.exportFile(); this.flash('Save exported'); } });
     if (RR.Save?.importFile) items.push({ label: 'Import Save', onSelect: () => RR.Save.importFile() });
-    this.menu = K.menu(this, RR.VIEW_W / 2, 0, items, { spacing: items.length > 6 ? 13 : 15, fx: 'outline' });
+    this.menu = K.menu(this, this.MX, 0, items, { spacing: items.length > 6 ? 13 : 15, fx: 'outline' });
     this.menuBox = this.menu.container;
     const step = items.length > 6 ? 13 : 15;
     this.menuBox.y = Math.max(118, Math.round(184 - (items.length * step) / 2));

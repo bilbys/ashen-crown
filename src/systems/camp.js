@@ -38,7 +38,7 @@ Object.assign(RR.ITEMS, {
 }
 
 RR.Camp = {
-  SITE: { tx: 80, ty: 134 }, // realm tile the ruin is placed near (west of Hollowmere, off the road)
+  SITE: { tx: 80, ty: 134 }, // the v0.15 realm tile the ruin is placed near (west of Hollowmere, off the road); see site()
   GARDEN_MS: 10 * 60 * 1000,
   STASH_SIZE: 40,
   S: () => RR.ns('camp', { built: {}, trophies: {}, stash: [], gardenAt: 0 }),
@@ -148,7 +148,7 @@ RR.Camp = {
     const R = RR.Realm, made = R.get(RR.USE_DRAFTS), N = R.SIZE;
     const open = (x, y) => x >= 0 && y >= 0 && x < N && y < N && made.land[y * N + x] && !made.core[y * N + x] && !RR.LEGEND[made.rows[y][x]]?.solid && made.rows[y][x] !== '=';
     const roomy = (x, y) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (!open(x + i, y + j)) return false; return true; };
-    const { tx, ty } = this.SITE;
+    const { tx, ty } = R.fromV3 ? R.fromV3(this.SITE.tx, this.SITE.ty) : this.SITE;
     for (let r = 0; r < 20; r++) for (let y = ty - r; y <= ty + r; y++) for (let x = tx - r; x <= tx + r; x++) if (roomy(x, y)) return (this._site = { tx: x, ty: y });
     return (this._site = { tx, ty });
   },

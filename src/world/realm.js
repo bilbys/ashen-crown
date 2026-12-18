@@ -9,13 +9,26 @@
 // things in old saves: raise RR.Save.VERSION and remap them (see migrateRealm at the end).
 // The map editor (?editor) still shows the plain grid of RR.WORLD.layout, because only the region maps can be edited.
 RR.Realm = (() => {
-  const SIZE = 232, MID = SIZE / 2, RADIUS = 102, SEED = 7;
+  // v0.29: every region a bit bigger. The realm is the v0.15 layout spread out by SPREAD around its middle: the cores keep
+  // their maps, and each gets about 44% more of its own wild land around it. Saves from before move with it (RR.migrateRealm4).
+  const SPREAD = 1.2, OLD = { SIZE: 232, MID: 116 };
+  const SIZE = 278, MID = SIZE / 2, RADIUS = 122, SEED = 7;
   const W = 48, H = 32;
-  const ORIGINS = { // tile of each core's top-left corner
+  const OLD_ORIGINS = { // tile of each core's top-left corner, as laid out in v0.15 (232 tiles across)
     pale_wood: [36, 48], frostfang: [88, 24], blackspire: [148, 46],
     hollow_sea: [18, 88], elder_downs: [92, 66], wyrmspine: [166, 88],
     ashen_wood: [26, 128], hollowmere: [92, 108], bone_fields: [158, 128],
     sunken_coast: [32, 166], weeping_fen: [96, 164], drowned_city: [150, 196],
+  };
+  const spread = (t, half) => Math.round(MID + (t + half - OLD.MID) * SPREAD - half); // a core's corner, its middle moved out
+  const ORIGINS = Object.fromEntries(Object.entries(OLD_ORIGINS).map(([id, [x, y]]) => [id, [spread(x, W / 2), spread(y, H / 2)]]));
+  // A v0.15-v0.28 realm tile where it lies now: inside a core it moves with the core; out in the wild it spreads.
+  const fromV3 = (tx, ty) => {
+    for (const id in OLD_ORIGINS) {
+      const [ox, oy] = OLD_ORIGINS[id];
+      if (tx >= ox && ty >= oy && tx < ox + W && ty < oy + H) return { tx: tx - ox + ORIGINS[id][0], ty: ty - oy + ORIGINS[id][1] };
+    }
+    return { tx: Math.round(MID + (tx - OLD.MID) * SPREAD), ty: Math.round(MID + (ty - OLD.MID) * SPREAD) };
   };
   const IDS = Object.keys(ORIGINS);
   const ROADS = [ // gate to gate: [region, side, region, side]
@@ -245,7 +258,7 @@ RR.Realm = (() => {
 
   let made = null, sig = null;
   return {
-    SIZE, IDS, ORIGINS, ROADS, WILD, hash, noise,
+    SIZE, IDS, ORIGINS, ROADS, WILD, hash, noise, fromV3, OLD_SIZE: OLD.SIZE,
     // The composed realm: { rows, owner (index into IDS), core, land, road, decor }. Grown once, again only when drafts change.
     get(useDrafts) {
       const s = useDrafts ? JSON.stringify(RR.loadDrafts()) : '';
@@ -309,6 +322,40 @@ RR.migrateRealm = (data) => {
     const t = tile((i % fw) * 2, Math.floor(i / fw) * 2);
     if (!t) continue;
     for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const j = Math.min(n - 1, (t.ty >> 1) + b) * n + Math.min(n - 1, (t.tx >> 1) + a); bytes[j >> 3] |= 1 << (j & 7); }
+  }
+  let s = '';
+  bytes.forEach((b) => { s += String.fromCharCode(b); });
+  A.fog = btoa(s);
+};
+
+// Saves from v0.15 to v0.28 (save version 3) hold positions on the smaller realm: move them where they lie now.
+RR.migrateRealm4 = (data) => {
+  const T = RR.TILE, st = data.state, R = RR.Realm;
+  const spot = (p) => { const t = R.fromV3(Math.floor(p.x / T), Math.floor(p.y / T)); return { x: t.tx * T + (p.x % T), y: t.ty * T + (p.y % T) }; };
+  const key = (k) => { const m = /^World:(\d+),(\d+)$/.exec(k); if (!m) return k; const t = R.fromV3(+m[1], +m[2]); return `World:${t.tx},${t.ty}`; };
+  const walk = (o) => {
+    if (!o || typeof o !== 'object') return;
+    if (o.scene === 'World' && Number.isFinite(o.x) && Number.isFinite(o.y)) Object.assign(o, spot(o));
+    const moved = {};
+    Object.keys(o).forEach((k) => {
+      if (typeof o[k] === 'string') o[k] = key(o[k]); else walk(o[k]);
+      const n = key(k);
+      if (n !== k) { moved[n] = o[k]; delete o[k]; }
+    });
+    Object.assign(o, moved);
+  };
+  walk(st);
+  if (data.pos?.scene === 'World') data.pos = { ...data.pos, ...spot(data.pos) };
+  const A = st.atlas;
+  if (!A) return;
+  if (A.last) A.last = spot(A.last);
+  if (A.pin) { const t = R.fromV3(Math.floor(A.pin.wx), Math.floor(A.pin.wy)); A.pin = { wx: t.tx + (A.pin.wx % 1), wy: t.ty + (A.pin.wy % 1) }; }
+  // the charted land: every explored 2x2 cell, seen again where it lies now (a little wider, so spreading leaves no holes)
+  const n0 = Math.ceil(R.OLD_SIZE / 2), n = Math.ceil(R.SIZE / 2), raw = (() => { try { return atob(A.fog || ''); } catch { return ''; } })(), bytes = new Uint8Array(Math.ceil(n * n / 8));
+  for (let i = 0; i < Math.min(raw.length * 8, n0 * n0); i++) {
+    if (!((raw.charCodeAt(i >> 3) >> (i & 7)) & 1)) continue;
+    const t = R.fromV3((i % n0) * 2, Math.floor(i / n0) * 2), cx = t.tx >> 1, cy = t.ty >> 1;
+    for (let b = 0; b < 2; b++) for (let a = 0; a < 2; a++) { const x = Math.min(n - 1, cx + a), y = Math.min(n - 1, cy + b), j = y * n + x; bytes[j >> 3] |= 1 << (j & 7); }
   }
   let s = '';
   bytes.forEach((b) => { s += String.fromCharCode(b); });

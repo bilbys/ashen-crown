@@ -144,7 +144,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ## Part 8: Exploring the World
 
-1. **Learn the land.** The world is one large round landmass. Its regions blend into each other with no walls between them:
+1. **Learn the land.** The world is one large round landmass. Its regions blend into each other with no walls between them, and each has wide wild country of its own around its towns and ruins:
    - **Hollowmere** (tier 1): the last lit town, in the middle.
    - **Ashen Wood** and **Elder Downs** (tier 1).
    - **Weeping Fen** and **Sunken Coast** (tier 2).

@@ -38,7 +38,7 @@ Open the HTML file in Chrome or Edge (double-click it). To play on another compu
 
 ## Edit
 - **Art:** PNGs in `assets/` (see `assets/README.md`). Edit them in Paint.NET.
-- **Map:** the ASCII maps in `src/world/regions/`. Each region is 48×32 characters, each character is one tile, and the legend is in `src/world/tiles.js`. `src/world/realm.js` places the regions in the round world (`ORIGINS`), joins them with roads (`ROADS`) and grows the open land between them. Keep the gates open: columns 22–25 on the north and south edges, rows 14–17 on the west and east edges.
+- **Map:** the ASCII maps in `src/world/regions/`. Each region is 48×32 characters, each character is one tile, and the legend is in `src/world/tiles.js`. `src/world/realm.js` places the regions in the round world (`ORIGINS`, spread out by `SPREAD` so every region has more wild land of its own), joins them with roads (`ROADS`) and grows the open land between them. Keep the gates open: columns 22–25 on the north and south edges, rows 14–17 on the west and east edges.
 - **Map editor:** open `dist/AshenCrown.html?editor`.
   - Controls: left-drag paints, right-click picks a tile, F flood-fills, Ctrl+Z undoes, WASD pans, and the mouse wheel zooms.
   - Edits are saved as drafts in your browser. "Play with drafts" lets you test them.

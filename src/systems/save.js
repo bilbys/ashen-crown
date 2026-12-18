@@ -24,6 +24,7 @@ RR.Save = {
 
   // Position saved: the player's spot in World; inside a Dungeon or Interior, the overworld door it returns to.
   payload() {
+    RR.PlaceMap?.flush();
     const sc = RR.Inventory?.scene?.();
     const st = sc?.sys?.settings.status;
     const live = st >= Phaser.Scenes.CREATING && st < Phaser.Scenes.SHUTDOWN; // never the spot of a scene that has ended

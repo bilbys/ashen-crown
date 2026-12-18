@@ -95,8 +95,11 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     });
     RR.Keys.on(this, 'atlas', () => {
       const top = K.stack[K.stack.length - 1];
-      if (top === 'Atlas') RR.closeScreen('Atlas');
-      else if (!top && !this.dead && this.gs && !RR.openScreen('Atlas')) this.toast({ text: 'The atlas is not ready yet', color: K.colors.muted });
+      if (top === 'Atlas' || top === 'PlaceMap') RR.closeScreen(top);
+      else if (!top && !this.dead && this.gs) {
+        const away = this.gs.scene.key !== 'World' && RR.PlaceMap?.place(this.gs); // inside: the map of this place
+        if (!RR.openScreen(away ? 'PlaceMap' : 'Atlas')) this.toast({ text: 'The atlas is not ready yet', color: K.colors.muted });
+      }
     });
 
     RR.Keys.on(this, 'tracker', (e) => { // hide or show the quest tracker (Settings 'tracker')

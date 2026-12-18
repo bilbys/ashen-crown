@@ -151,11 +151,12 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Bone Fields**, **Frostfang Peaks**, **The Pale Wood** and **The Hollow Sea** (tier 3).
    - **The Wyrmspine**, **Blackspire** and **The Drowned City** (tier 4). The Drowned City is reached by ferry from the Sunken Coast lighthouse.
 2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is shown in a panel at the top left; **H** hides it.
-3. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
-4. **Drop your own pin.** Right-click anywhere on the Atlas to place a pin. A gold dashed line leads to it, and the pin disappears when you arrive. Right-click the pin to remove it.
-5. **Look for secrets.** Some walls are fake, some paths hide in the trees, and cracked walls break under a heavy attack. Lysa the bard's songs and old notes hint at where they are.
-6. **Enter buildings.** Doors in towns open with E. Hollowmere alone has the tavern, smithy, chapel, general store, apothecary, Reeve's Hall and more.
-7. **Watch for world events.** Every few minutes out in the open, something happens, and a message tells you what:
+3. **Maps of other places.** Inside a building, a dungeon or another realm, **M** opens a map of that place instead. Buildings are shown whole; dungeons and realms are charted as you walk them, and the map remembers what you have seen. It marks you, the way out, bonfires, bosses still alive and the people there.
+4. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
+5. **Drop your own pin.** Right-click anywhere on the Atlas to place a pin. A gold dashed line leads to it, and the pin disappears when you arrive. Right-click the pin to remove it.
+6. **Look for secrets.** Some walls are fake, some paths hide in the trees, and cracked walls break under a heavy attack. Lysa the bard's songs and old notes hint at where they are.
+7. **Enter buildings.** Doors in towns open with E. Hollowmere alone has the tavern, smithy, chapel, general store, apothecary, Reeve's Hall and more.
+8. **Watch for world events.** Every few minutes out in the open, something happens, and a message tells you what:
    - **Ash Storm:** heavy ash for three minutes. Foes see only half as far, so you can slip past them, and glowing heaps of ash appear near you. Search them (E) for gold and an item.
    - **Blood Moon:** only at night, until dawn. The sky turns red, and foes have more health and hit harder, but they give more experience and better loot.
    - **Wandering Merchant:** Vesk stops on a road near you for five minutes with rare gear. The Atlas marks him with a small sack.

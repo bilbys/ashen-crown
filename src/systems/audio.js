@@ -1388,11 +1388,11 @@
   on('ui:open', (d) => {
     const n = d.name || '';
     if (n === 'QuestBook') return;
-    A.play(n === 'Atlas' ? 'paper_unfurl' : /inventory|map|journal|quest/i.test(n) ? 'page_turn' : 'ui_open', { throttle: 0.05 });
+    A.play((n === 'Atlas' || n === 'PlaceMap') ? 'paper_unfurl' : /inventory|map|journal|quest/i.test(n) ? 'page_turn' : 'ui_open', { throttle: 0.05 });
   });
   on('ui:close', (d) => {
     if (d.name === 'QuestBook') return;
-    A.play(d.name === 'Atlas' ? 'paper_rustle' : 'ui_close', { throttle: 0.05 });
+    A.play((d.name === 'Atlas' || d.name === 'PlaceMap') ? 'paper_rustle' : 'ui_close', { throttle: 0.05 });
   });
   on('ui:toast', () => A.play('pickup', { vol: 0.4, pitch: 0.8, throttle: 0.2 }));
   on('toast', (d) => d.log || A.play('pickup', { vol: 0.4, pitch: 0.8, throttle: 0.2 }));

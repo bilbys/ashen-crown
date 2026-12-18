@@ -1,55 +1,145 @@
-# Ashen Crown
+<p align="center">
+  <img src="media/icons/logo.png" alt="Ashen Crown" width="720">
+</p>
 
-A pixel-art dark fantasy open-world action RPG that runs from **one HTML file**, with no install and no internet.
+<p align="center">
+  <b>A pixel-art dark fantasy action RPG in one HTML file.</b><br>
+  <sub>No install, no internet, no account. Double-click and walk into the ash.</sub>
+</p>
 
-Download it from the [latest release](https://github.com/bilbys/ashen-crown/releases/latest). New to the game? Read the **[full guide](GUIDE.md)**: every feature, step by step.
+<p align="center">
+  <a href="https://github.com/bilbys/ashen-crown/releases/latest"><img src="https://img.shields.io/github/v/release/bilbys/ashen-crown?style=flat-square&label=latest&color=c8a040&labelColor=1a1418" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/runs-offline-6a8a4a?style=flat-square&labelColor=1a1418" alt="Runs offline">
+  <img src="https://img.shields.io/badge/one-HTML%20file-7a5b87?style=flat-square&labelColor=1a1418" alt="One HTML file">
+  <img src="https://img.shields.io/badge/Phaser-3.90-a83a32?style=flat-square&labelColor=1a1418" alt="Phaser 3.90">
+</p>
 
-## What's in it
-- One large round land of 12 regions that run into each other, from the town of Hollowmere to the Pale Wood, the Hollow Sea, the Wyrmspine and the Drowned City out in the bay
-- 8 dungeons, including the Endless Crypt, plus the Underworld, the Green Pit and the three lands of the Empyrean. Every building, dungeon and realm has its own map (M), charted as you walk it
-- A four-act story, side quests built around named foes and small stories (and one occult errand for Old Nettle that ends in another realm), and legendary blades to earn (swords, and three legendary daggers carried by bosses)
-- Part two, the Underworld: a portal opens in Hollowmere when the story ends. Below lies one great land of three biomes: the Cinder Shelf with Emberwick, the town of the dead (and a secret questline), the Bone Orchard with Maur the Gaoler, and the Black Sun with Vael
-- Part three, the Empyrean: after Vael a column of light climbs to the Hanging Isles, the Storm Citadel and the Sun Throne, with wind, open edges, lightning and the last boss of the game
-- A living title screen, and a character creator on two screens: first your look (five races), then your background (six illustrated cards) and one of four difficulties: Pilgrim, Ashen, Hollowed and Crownless
-- Your own camp in Hollowmere: Maren's first errand sends you to clear a ruined glade outside the west gate and light a fire; then finish tasks (no gold) to raise a stash, forge, alembic, garden, trophy rack and tents
-- A living world: ash storms, blood moons, a wandering merchant, and a bounty board in Reeve's Hall
-- Swords, spears, warhammers and daggers, each with its own combo, and an off hand for a shield (block), a lantern (light), a second dagger (dual wielding) or one of three legendary bows (draw and loose)
-- Hollowmere, the starting town: Lantern Square hung with lanterns outside the tavern, and Lower Hollowmere past the south gate
-- Levels up to 100 and skills (with a Weapon Mastery page), crafting, companions, reputation, fishing, a bestiary and New Game+. Foes are as strong as the land they live in, never as your level. Every boss has its own rhythm (duelist, brute, hunter, tide or frenzy) and quickens as it weakens
+<p align="center">
+  <a href="https://github.com/bilbys/ashen-crown/releases/latest"><b>Download the game</b></a>
+  &nbsp;&middot;&nbsp;
+  <a href="GUIDE.md"><b>Player guide</b></a>
+  &nbsp;&middot;&nbsp;
+  <a href="#play"><b>Controls</b></a>
+</p>
+
+<p align="center">
+  <img src="media/square.png" alt="Lantern Square at night, outside the Last Lantern" width="100%">
+</p>
+
+The crown is broken and the sun went out with it. Hollowmere is the last town with its lanterns still lit, and you wake in its tavern with nothing but a name. Out past the walls lies a round land of twelve regions: burnt forests, drowning fens, frozen peaks and a desert where the sea used to be. Under it waits the Underworld, and above it, the Empyrean.
+
+---
+
+## A glimpse
+
+<table>
+  <tr>
+    <td width="50%"><img src="media/fen.png" alt="The Weeping Fen"><br><sub><b>The Weeping Fen.</b> Willows, reed beds and corpse lanterns in the fog.</sub></td>
+    <td width="50%"><img src="media/boss.png" alt="A fight on the Bone Fields"><br><sub><b>The Bone Fields.</b> An old battlefield where the dead still stand guard.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="media/cards.png" alt="The background cards"><br><sub><b>Choose a background.</b> Six portrait cards, each worn by two races.</sub></td>
+    <td><img src="media/atlas.png" alt="The Atlas"><br><sub><b>The Atlas.</b> Charted as you walk it, with a red line to your quest.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="media/downs.png" alt="Elder Downs"><br><sub><b>Elder Downs.</b> Oaks, heather, barrows and fireflies at dusk.</sub></td>
+    <td><img src="media/frost.png" alt="Frostfang Peaks"><br><sub><b>Frostfang Peaks.</b> Snow pines, ice and wolves.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="media/under.png" alt="The Underworld"><br><sub><b>The Underworld.</b> Cinder, bone and a black sun, after the story ends.</sub></td>
+    <td><img src="media/sky.png" alt="The Empyrean"><br><sub><b>The Empyrean.</b> Isles in a drowned sky, wind and open edges.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="media/satchel.png" alt="The satchel"><br><sub><b>The satchel.</b> Ten gear slots, sets, legendaries and a trash slot.</sub></td>
+    <td><img src="media/camp.png" alt="Your camp"><br><sub><b>Your camp.</b> A ruin outside the west gate, rebuilt task by task.</sub></td>
+  </tr>
+</table>
+
+---
+
+## What waits out there
+
+<table>
+  <tr>
+    <td width="96" align="center"><img src="media/icons/hero.png" width="64" alt=""></td>
+    <td><b>One great round land.</b> Twelve regions that run into each other with no loading walls, from Hollowmere and its Lantern Square to the Pale Wood, the Hollow Sea, the Wyrmspine and the Drowned City out in the bay. Every land grows its own trees and weather: willows in the Fen, oaks and heather on the Downs, bleached trees on the old battlefield.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="media/icons/brisingr.png" width="40" alt=""> <img src="media/icons/anduril.png" width="40" alt=""></td>
+    <td><b>Legendary blades.</b> Brisingr, Andúril, Duskreaver, Rimeheart, Soulthirst, Stormbrand and Grave Oath, each with its own power, hidden in shrines, dungeons and boss lairs. Three legendary daggers ride with bosses.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="media/icons/moonbane.png" width="28" alt=""> <img src="media/icons/tidewhisper.png" width="28" alt=""> <img src="media/icons/sunwake.png" width="28" alt=""></td>
+    <td><b>Four ways to fight.</b> Swords, spears, warhammers and daggers, each with its own combo. The off hand takes a shield, a lantern, a second dagger, or one of three legendary bows you draw and loose with the right mouse button.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="media/icons/boss_ash_knight.png" width="56" alt=""></td>
+    <td><b>A story in six acts.</b> Four acts above ground, then the Underworld (one land of three biomes with a town of the dead), then the Empyrean and the last boss of the game. Side quests are built around named foes and small stories, and one occult errand ends in another realm.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="media/icons/skeleton.png" width="36" alt=""> <img src="media/icons/wraith.png" width="36" alt=""></td>
+    <td><b>Foes that belong to the land.</b> Foes are as strong as the place they live in, never scaled to your level. Ash storms, blood moons, a wandering peddler and a bounty board keep the world moving.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="media/icons/card_warrior.png" width="62" alt=""></td>
+    <td><b>Your wanderer.</b> Five races and a full look on the first screen; on the second, one of six backgrounds and four difficulties, from Pilgrim to Crownless. Levels up to 100, three skill branches and a Weapon Mastery page.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="media/icons/wolf.png" width="44" alt=""></td>
+    <td><b>A life between fights.</b> Crafting, gathering, fishing, companions, reputation with the factions, a bestiary, your own camp with a stash, forge and garden, and New Game+.</td>
+  </tr>
+</table>
+
+---
 
 ## Play
-Open the HTML file in Chrome or Edge (double-click it). To play on another computer, copy only that file.
 
-- **Move:** WASD or the arrow keys. **Attack:** left mouse button for light attacks; hold the right button for a heavy attack (or to block, with a shield in the off hand, or to draw and loose an arrow, with a bow). **Roll:** Space. Spent rolls come back one at a time, about a second each; gear with Extra Rolls lets you chain several in a row (the marks beside the stamina bar show how many are ready).
-- **E** interacts: talk, enter buildings, rest, search. **I** opens the inventory and **1–4** use the hotbar.
-- **Satchel:** items stack to 50. **Q / E** switch category, **Sort** tidies up by type, rarity, value or newest, **F** locks an item (never sold or dropped), **X** marks junk and **S** splits a stack. Drag an item onto the **Trash** slot (or press **Del** over it) and it is gone at once; locked items, quest items and legendaries refuse. Every vendor sells extra slots (30 up to 60) and buys all your junk with one click. In shops, hold **Shift** to buy five or sell a whole stack.
-- **Q / R** cast your relic spells (21 of them). With the Stormcaller's Rod, each left click calls lightning down where you click. **M** opens the Atlas (a red dashed line shows the way to your tracked quest), **J** opens the quest book (pick one quest to track), **K** opens skills, **F** tells your companion to follow or hold, and **Esc** opens the pause menu.
-- **Keys can be changed:** Esc > Settings, click a key under Controls and press the new one (**Reset keys** puts them back). **T** hides or shows the quest tracker.
-- **Atlas pin:** right-click the Atlas to drop a pin; a gold dashed line leads to it, and it goes away when you get there. Right-click the pin to remove it.
-- Gold flies to you from a few steps away; items wait to be picked up. The game saves often, and a small "Saved" mark shows it.
-- **Admin menu:** the small seal at the bottom left of the title screen asks for a password. Once it is on, **F8** or **`** opens the menu in the game (arrow keys, Enter and Backspace, or the mouse). It stays on after you close and reopen the game, until you turn it off from the seal. Besides cheats, items and travel it has pages for the story and both new lands, quests (start, skip or finish any), events, bounties and world bosses, the camp, and testing aids: hitboxes, an info line (FPS, place, tile), middle-click to move, copy your position, reload the area and an error log.
-- **In the Underworld:** your torment rises while you are down there, and at the top the Pit sends hunters. Blue ward fires, the bonfire and kills calm it. Glowing cracks blow fire a second later, and they burn foes too.
-- **In the Empyrean:** you can step off the edge of an isle (a fall costs health and puts you back on firm stone); a roll carries you over small gaps. Gusts of wind push you; hold block with a shield to stand firm. In the citadel, lightning strikes the brass rods.
-- **Health, stamina and roll marks** sit at the top left. **The dock** at the bottom holds your hotbar and spells, with the XP line along its top; each key is on the tab under its slot.
-- If it stutters, turn on **Low effects** in the settings.
-- `?editor` opens the map editor: `AshenCrown.html?editor` (see below)
-- `?drafts` plays the world with your unsaved editor changes
-- `?debug` shows FPS and collision boxes: `AshenCrown.html?debug`
-- `?canvas` forces the non-WebGL renderer, for very old or locked-down laptops.
+Download `AshenCrown.html` from the [latest release](https://github.com/bilbys/ashen-crown/releases/latest) and open it in Chrome or Edge. That one file is the whole game: copy it to any computer and it runs there, offline. The game saves by itself.
 
-## Edit
-- **Art:** PNGs in `assets/` (see `assets/README.md`). Edit them in Paint.NET.
-- **Map:** the ASCII maps in `src/world/regions/`. Each region is 48×32 characters, each character is one tile, and the legend is in `src/world/tiles.js`. `src/world/realm.js` places the regions in the round world (`ORIGINS`, spread out by `SPREAD` so every region has more wild land of its own), joins them with roads (`ROADS`) and grows the open land between them. Keep the gates open: columns 22–25 on the north and south edges, rows 14–17 on the west and east edges.
-- **Map editor:** open `dist/AshenCrown.html?editor`.
-  - Controls: left-drag paints, right-click picks a tile, F flood-fills, Ctrl+Z undoes, WASD pans, and the mouse wheel zooms.
-  - Edits are saved as drafts in your browser. "Play with drafts" lets you test them.
-  - **Export** downloads `region.js`. Put it into `src/world/regions/` (replacing the old file) and run `build.bat`.
-- **Code:** `src/`. The load order is listed in `src/files.txt`. New files must be added there.
+| Key | Action | | Key | Action |
+|---|---|---|---|---|
+| **WASD** | Move | | **I** | Satchel |
+| **Left mouse** | Attack (combo) | | **M** | Atlas, or the map of the place you are in |
+| **Right mouse** | Heavy attack, block, or draw a bow | | **J** | Quest book |
+| **Space** | Roll (rolls come back one at a time) | | **K** | Skills |
+| **E** | Talk, open, use, rest | | **F** | Companion: follow or hold |
+| **Q / R** | Spells | | **T** | Quest tracker |
+| **1 – 4** | Potions and items | | **Esc** | Pause and settings |
 
-After any change, **double-click `build.bat`** to regenerate `dist/AshenCrown.html`.
+Every key can be changed under Esc > Settings > Controls, and the **Key guide** button there shows this card in the game. The first time you leave the Last Lantern, it shows by itself.
 
-## Folders
-- `assets/`: editable art
-- `src/`: game code (Phaser 3)
-- `vendor/`: the Phaser library (inlined at build)
-- `dist/`: the built game
+- **Satchel:** items stack to 50. **Sort** tidies by type, rarity, value or newest; **F** locks an item, **X** marks junk, **S** splits a stack. Drag an item onto the **Trash** slot (or press **Del** over it) and it is gone at once; locked items, quest items and legendaries refuse. Vendors sell extra slots and buy all your junk in one click.
+- **Atlas:** right-click to drop a pin and follow the gold line to it. A red dashed line always leads to your tracked quest.
+- **The Underworld:** your torment rises while you are down there; ward fires, bonfires and kills calm it. **The Empyrean:** you can step off an isle (a fall costs health), gusts push you, and lightning strikes the brass rods.
+- **Slow laptop?** Turn on **Low effects** in the settings, or open the file with `?canvas` at the end of its address.
+- **Admin menu:** the small seal at the bottom left of the title screen asks for a password. Once it is on, **F8** or **`** opens it in the game, and it stays on until you turn it off from the seal.
+
+The **[player guide](GUIDE.md)** walks through every feature step by step, with a compendium of lands, bosses and factions at the end.
+
+---
+
+## Make it yours
+
+Every picture in the game is a PNG you can open in Paint.NET, and every map is plain text.
+
+- **Art:** the PNGs in `assets/`. Strips of square frames become animations. Edit one, run `build.bat`, reload the game.
+- **Maps:** the regions are 48×32 character maps in `src/world/regions/`, one character per tile (the legend is in `src/world/tiles.js`). `src/world/realm.js` places them in the round world, joins their gates with roads and grows the wild land between them. Keep the gates open: columns 22–25 on the north and south edges, rows 14–17 on the west and east edges.
+- **Map editor:** open `dist/AshenCrown.html?editor`. Left-drag paints, right-click picks a tile, F fills, Ctrl+Z undoes, WASD pans and the wheel zooms. Edits are kept as drafts in your browser (`?drafts` plays with them), and **Export** downloads the region file to drop into `src/world/regions/`.
+- **Code:** `src/`, plain scripts on one global `RR` (no modules, so it runs from `file://`). The load order is in `src/files.txt`.
+- **Flags:** `?play` skips the menu, `?debug` shows FPS and hitboxes, `?canvas` forces the older renderer, `?lowfx` turns effects down.
+
+After any change, double-click **`build.bat`** (or run `build.ps1`) to rebuild `dist/AshenCrown.html`: Phaser, every PNG and every script, inlined into one file.
+
+| Folder | What is in it |
+|---|---|
+| `assets/` | the art, as editable PNGs |
+| `src/` | the game code (Phaser 3) |
+| `vendor/` | the Phaser library, inlined at build |
+| `media/` | the pictures on this page |
+| `dist/` | the built game |
+
+<p align="center">
+  <img src="media/icons/boss_bone_colossus.png" width="72" alt="">
+  <br>
+  <sub>The lanterns are still lit in Hollowmere. For now.</sub>
+</p>

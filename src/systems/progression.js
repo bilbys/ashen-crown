@@ -28,6 +28,8 @@ RR.Progress = {
   get won() { return !!(this.s.won || RR.state.world?.bossesKilled?.boss_isildur); },
   get spent() { return Object.entries(this.s.perks).reduce((n, [id, r]) => n + (RR.SKILLS[id] ? r : 0), 0); },
   get points() { return Math.max(0, this.level - 1 - this.spent); },
+  // v1.3: points that can still buy something (past the last perk, unspent points stop nagging)
+  get spendable() { const p = this.points; if (!p) return 0; let room = 0; for (const id in RR.SKILLS) room += Math.max(0, (RR.SKILLS[id].ranks || 1) - this.rank(id)); return Math.min(p, room); },
   rank(id) { return RR.SKILLS[id] ? this.s.perks[id] || 0 : 0; },
   has(id) { return this.rank(id) > 0; },
   branchPoints(b) { return Object.entries(this.s.perks).reduce((n, [id, r]) => n + (RR.SKILLS[id]?.branch === b ? r : 0), 0); },
@@ -358,7 +360,7 @@ RR.Perks = {
     if (P.s.init) return;
     P.s.init = true;
     P.s.level = Math.max(P.s.level || 1, P.estimate());
-    P._welcome = P.points > 0; // told once the HUD is up
+    P._welcome = P.spendable > 0; // told once the HUD is up
   });
 
   on('enemy:killed', (e) => {
@@ -390,7 +392,7 @@ RR.Perks = {
       RR.Inventory.buffs = RR.Inventory.buffs.filter((b) => b.id !== 'keepers_rest');
       RR.Inventory.buffs.push({ id: 'keepers_rest', regen: 1, until: Date.now() + 180000, tick: 0 });
     }
-    if (P.points) RR.bus.emit('toast', { text: `${P.points} skill point${P.points > 1 ? 's' : ''} to spend (K)`, color: RR.UIKit?.colors?.goldHi });
+    if (P.spendable) RR.bus.emit('toast', { text: `${P.spendable} skill point${P.spendable > 1 ? 's' : ''} to spend (K)`, color: RR.UIKit?.colors?.goldHi });
   });
 
   // Level up, in the world: a faint pillar of light, full stamina and some of the lost health.

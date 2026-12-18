@@ -43,18 +43,22 @@ RR.Realm = (() => {
   // Open land per biome. ground: [char, weight]; tree: char and how thick the groves get; pool: water in hollows;
   // foes: who roams there (map characters), decor: art from assets/decor/ scattered about.
   const WILD = {
-    hollowmere: { ground: '..,', tree: 'T', grove: 0.3, pool: '~', decor: ['hollowmere/fallen_leaves', 'hollowmere/puddle', 'hollowmere/woodpile'] },
-    elder_downs: { ground: '.,,', tree: 'T', grove: 0.16, rock: 0.03, pool: '~', foes: 'sMy', decor: ['elder_downs/heather', 'elder_downs/heather', 'elder_downs/cairn', 'elder_downs/sunken_slabs', 'elder_downs/mossy_log', 'elder_downs/fallen_menhir'] },
-    ashen_wood: { ground: 'a', tree: 'Y', grove: 0.34, foes: 'SSj', decor: ['ashen_wood/ash_drift', 'ashen_wood/cinder_crack', 'ashen_wood/charred_log', 'ashen_wood/ember_stump', 'ashen_wood/burnt_fence'] },
+    hollowmere: { ground: '..,', tree: 'T', grove: 0.34, pool: '~', decor: ['hollowmere/fallen_leaves'] },
+    elder_downs: { ground: '.,,', tree: 'T', grove: 0.3, coreGrove: 0.2, rock: 0.03, pool: '~', foes: 'sMy', decor: ['elder_downs/heather', 'elder_downs/heather', 'elder_downs/cairn', 'elder_downs/sunken_slabs', 'elder_downs/mossy_log', 'elder_downs/fallen_menhir'] },
+    ashen_wood: { ground: 'a', tree: 'Y', grove: 0.44, foes: 'SSj', decor: ['ashen_wood/ash_drift', 'ashen_wood/cinder_crack', 'ashen_wood/charred_log', 'ashen_wood/ember_stump'] },
     weeping_fen: { ground: 'mmmr', tree: 'T', grove: 0.22, pool: 'w', foes: 'ggzu', decor: ['weeping_fen/gnarled_root', 'weeping_fen/fungus_log', 'weeping_fen/algae_mat', 'weeping_fen/rotten_planks', 'weeping_fen/skull_totem'] },
-    bone_fields: { ground: 'xxxb', tree: 'T', grove: 0.06, rock: 0.05, foes: 'kkq', decor: ['bone_fields/bone_litter', 'bone_fields/rusted_swords', 'bone_fields/fallen_shields', 'bone_fields/spear_row', 'bone_fields/war_banner', 'bone_fields/ribcage'] },
+    bone_fields: { ground: 'xxxb', tree: 'T', grove: 0.12, coreGrove: 0.1, rock: 0.05, foes: 'kkq', decor: ['bone_fields/bone_litter', 'bone_fields/rusted_swords', 'bone_fields/fallen_shields', 'bone_fields/spear_row', 'bone_fields/war_banner', 'bone_fields/ribcage'] },
     frostfang: { ground: '*', tree: 'A', grove: 0.3, rock: 0.07, pool: 'i', foes: 'Kv', decor: ['frostfang/snow_drift', 'frostfang/wolf_tracks', 'frostfang/snow_cairn', 'frostfang/frozen_log', 'frostfang/frozen_column'] },
     pale_wood: { ground: '*', tree: 'A', grove: 0.36, rock: 0.02, pool: 'i', foes: 'εη', decor: ['pale_wood/moonpetals', 'pale_wood/moonpetals', 'pale_wood/column_fallen', 'pale_wood/column'] },
-    blackspire: { ground: '///xa', tree: 'T', grove: 0.14, rock: 0.08, foes: 'jqU', decor: ['blackspire/red_vein', 'blackspire/black_thorns', 'blackspire/ruined_column', 'blackspire/fallen_masonry', 'blackspire/chained_post'] },
-    hollow_sea: { ground: '---a', tree: 'T', grove: 0.04, rock: 0.05, foes: 'ãä', decor: ['hollow_sea/dune_ripple', 'hollow_sea/dune_ripple', 'hollow_sea/waymark', 'hollow_sea/tiny_bones', 'hollow_sea/broken_column', 'hollow_sea/giant_rib'] },
-    wyrmspine: { ground: 'aaб', tree: 'Y', grove: 0.1, rock: 0.12, foes: 'вв', decor: ['wyrmspine/obsidian'] },
-    sunken_coast: { ground: '.,,x', tree: 'T', grove: 0.14, foes: 'sJ', decor: ['sunken_coast/driftwood', 'sunken_coast/shells', 'sunken_coast/seaweed'] },
+    blackspire: { ground: '///xa', tree: 'T', grove: 0.2, coreGrove: 0.08, rock: 0.08, foes: 'jqU', decor: ['blackspire/red_vein', 'blackspire/black_thorns', 'blackspire/ruined_column', 'blackspire/fallen_masonry'] },
+    hollow_sea: { ground: '---a', tree: 'T', grove: 0.09, coreGrove: 0.06, rock: 0.05, foes: 'ãä', decor: ['hollow_sea/dune_ripple', 'hollow_sea/dune_ripple', 'hollow_sea/waymark', 'hollow_sea/tiny_bones', 'hollow_sea/broken_column', 'hollow_sea/giant_rib'] },
+    wyrmspine: { ground: 'aaб', tree: 'Y', grove: 0.18, coreGrove: 0.08, rock: 0.12, foes: 'вв', decor: ['wyrmspine/obsidian', 'wyrmspine/obsidian', 'ashen_wood/cinder_crack', 'ashen_wood/ember_stump'] },
+    sunken_coast: { ground: '.,,x', tree: 'T', grove: 0.24, coreGrove: 0.12, foes: 'sJ', decor: ['sunken_coast/driftwood', 'sunken_coast/shells', 'sunken_coast/seaweed'] },
     drowned_city: { ground: '-', tree: 'T', grove: 0 },
+  };
+  // v1.3: wild props that glow, like the Fen's corpse lanterns
+  const WILD_LIGHT = {
+    'ashen_wood/ember_stump': { radius: 30, color: 0xff6a2a, intensity: 0.6, flicker: 'fire', oy: -9 },
   };
   const NATURAL = /^(dead_tree|burnt_tree|pine|rock)$/; // what a region's border is made of
 
@@ -237,9 +241,19 @@ RR.Realm = (() => {
     const way = spread((i) => road[i], 9), used = spread((i) => core[i] && !!def(out[i]).spawn, 9);
     // 4) the open land
     const foeAt = [];
+    // v1.3: the bare middles of some lands get a few of their own trees, only on open ground with open ground all
+    // round (so no path, door or secret pocket can be closed), away from roads and anything that spawns
+    const OPEN = /^[.,xab/\-]$/;
+    function coreGrove(x, y, i) {
+      const B = WILD[IDS[owner[i]]];
+      if (!B?.coreGrove || annex[i] || !OPEN.test(out[i]) || way[i] < 3 || used[i] < 4) return;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = I(x + dx, y + dy); if (!inside(x + dx, y + dy) || !OPEN.test(out[j]) || (dx || dy) && out[j] === B.tree) return; }
+      const thick = Math.max(0, noise(x, y, 9, 21) - 0.45) * 2;
+      if (hash(x, y, 22) < B.coreGrove * thick) out[i] = B.tree;
+    }
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
       const i = I(x, y);
-      if (core[i]) continue;
+      if (core[i]) { coreGrove(x, y, i); continue; }
       const B = WILD[IDS[owner[i]]], s = sea[i] + (noise(x, y, 5, 12) - 0.5) * 2.4;
       if (!land[i]) { // shallows near the shore, then open sea
         let near = 9;
@@ -262,7 +276,10 @@ RR.Realm = (() => {
       if (free && r < B.grove * thick + 0.004) { out[i] = B.tree; continue; }
       if (B.rock && noise(x, y, 5, 18) > 0.8 - B.rock && noise(x, y, 14, 19) > 0.5) { out[i] = 'R'; continue; } // crags
       if (B.foes && way[i] > 3 && sea[i] > 5 && r > 0.985 && !foeAt.some(([a, b]) => Math.abs(a - x) + Math.abs(b - y) < 9)) { foeAt.push([x, y]); out[i] = B.foes[Math.floor(hash(x, y, 33) * B.foes.length)]; continue; }
-      if (B.decor && r > 0.55 && r < 0.566) decor.push({ key: `decor/${B.decor[Math.floor(hash(x, y, 34) * B.decor.length)]}`, tx: x, ty: y });
+      if (B.decor && r > 0.55 && r < 0.566) {
+        const k = B.decor[Math.floor(hash(x, y, 34) * B.decor.length)];
+        decor.push({ key: `decor/${k}`, tx: x, ty: y, ...(WILD_LIGHT[k] ? { light: WILD_LIGHT[k] } : {}) });
+      }
     }
     const rows = [];
     for (let y = 0; y < SIZE; y++) rows.push(out.slice(y * SIZE, y * SIZE + SIZE).join(''));

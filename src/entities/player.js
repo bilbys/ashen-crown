@@ -143,7 +143,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const off = this.stats.offhand, kind = off?.offhand || (RR.isOffWeapon(off) ? 'dagger' : null), tex = kind === 'dagger' || kind === 'bow' ? off.icon : `characters/held_${kind}`;
     if (kind !== this.offKind || tex !== this.offTex) {
       this.offKind = kind; this.offTex = tex;
-      this.offImg?.destroy(); this.offImg = null;
+      this.offImg?.destroy(); this.offImg = null; this.bowStr?.clear();
       if (kind && this.scene.textures.exists(tex)) this.offImg = this.scene.add.image(this.x, this.y, tex);
     }
     const light = this.scene.playerLight;
@@ -797,12 +797,25 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
         RR.FX.afterimage(o, { tint: this.weaponTint, alpha: 0.35, life: 140, blend: Phaser.BlendModes.ADD });
       }
     } else if (o && this.offKind === 'bow') {
-      // the bow: raised toward the aim while drawing (the string toward you), slung low at your side otherwise
-      const up = this.state === 'draw', a = up ? this.aimAngle : this.aimAngle + (Math.cos(this.aimAngle) < 0 ? 0.9 : -0.9);
-      const d = up ? 7 : 4;
-      o.setPosition(Math.round(cx + Math.cos(a) * d), Math.round(cy + 1 + Math.sin(a) * d)).setRotation(up ? a + Math.PI : -Math.PI / 2 + (Math.cos(this.aimAngle) < 0 ? 0.3 : -0.3));
-      o.setDepth(up && Math.sin(a) > -0.2 ? this.y + 2 : this.y - 1);
-      o.setAlpha(this.alpha).setVisible(this.visible && this.state !== 'roll');
+      // the bow: raised toward the aim while drawing, the string pulled back with an arrow on it (v1.3);
+      // slung across the back otherwise
+      const up = this.state === 'draw', a = this.aimAngle;
+      if (up) {
+        const bx = Math.round(cx + Math.cos(a) * 7), by = Math.round(cy + 1 + Math.sin(a) * 7);
+        o.setPosition(bx, by).setRotation(a + Math.PI).setDepth(Math.sin(a) > -0.2 ? this.y + 2 : this.y - 1);
+        const BT = RR.BOW_TUNING, pull = Math.min(1, this.stateT / BT.draw), px = -Math.sin(a), py = Math.cos(a);
+        const nx = bx - Math.cos(a) * (1 + pull * 5), ny = by - Math.sin(a) * (1 + pull * 5);
+        const g = this.bowStr || (this.bowStr = this.scene.add.graphics());
+        g.clear().setDepth(o.depth + 0.5).setVisible(this.visible);
+        g.lineStyle(1, 0xe8e0c8, 0.9).beginPath().moveTo(bx + px * 6, by + py * 6).lineTo(nx, ny).lineTo(bx - px * 6, by - py * 6).strokePath();
+        g.lineStyle(1, 0xc8b090, 1).lineBetween(nx, ny, nx + Math.cos(a) * 11, ny + Math.sin(a) * 11); // the arrow
+        g.fillStyle(pull >= 1 ? 0xfff0b0 : 0xd8d8e0, 1).fillRect(Math.round(nx + Math.cos(a) * 11) - 1, Math.round(ny + Math.sin(a) * 11) - 1, 2, 2);
+      } else {
+        this.bowStr?.clear();
+        const back = this.facing < 0 ? 1 : -1; // across the shoulders, behind the body
+        o.setPosition(Math.round(this.x + back * 2), Math.round(this.y - 9)).setRotation(back * 0.55).setDepth(this.y - 1);
+      }
+      o.setAlpha(this.alpha).setVisible(this.visible);
     } else if (o) {
       // the shield rides on the far arm and comes up in front while blocking; the lantern hangs at the hip
       const up = this.state === 'block', a = up ? this.aimAngle : this.aimAngle + Math.PI * (Math.cos(this.aimAngle) < 0 ? -0.6 : 0.6);
@@ -813,5 +826,5 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  preDestroy() { this.offImg?.destroy(); this.weapon?.destroy(); this.shadow?.destroy(); this.chargeFx?.destroy(); this.chargeRing?.destroy(); super.preDestroy?.(); }
+  preDestroy() { this.bowStr?.destroy(); this.offImg?.destroy(); this.weapon?.destroy(); this.shadow?.destroy(); this.chargeFx?.destroy(); this.chargeRing?.destroy(); super.preDestroy?.(); }
 };

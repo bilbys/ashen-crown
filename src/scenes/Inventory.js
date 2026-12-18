@@ -933,7 +933,13 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
   dropItem(index) {
     const inv = RR.Inventory, obj = inv?.grid[index];
     if (!obj) return;
-    if (inv.trash(index)) { RR.bus.emit('ui:click'); this.tip?.hide?.(); }
+    if (!inv.trash(index)) return;
+    this.tip?.hide?.();
+    RR.Audio?.play?.('stone_crumble', { vol: 0.5, pitch: 1.4 });
+    // v1.3: the slot flashes red, so it is plain the item is gone
+    const z = this.dropZone, f = this.add.rectangle(z.x, z.y, z.w, z.h, 0xc0301c, 0.7).setOrigin(0).setBlendMode(Phaser.BlendModes.ADD);
+    this.dropG.parentContainer?.add(f);
+    this.tweens.add({ targets: f, alpha: 0, duration: 380, ease: 'Quad.easeOut', onComplete: () => f.destroy() });
   }
 
   // Esc: close a confirm or a drag first.

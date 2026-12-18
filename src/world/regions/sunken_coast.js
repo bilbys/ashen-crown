@@ -5,7 +5,7 @@
 RR.regions.sunken_coast = {
   name: 'Sunken Coast',
   tier: 2,
-  ambient: 'spore',
+  ambient: ['spore', 'firefly'],
   weather: 'rain',
   places: [
     { id: 'drowned_light', name: 'The Drowned Light', tx: 11, ty: 19, r: 6 },

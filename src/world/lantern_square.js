@@ -14,10 +14,10 @@ RR.addWorldPlugin({
     R.strings.forEach(([ax, ay, bx, by], s) => {
       const A = { x: (o.tx + ax) * T, y: (o.ty + ay) * T }, B = { x: (o.tx + bx) * T, y: (o.ty + by) * T };
       const len = Math.hypot(B.x - A.x, B.y - A.y), sag = Math.min(18, 4 + len * 0.08), at = (t) => ({ x: A.x + (B.x - A.x) * t, y: A.y + (B.y - A.y) * t + Math.sin(Math.PI * t) * sag });
-      g.lineStyle(1, 0x1a1418, 0.95).beginPath();
+      g.lineStyle(1, 0x5a4636, 1).beginPath(); // v1.3: a tarred rope that still reads at night
       for (let i = 0; i <= 24; i++) { const p = at(i / 24); if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); }
       g.strokePath();
-      const n = Math.max(2, Math.round(len / 22));
+      const n = Math.max(2, Math.round(len / 16));
       for (let k = 1; k < n; k++) {
         const p = at(k / n), l = scene.add.image(Math.round(p.x), Math.round(p.y), 'town/hanging_lantern').setOrigin(0.5, 0).setDepth(DEPTH + 1);
         scene.tweens.add({ targets: l, angle: { from: -6, to: 6 }, duration: 1600 + ((s * 7 + k * 13) % 9) * 120, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: (k * 170) % 900 });
@@ -25,7 +25,7 @@ RR.addWorldPlugin({
           const glow = scene.add.image(p.x, p.y + 5, 'ui/glow').setScale(0.35).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5).setDepth(DEPTH);
           scene.tweens.add({ targets: glow, alpha: 0.32, duration: 300 + (k % 4) * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         }
-        if ((k + s) % 2 === 0 && lit < 8) { lit++; RR.Lights?.add?.(scene, { x: p.x, y: p.y + 5 }, { radius: 30, color: 0xffb060, intensity: 0.55, flicker: 'fire' }); }
+        if ((k + s) % 2 === 0 && lit < 10) { lit++; RR.Lights?.add?.(scene, { x: p.x, y: p.y + 5 }, { radius: 30, color: 0xffb060, intensity: 0.55, flicker: 'fire' }); }
       }
     });
     // embers and the odd moth of light drifting up over the square

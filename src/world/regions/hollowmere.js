@@ -9,7 +9,7 @@
 // lanterns drawn by src/world/lantern_square.js). Art: tools/make-hollowmere-art.js.
 RR.regions.hollowmere = {
   name: 'Hollowmere',
-  ambient: 'ash',
+  ambient: ['ash', 'firefly'],
   tier: 1,
   doors: [
     { tx: 15, ty: 10, interior: 'last_lantern' },

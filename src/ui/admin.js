@@ -113,6 +113,23 @@ RR.Admin = {
 
     // ---- v0.21-v0.25 features
     spawnBoss(type) { RR.Admin.act.spawn(type); },
+    // Endless satchel turned off: the extra rows go again. Items in them move into empty slots of the real satchel;
+    // what does not fit stays (the satchel keeps the rows it still needs).
+    shrinkBag() {
+      const inv = RR.Inventory, real = RR.Admin.realBag;
+      if (real == null || !inv?.grid) return;
+      for (let i = real; i < inv.grid.length; i++) {
+        if (!inv.grid[i]) continue;
+        const j = inv.grid.slice(0, real).indexOf(null);
+        if (j >= 0) { inv.grid[j] = inv.grid[i]; inv.grid[i] = null; }
+      }
+      let len = inv.grid.length;
+      while (len > real && inv.grid.slice(len - RR.BAG.row, len).every((x) => !x)) len -= RR.BAG.row;
+      inv.grid.length = len;
+      if (len === real) RR.Admin.realBag = null;
+      inv.changed?.();
+      RR.Admin.say(len === real ? 'The satchel is its own size again' : 'Some extra rows stay: they still hold things');
+    },
     forgetSkills() { RR.Progress.s.perks = {}; RR.bus.emit('perk:respec', {}); RR.Admin.say(`Every skill forgotten: ${RR.Progress.points} points to spend`); },
     event(id) { const s = RR.Admin.scene(); if (s?.scene.key !== 'World') { RR.Admin.say('Events happen outdoors'); return; } RR.WorldEvents.end(s); if (RR.WORLD_EVENTS[id]?.night && RR.TimeOfDay.phase !== 'night') RR.TimeOfDay.set(0.05); RR.WorldEvents.start(id, s); },
     bountiesNew() { const S = RR.Bounties.S(); S.day = RR.Bounties.today(); S.list = RR.Bounties.post(); RR.Admin.say('New bounties are posted'); },
@@ -188,6 +205,7 @@ RR.Admin = {
       const i = was.apply(this, args);
       if (i >= 0 || !A.c('infinite')) return i;
       const at = this.grid.length;
+      if (A.realBag == null) A.realBag = at; // the satchel's own size, to shrink back to (v1.3)
       this.grid.push(...Array(RR.BAG.row).fill(null));
       return at;
     });

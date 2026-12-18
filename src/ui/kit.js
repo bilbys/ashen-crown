@@ -695,8 +695,9 @@
       window.addEventListener('keydown', grab, true);
       c.once('destroy', () => window.removeEventListener('keydown', grab, true));
       draw();
-      c.add(UIKit.button(scene, -78, H / 2 - 27, 'Back', () => onBack && onBack(), { w: 72 }));
-      c.add(UIKit.button(scene, 6, H / 2 - 27, 'Reset keys', () => { RR.Keys.reset(); waiting = null; draw(); }, { w: 72 }));
+      c.add(UIKit.button(scene, RR.KeyGuide && UIKit.gameScene() ? -118 : -78, H / 2 - 27, 'Back', () => onBack && onBack(), { w: 72 }));
+      c.add(UIKit.button(scene, RR.KeyGuide && UIKit.gameScene() ? -38 : 6, H / 2 - 27, 'Reset keys', () => { RR.Keys.reset(); waiting = null; draw(); }, { w: 72 }));
+      if (RR.KeyGuide && UIKit.gameScene()) c.add(UIKit.button(scene, 42, H / 2 - 27, 'Key guide', () => { onBack && onBack(); setTimeout(() => RR.KeyGuide.show(), 50); }, { w: 72 })); // v1.3
       UIKit.popIn(scene, c);
       return c;
     },

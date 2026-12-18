@@ -4,7 +4,7 @@
 RR.regions.elder_downs = {
   name: 'Elder Downs',
   tier: 1,
-  ambient: 'ash',
+  ambient: 'firefly',
   weather: 'fog',
   places: [
     { id: 'nine_stones', name: 'The Nine Stones', tx: 10, ty: 15, r: 6 },

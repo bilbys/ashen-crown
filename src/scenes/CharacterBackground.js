@@ -1,6 +1,6 @@
 // Character creator, second screen (v1.2): Menu -> CharacterCreator (the look) -> here (background and difficulty) -> begin.
-// Six big cards show each background's garments (assets/ui/creator/bg_<id>.png, tools/make-background-art.js); a small
-// difficulty picker sits under them and a forged Begin button at the bottom.
+// Big portrait cards (three at a time, arrows scroll through all six) show two wanderers of different races in each
+// background's clothes; a small difficulty picker sits under them and a forged Begin button at the bottom.
 // Keyboard: Left/Right choose, Up/Down move between cards, difficulty and the buttons, Enter begins, Esc goes back.
 RR.BACKGROUND_TEXT = {
   vagabond: 'Every road in Arnhollow, and nothing else.',
@@ -47,38 +47,70 @@ RR.CharacterBackground = RR.registerScene(class extends Phaser.Scene {
     this.events.once('shutdown', () => K.setCursor('default'));
   }
 
-  // ------------------------------------------------------------ the six cards
+  // ------------------------------------------------------------ the cards: three on screen, arrows scroll through all six
+  // Each card is a painted portrait of two wanderers in that background's clothes (assets/ui/creator/card_<id>.png,
+  // 124x152, tools/make-card-art.js) with a name plate at the bottom, like a hall of portraits.
   buildCards() {
-    const K = RR.UIKit, C = K.colors, n = this.ids.length, w = 72, gap = 4, x0 = Math.round((RR.VIEW_W - (n * w + (n - 1) * gap)) / 2), y = 30, h = 142;
-    this.cardG = this.add.graphics().setDepth(11);
+    const K = RR.UIKit, C = K.colors, w = 124, h = 152, gap = 6, y = 22, x0 = Math.round((RR.VIEW_W - (3 * w + 2 * gap)) / 2);
+    this.CARD = { w, h, gap, y, x0 };
+    this.view = Math.max(0, Math.min(this.ids.length - 3, this.ids.indexOf(this.app.outfit) - 1));
     this.cards = this.ids.map((id, i) => {
-      const x = x0 + i * (w + gap), c = this.add.container(x, y).setDepth(12);
-      const key = `ui/creator/bg_${id}`;
-      const art = this.textures.exists(key) ? this.add.image(w / 2, 4, key).setOrigin(0.5, 0) : this.add.rectangle(w / 2, 4, 64, 96, 0x201a24).setOrigin(0.5, 0);
-      const name = K.text(this, w / 2, 103, RR.Appearance.OUTFITS[id].toUpperCase(), { align: 'center', color: C.bone, letterSpacing: 1 });
-      const text = K.text(this, w / 2, 115, RR.BACKGROUND_TEXT[id] || '', { font: 'small', color: C.lore, align: 'center', maxWidth: w - 6 });
-      c.add([art, name, text]);
-      const z = this.add.zone(x, y, w, h).setOrigin(0).setInteractive().setDepth(13);
-      z.on('pointerover', () => { K.setCursor('hand'); if (this.app.outfit !== id) RR.bus.emit('ui:hover', {}); this.row = 0; this.pick(id, false); });
-      z.on('pointerout', () => K.setCursor('default'));
-      z.on('pointerup', () => this.pick(id, true));
-      return { id, x, y, w, h, c, art, name, text };
+      const slot = i - this.view, c = this.add.container(x0 + slot * (w + gap), y).setDepth(12).setAlpha(slot >= 0 && slot < 3 ? 1 : 0);
+      const key = `ui/creator/card_${id}`;
+      const art = this.textures.exists(key) ? this.add.image(0, 0, key).setOrigin(0) : this.add.rectangle(0, 0, w, h, 0x15121a).setOrigin(0);
+      const g = this.add.graphics();
+      const name = K.text(this, w / 2, h - 13, RR.Appearance.OUTFITS[id], { align: 'center', color: C.bone, letterSpacing: 1 });
+      c.add([art, g, name]);
+      const z = this.add.zone(0, 0, w, h).setOrigin(0).setInteractive();
+      c.add(z);
+      z.on('pointerover', () => { if (c.alpha < 0.5) return; K.setCursor('hand'); this.hover = id; this.paint(); });
+      z.on('pointerout', () => { K.setCursor('default'); this.hover = null; this.paint(); });
+      z.on('pointerup', () => { if (c.alpha < 0.5) return; this.row = 0; this.pick(id, true); });
+      return { id, i, c, g, art, name, w, h };
     });
+    // the arrows at the sides, and a thin track under the cards that shows where you are in the row
+    const ay = y + h / 2;
+    this.arrows = [-1, 1].map((d) => {
+      const x = d < 0 ? x0 - 16 : x0 + 3 * w + 2 * gap + 16;
+      const t = this.add.graphics({ x, y: ay }).setDepth(13); // a gold chevron with a dark edge
+      const draw = (col) => { t.clear(); for (let k = 0; k < 7; k++) { const dx = d * (k < 4 ? k : 6 - k) - d * 2; t.fillStyle(C.ink, 1).fillRect(dx - 1, k * 2 - 7, 4, 3); } for (let k = 0; k < 7; k++) { const dx = d * (k < 4 ? k : 6 - k) - d * 2; t.fillStyle(col, 1).fillRect(dx, k * 2 - 6, 2, 2); } };
+      draw(C.gold); t.setTint = (c) => draw(c === 0xffffff ? C.goldHi : C.gold); t.clearTint = () => draw(C.gold);
+      const z = this.add.zone(x - 12, ay - 22, 24, 44).setOrigin(0).setInteractive().setDepth(14);
+      z.on('pointerover', () => { K.setCursor('hand'); t.setTint(0xffffff); });
+      z.on('pointerout', () => { K.setCursor('default'); t.clearTint(); });
+      z.on('pointerup', () => { const i = this.ids.indexOf(this.app.outfit); this.pick(this.ids[Math.max(0, Math.min(this.ids.length - 1, i + d))], true); });
+      return t;
+    });
+    this.track = this.add.graphics().setDepth(12);
+    this.lore = K.text(this, RR.VIEW_W / 2, y + h + 6, '', { font: 'small', color: C.lore, align: 'center', maxWidth: 380 }).setDepth(12);
     // a soft light that rises behind the chosen card
-    this.cardGlow = this.add.image(0, y + 60, 'ui/glow').setScale(1.6, 3).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.35).setDepth(10.5);
-    this.tweens.add({ targets: this.cardGlow, alpha: 0.5, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.cardGlow = this.add.image(0, y + h / 2, 'ui/glow').setScale(2.6, 4.2).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.22).setDepth(10.5);
+    this.tweens.add({ targets: this.cardGlow, alpha: 0.34, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+
+  // slide the row so the chosen card stays in view (centred when it can be)
+  scrollTo(i) {
+    const { w, gap, x0 } = this.CARD, v = Math.max(0, Math.min(this.ids.length - 3, i - 1));
+    if (v === this.view && this.cards[0].c.x === x0 + (0 - v) * (w + gap)) return;
+    this.view = v;
+    this.cards.forEach((c) => {
+      const slot = c.i - v;
+      this.tweens.killTweensOf(c.c);
+      this.tweens.add({ targets: c.c, x: x0 + slot * (w + gap), alpha: slot >= 0 && slot < 3 ? 1 : 0, duration: 260, ease: 'Cubic.easeOut', onUpdate: () => this.paintGlow() });
+    });
   }
 
   pick(id, click) {
     if (click) RR.bus.emit('ui:click', {});
     if (this.app.outfit === id) { this.paint(); return; }
     this.app.outfit = id;
+    this.scrollTo(this.ids.indexOf(id));
     this.refresh();
   }
 
   // ------------------------------------------------------------ difficulty: a small row under the cards
   buildDifficulty() {
-    const K = RR.UIKit, C = K.colors, y = 180, w = 64, gap = 4, n = this.diffs.length, x0 = Math.round((RR.VIEW_W - (n * w + (n - 1) * gap)) / 2);
+    const K = RR.UIKit, C = K.colors, y = 196, w = 64, gap = 4, n = this.diffs.length, x0 = Math.round((RR.VIEW_W - (n * w + (n - 1) * gap)) / 2);
     this.diffLabel = K.text(this, x0 - 6, y + 4, 'DIFFICULTY', { font: 'small', color: C.gold, align: 'right' }).setDepth(12);
     this.diffBtns = this.diffs.map((id, i) => {
       const b = K.button(this, x0 + i * (w + gap), y, RR.DIFFICULTIES[id].name, () => { this.app.difficulty = id; this.row = 1; this.refresh(); }, { w, h: 15 });
@@ -86,22 +118,22 @@ RR.CharacterBackground = RR.registerScene(class extends Phaser.Scene {
       b.bg.on('pointerover', () => { this.row = 1; this.paint(); });
       return b;
     });
-    this.diffText = K.text(this, RR.VIEW_W / 2, y + 20, '', { font: 'small', color: C.muted, align: 'center', maxWidth: 360 }).setDepth(12);
+    this.diffText = K.text(this, RR.VIEW_W / 2, y + 18, '', { font: 'small', color: C.muted, align: 'center', maxWidth: 360 }).setDepth(12);
   }
 
   // ------------------------------------------------------------ Back, and the forged Begin button
   buildButtons() {
     const K = RR.UIKit, C = K.colors;
-    this.backB = K.button(this, 14, 242, 'Back', () => this.back(), { w: 56, h: 17 }).setDepth(12);
+    this.backB = K.button(this, 14, 244, 'Back', () => this.back(), { w: 56, h: 17 }).setDepth(12);
     this.backB.bg.on('pointerover', () => { this.row = 2; this.btn = 0; this.paint(); });
     // Begin: an iron plate with gilded corners and an ember glow behind
-    const bw = 170, bh = 26, bx = Math.round((RR.VIEW_W - bw) / 2), by = 236;
+    const bw = 170, bh = 24, bx = Math.round((RR.VIEW_W - bw) / 2), by = 238;
     this.begin = { x: bx, y: by, w: bw, h: bh, hot: false };
     this.beginGlow = this.add.image(bx + bw / 2, by + bh / 2, 'ui/glow').setScale(3.4, 1.1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.3).setDepth(11);
     this.tweens.add({ targets: this.beginGlow, alpha: 0.55, scaleX: 3.7, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.beginG = this.add.graphics().setDepth(12);
-    this.beginT = K.text(this, bx + bw / 2, by + 8, 'BEGIN THE JOURNEY', { font: 'title', color: C.goldHi, align: 'center', fx: 'outline', letterSpacing: 1 }).setDepth(13);
-    if (this.beginT.height > 14) this.beginT.setText('BEGIN').setY(by + 6);
+    this.beginT = K.text(this, bx + bw / 2, by + 7, 'BEGIN THE JOURNEY', { font: 'title', color: C.goldHi, align: 'center', fx: 'outline', letterSpacing: 1 }).setDepth(13);
+    if (this.beginT.height > 14) this.beginT.setText('BEGIN').setY(by + 5);
     const z = this.add.zone(bx, by, bw, bh).setOrigin(0).setInteractive().setDepth(14);
     z.on('pointerover', () => { K.setCursor('hand'); this.row = 2; this.btn = 1; RR.bus.emit('ui:hover', {}); this.paint(); });
     z.on('pointerout', () => K.setCursor('default'));
@@ -152,29 +184,42 @@ RR.CharacterBackground = RR.registerScene(class extends Phaser.Scene {
   refresh() {
     const D = RR.DIFFICULTIES[this.app.difficulty];
     this.diffText.setText(D ? `${D.tag}. ${D.text}` : '');
+    this.lore.setText(RR.BACKGROUND_TEXT[this.app.outfit] || '');
     this.paint();
   }
 
   paint() {
-    const K = RR.UIKit, C = K.colors, g = this.cardG;
-    g.clear();
+    const C = RR.UIKit.colors;
     this.cards.forEach((c) => {
-      const on = c.id === this.app.outfit, focus = on && this.row === 0, lift = on ? -3 : 0;
-      c.c.y = c.y + lift;
-      g.fillStyle(C.ink, 1).fillRect(c.x - 1, c.y + lift - 1, c.w + 2, c.h + 2);
-      g.fillStyle(on ? 0x1e1820 : 0x121016, 1).fillRect(c.x, c.y + lift, c.w, c.h);
-      g.fillStyle(on ? 0x2a2026 : 0x18141c, 1).fillRect(c.x + 3, c.y + lift + 3, c.w - 6, 98); // the niche behind the garments
-      g.lineStyle(1, focus ? C.goldHi : on ? C.gold : C.iron, 1).strokeRect(c.x + 0.5, c.y + lift + 0.5, c.w - 1, c.h - 1);
-      if (on) g.fillStyle(C.gold, 1).fillRect(c.x + c.w / 2 - 8, c.y + lift + c.h - 2, 16, 1);
-      c.art.setAlpha(on ? 1 : 0.55);
+      const on = c.id === this.app.outfit, focus = on && this.row === 0, hot = on || this.hover === c.id, g = c.g, { w, h } = c;
+      g.clear();
+      // the name plate: a dark band with gold rules, like a museum label
+      g.fillStyle(0x000000, 0.55).fillRect(10, h - 17, w - 20, 15);
+      g.fillStyle(on ? C.gold : C.iron, 1).fillRect(14, h - 17, w - 28, 1).fillRect(14, h - 3, w - 28, 1);
+      // the frame: ink, then iron or gold, then a dark inner line
+      g.lineStyle(1, C.ink, 1).strokeRect(-0.5, -0.5, w + 1, h + 1);
+      g.lineStyle(1, focus ? C.goldHi : on ? C.gold : hot ? C.boneDim : C.iron, 1).strokeRect(0.5, 0.5, w - 1, h - 1);
+      g.lineStyle(1, 0x000000, 0.6).strokeRect(1.5, 1.5, w - 3, h - 3);
+      if (on) [[0, 0], [w - 5, 0], [0, h - 5], [w - 5, h - 5]].forEach(([x, y]) => g.fillStyle(C.goldHi, 1).fillRect(x, y, 5, 1).fillRect(x + (x ? 4 : 0), y + (y ? 0 : 0), 1, 5)); // gilded corners
+      if (!on) g.fillStyle(0x000000, hot ? 0.18 : 0.38).fillRect(2, 2, w - 4, h - 4); // the others sit in shadow
       c.name.setTextColor(on ? C.goldHi : C.boneDim);
-      c.text.setAlpha(on ? 1 : 0.5);
-      if (on) this.cardGlow.setX(c.x + c.w / 2);
     });
+    // the track under the row: where the three shown cards sit among all six
+    const { x0, w, gap, y, h } = this.CARD, tw = 3 * w + 2 * gap, n = this.ids.length;
+    this.track.clear().fillStyle(C.iron, 0.5).fillRect(x0, y + h + 2, tw, 1);
+    this.track.fillStyle(C.gold, 1).fillRect(x0 + Math.round(this.view / n * tw), y + h + 2, Math.round(3 / n * tw), 1);
+    this.arrows[0].setAlpha(this.view > 0 ? 1 : 0.25);
+    this.arrows[1].setAlpha(this.view < n - 3 ? 1 : 0.25);
+    this.paintGlow();
     this.diffBtns.forEach((b, i) => { b.setFocus(this.diffs[i] === this.app.difficulty); });
     this.diffLabel.setTextColor(this.row === 1 ? C.goldHi : C.gold);
     this.backB.setFocus(this.row === 2 && this.btn === 0);
     this.paintBegin(this.row === 2 && this.btn === 1);
+  }
+
+  paintGlow() {
+    const c = this.cards.find((k) => k.id === this.app.outfit);
+    if (c) this.cardGlow.setX(c.c.x + c.w / 2).setVisible(c.c.alpha > 0.5);
   }
 
   // ------------------------------------------------------------ leave

@@ -179,7 +179,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     const P = RR.Progress;
     if (!P || !this.levelText) return;
     this.levelText.setText(String(P.level));
-    this.pointMark.setVisible(P.points > 0);
+    this.pointMark.setVisible(P.spendable > 0);
     this.refreshSets();
   }
 
@@ -214,7 +214,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.tweens.killTweensOf(b);
     b.removeAll(true);
     // one quiet line above the XP bar
-    b.add(K.text(this, 0, 0, `Level ${e?.level ?? P?.level}  -  skill point (K)`, { font: 'small', align: 'center', color: C.bone, fx: 'outline' }));
+    b.add(K.text(this, 0, 0, P?.spendable ? `Level ${e?.level ?? P?.level}  -  skill point (K)` : `Level ${e?.level ?? P?.level}`, { font: 'small', align: 'center', color: C.bone, fx: 'outline' }));
     b.setAlpha(0);
     this.tweens.chain({ targets: b, tweens: [{ alpha: 0.75, duration: 500 }, { alpha: 0, duration: 900, delay: 2000 }] });
     RR.Progress && (this.xpShown = 0);
@@ -424,7 +424,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     let act = null;
     try { act = RR.Sets?.active?.() || null; } catch (e) { act = null; }
     act = act || this.setCounts || {};
-    let y = Math.max((this.hasMana ? 37 : 29) + 12, RR.Progress?.points > 0 ? 51 : 0); // clear of the skill point mark
+    let y = Math.max((this.hasMana ? 37 : 29) + 12, RR.Progress?.spendable > 0 ? 51 : 0); // clear of the skill point mark
     Object.entries(act).filter(([id, n]) => n > 0 && RR.SETS?.[id]).slice(0, 3).forEach(([id, n]) => {
       const set = RR.SETS[id], total = set.pieces?.length || 4;
       const steps = Object.keys(set.bonuses || {}).map(Number).filter((k) => k > 0);

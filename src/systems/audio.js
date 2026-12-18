@@ -1082,7 +1082,7 @@
     if (MOODS[id]) return MOODS[id];
     if (RR.interiors && RR.interiors[id]) return MOODS.interior;
     if (RR.dungeons[id] || (A.scene && A.scene.scene && A.scene.scene.key === 'Dungeon')) return MOODS.dungeon;
-    const amb = (RR.regions[id] || {}).ambient;
+    const amb = [].concat((RR.regions[id] || {}).ambient)[0];
     return MOODS[AMBIENT_TAG[amb]] || MOODS.hollowmere;
   }
   function buildLayer(m) {

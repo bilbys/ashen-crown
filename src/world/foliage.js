@@ -7,7 +7,13 @@
 RR.Foliage = {
   // tree tile -> type; a region may use another type for the same tile
   TREE: { dead_tree: 'dead', burnt_tree: 'burnt', pine: 'pine' },
-  REGION_TREE: { weeping_fen: { dead_tree: 'willow' }, blackspire: { dead_tree: 'blight' } },
+  // v1.3: every land has its own trees (a list is mixed by a stable hash per tile)
+  REGION_TREE: {
+    weeping_fen: { dead_tree: 'willow' }, blackspire: { dead_tree: 'blight' },
+    hollowmere: { dead_tree: ['oak', 'oak', 'dead'] }, elder_downs: { dead_tree: ['oak', 'oak', 'oak', 'dead'] },
+    bone_fields: { dead_tree: 'bleached' }, hollow_sea: { dead_tree: 'acacia' }, sunken_coast: { dead_tree: ['windswept', 'windswept', 'oak'] },
+    ashen_wood: { dead_tree: 'burnt' }, wyrmspine: { dead_tree: 'burnt' },
+  },
   // ground drawn under a tree that has no open ground beside it
   REGION_GROUND: { weeping_fen: 'mud', blackspire: 'blight', ashen_wood: 'ash', frostfang: 'snow' },
 
@@ -26,8 +32,14 @@ RR.Foliage = {
   REGION: {
     sunken_coast: { grass: [0.2, ['dune', 'grass'], 0.05, 'coast'], grass2: [0.35, ['dune', 'tall'], 0.05, 'coast'], dry_dirt: [0.12, ['dune'], 0.06, 'coast'] },
     weeping_fen: { grass: [0.3, ['tall', 'fern'], 0.08, 'fen'] },
-    blackspire: { dry_dirt: [0.06, ['thorn'], 0.08, 'blight'], ash: [0.08, ['thorn', 'ash'], 0.08, 'blight'] },
-    ashen_wood: { grass: [0.15, ['ash', 'dry'], 0.07, 'ash'] },
+    // v1.3: ground cover as thick as the Fen's, each land with its own plants
+    blackspire: { dry_dirt: [0.18, ['thorn', 'dry'], 0.08, 'blight'], ash: [0.2, ['thorn', 'thorn', 'ash'], 0.08, 'blight'], blight: [0.26, ['thorn', 'thorn', 'ash'], 0.08, 'blight'] },
+    ashen_wood: { grass: [0.22, ['ash', 'dry'], 0.07, 'ash'], ash: [0.24, ['ash', 'ash', 'dry'], 0.1, 'ash'] },
+    wyrmspine: { ash: [0.12, ['ash'], 0.08, 'ash'] },
+    hollowmere: { grass: [0.28, ['grass', 'tall', 'fern', 'bluebell'], 0.08, 'meadow'], grass2: [0.42, ['tall', 'grass', 'fern'], 0.06, 'meadow'] },
+    elder_downs: { grass: [0.34, ['tall', 'grass', 'heather', 'heather'], 0.07, 'meadow'], grass2: [0.46, ['heather', 'tall', 'fern', 'bluebell'], 0.06, 'meadow'] },
+    bone_fields: { dry_dirt: [0.26, ['dry', 'dry', 'tall'], 0.11, 'bone'], grass: [0.26, ['dry', 'tall'], 0.09, 'bone'] },
+    hollow_sea: { sand: [0.12, ['dune', 'dry'], 0.07, 'coast'], dry_dirt: [0.14, ['dry', 'dune'], 0.06, 'bone'] },
   },
 
   hash(x, y, s) { // stable 0..1 value per cell
@@ -63,7 +75,7 @@ RR.Foliage = {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const tile = tileOf(x, y);
       if (!this.TREE[tile]) continue;
-      const id = region(x, y), type = this.REGION_TREE[id]?.[tile] || this.TREE[tile];
+      const id = region(x, y), want = this.REGION_TREE[id]?.[tile] || this.TREE[tile], type = Array.isArray(want) ? want[Math.floor(h(x, y, 4) * want.length)] : want;
       if (!has(`nature/trees/${type}_trunk`) || !has(`nature/trees/${type}_canopy`)) continue;
       const n = {};
       NEAR.forEach(([dx, dy], i) => {

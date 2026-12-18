@@ -51,8 +51,8 @@ RR.Weather = {
     elder_downs: [['fog', 2], ['mist', 2], ['clear', 2], ['ashfall', 1]],
   },
   HEAVY: new Set(['storm', 'rain', 'blizzard', 'ashgust', 'emberstorm', 'overcast']),
-  KEYS: ['rain', 'snow', 'ash', 'ember', 'spore', 'fog', 'gloom', 'wind', 'bolts'],
-  kind: 'clear', cur: { rain: 0, snow: 0, ash: 0, ember: 0, spore: 0, fog: 0, gloom: 0, wind: 0, bolts: 0 }, wind: 0,
+  KEYS: ['rain', 'snow', 'ash', 'ember', 'spore', 'firefly', 'fog', 'gloom', 'wind', 'bolts'],
+  kind: 'clear', cur: { rain: 0, snow: 0, ash: 0, ember: 0, spore: 0, firefly: 0, fog: 0, gloom: 0, wind: 0, bolts: 0 }, wind: 0,
   now: {}, // region id -> {kind, until}: a short visit indoors does not change the weather
   climate(id, region) {
     return region.climate || this.CLIMATES[id] || [[this.KINDS[region.weather] ? region.weather : 'clear', 1]];
@@ -81,6 +81,7 @@ RR.WEATHER_LAYERS = [
   { of: 'ember', key: 'fx/ember', n: 46, par: 0.9, vx: 0, vy: -13, a: 0.9, sway: 6, gust: 100, glow: true },
   { of: 'ember', key: 'atmos/ember_big', n: 16, par: 1.15, vx: 0, vy: -22, a: 0.9, sway: 10, gust: 180, glow: true },
   { of: 'spore', key: 'fx/spore', n: 40, par: 1, vx: 0, vy: -2, a: 0.7, sway: 12, gust: 20, glow: true },
+  { of: 'firefly', key: 'fx/firefly', n: 26, par: 1, vx: 3, vy: -1.5, a: 0.9, sway: 18, gust: 12, glow: true }, // v1.3: the green lands at dusk
 ];
 
 RR.addWorldPlugin({
@@ -137,7 +138,7 @@ RR.addWorldPlugin({
     wx.first = false;
     WX.KEYS.forEach((k) => {
       let v = want[k] || 0;
-      if (k === amb && cur.rain < 0.5) v = Math.max(v, 0.35); // the region's own drifting motes never quite stop
+      if ((k === amb || (Array.isArray(amb) && amb.includes(k))) && cur.rain < 0.5) v = Math.max(v, 0.35); // the region's own drifting motes never quite stop
       cur[k] += (v - cur[k]) * ease;
     });
     const gust = Math.max(0, Math.sin(time * 0.00045) + 0.7 * Math.sin(time * 0.00113 + 1) + 0.25 * Math.sin(time * 0.0031));

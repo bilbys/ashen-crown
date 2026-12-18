@@ -182,6 +182,8 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
       { label: 'Info line', cheat: 'info', hint: 'FPS, place, tile, foes (top of the screen)' },
       { label: 'Middle click moves you', cheat: 'clickTp', hint: 'Middle mouse button: go to the cursor' },
       { label: 'Copy my position', run: () => act.copyPos(), hint: 'For bug reports' },
+      { label: 'Show the key guide', run: () => { RR.UIKit.stack.slice().reverse().forEach((s) => RR.closeScreen(s)); setTimeout(() => RR.KeyGuide.show(), 120); }, hint: 'The popup from leaving the Last Lantern' },
+      { label: 'Key guide shows again', run: () => { RR.ns('tips', {}).keys = false; }, hint: 'Next time you leave the tavern' },
       { label: 'Reload this area', run: () => act.reload(), hint: 'Same spot, fresh map' },
       { label: 'Error log', sub: () => (RR.Admin.errors.length ? RR.Admin.errors.map((e) => ({ label: `${e.at} ${e.text}`, color: RR.UIKit.colors.danger, hint: e.text.slice(0, 120), run: () => { try { navigator.clipboard.writeText(e.text); } catch (x) { /* blocked */ } RR.Admin.say('Copied the error'); } })) : [{ label: 'No errors so far', run: () => {} }]), hint: () => `${RR.Admin.errors.length} logged` },
       { label: 'Clear the error log', run: () => { RR.Admin.errors.length = 0; } },
@@ -219,7 +221,7 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
     if (r.sub) { if (dir) return; this.path.push({ title: r.label, rows: r.sub(), sel: 0 }); }
     else if (r.change) r.change(dir || 1);
     else if (r.values) c[r.cheat] = r.values[(r.values.indexOf(c[r.cheat]) + (dir || 1) + r.values.length) % r.values.length];
-    else if (r.cheat) c[r.cheat] = !c[r.cheat];
+    else if (r.cheat) { c[r.cheat] = !c[r.cheat]; if (r.cheat === 'infinite' && !c.infinite) RR.Admin.act.shrinkBag?.(); }
     else if (dir) return;
     else r.run();
     RR.bus.emit('ui:click');

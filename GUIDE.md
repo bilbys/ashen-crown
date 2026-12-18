@@ -34,7 +34,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 3. **Choose New Game.** The title screen is a living scene: a ruined crown-city under a moving sky, with embers rising. The title and menu sit in the middle. It also has Continue (your last save), Settings, Feats (achievements) and New Game+ (once you have won).
 4. **Make your character, on two screens.**
    - **First, your look:** a name, a race (human, elf, dwarf, orc or ashborn), body, skin, hair, hair colour, beard and eyes. **R** picks at random; click the figure to turn it. Press **Next**.
-   - **Then your background:** six big cards show the clothes each one wears: vagabond, warrior, bandit, seer, penitent or wretch. Your background changes how you look, not how strong you are. Choose with the mouse or with Left and Right.
+   - **Then your background:** big portrait cards show two wanderers of different races in each background's clothes: vagabond, warrior, bandit, seer, penitent or wretch. Three cards show at a time; the arrows at the sides (or Left and Right) scroll through all six, and a click picks one. Your background changes how you look, not how strong you are.
    - **Pick a difficulty** in the small row under the cards. It is kept for the whole save, New Game+ included:
 
      | Difficulty | Foes | Healing | Rewards |
@@ -47,6 +47,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
      Bosses have a little more health again on the harder three. Saves from before v0.36 play as Pilgrim.
    - **Press Begin** at the bottom. **Back** returns to your look with every choice kept.
 5. **Wake in the Last Lantern.** You start in the tavern of Hollowmere. Step outside into **Lantern Square**: great lanterns flank the tavern door, strings of lanterns hang over the cobbles, and the stone Lampbearer holds her light up over the square. Maren the barkeep speaks first, and her errand teaches the basics: talk, rest at the hearth, take a weapon, clear the old ruin outside the west gate (it becomes your camp, see [Part 13](#part-13-crafting-gathering-fishing-and-your-camp)), and clear the north road.
+   - **The key guide.** The first time you step out of the tavern, a card lists the important keys (your own, if you changed them). Press the check-mark button, Enter or E to close it. You can open it again from Esc > Settings > **Key guide**.
 
 > **Tip:** The game saves by itself when you rest, change area, finish a quest, level up, and every two minutes. A small "Saved" mark shows in the bottom right corner.
 
@@ -63,7 +64,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 5. **Pick a weapon that suits you.** Swords and axes sweep in an arc. **Spears** thrust straight ahead with long reach, and their heavy attack is a dash that runs through foes. **Warhammers** are slow and wide, break balance fast, and their heavy attack slams the ground around you and staggers everything near. **Daggers** are quick and short. Put a second dagger in your off hand to **dual wield**: the combo then alternates hands, each hit with that hand's blade, and the heavy attack becomes a twin stab that dashes in and strikes with both.
 6. **Hold up a shield.** With a shield in your off hand, holding the right mouse button raises it instead of a heavy attack. A blow from the front then costs stamina instead of health, and the shield stops part of it (the better the shield, the more). Blows from behind still land, and when your stamina runs out your guard breaks.
 7. **Carry a lantern for dark places.** A lantern in the off hand makes the light around you much wider, in caves, crypts and at night. The Soul Lantern also hurts the dead more.
-8. **Shoot with a legendary bow.** A bow in the off hand turns the right mouse button into archery. Hold it to draw (a ring fills around you, and you walk slowly), then let go to loose an arrow toward the cursor. A quick shot costs a little stamina; a full draw hits much harder and wakes the bow's power. Your main-hand weapon still swings with the left button. See [Part 5](#part-5-gear-sets-and-legendary-blades) for the three bows.
+8. **Shoot with a legendary bow.** A bow in the off hand turns the right mouse button into archery. Hold it to draw (a ring fills around you, and you walk slowly), then let go to loose an arrow toward the cursor. A quick shot costs a little stamina; a full draw hits much harder and wakes the bow's power. Your main-hand weapon still swings with the left button. While you draw, you can see the string pull back with the arrow on it; the rest of the time the bow rides across your back. See [Part 5](#part-5-gear-sets-and-legendary-blades) for the three bows.
 9. **Press Space (or Shift) to roll.** A roll makes you untouchable for a moment. Rolling just as a blow lands is a *perfect dodge*, and some skills reward it.
 10. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks just right of the stamina bar show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row. Spent rolls come back **one at a time**: the next mark fills up, then the one after it.
 11. **Read your foes.** Most enemies flash or wind up before a big attack. A red ring on the ground marks where something is about to land.
@@ -104,7 +105,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 4. **Lock what you want to keep with F.** Locked items are never sold or dropped by accident.
 5. **Mark junk with X.** Every vendor has a *Sell junk* button that sells everything marked in one go.
 6. **Split a stack with S.** Items stack up to 50.
-7. **Throw things away in the trash slot.** Drag an item onto the **Trash** slot under the satchel (or press **Del** over it) and it is gone at once, with no question asked. Dragging an item out of the window does nothing.
+7. **Throw things away in the trash slot.** Drag an item onto the **Trash** slot under the satchel (or press **Del** over it) and it is gone at once, with no question asked. The slot flashes red when it takes something. Dragging an item out of the window does nothing.
 8. **Hover an item to compare it.** The tooltip shows what you would gain or lose against what you wear now, in green and red.
 9. **Buy more room.** Every vendor sells extra satchel slots, from 30 up to 60.
 
@@ -166,7 +167,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 > **How strong foes are:** foes never grow with your level. Their strength comes from the land: the starting lands are gentle, the far regions and their dungeons hard, and the underworld, the Green Pit and the Empyrean harder still. Bosses guard each step, so a boss that will not fall is telling you to come back with better gear, more levels or a new skill. Each level gives +1% damage and +2 health on top of its skill point.
 
 1. **Earn experience.** Kills and quests give XP; the gold line on top of the dock fills toward the next level. Small motes fly from each kill to show it. The highest level is **100**. Each level up to 30 gives +2 health and +1% damage; past 30 each level gives half that, so the climb to 100 is long and steady.
-2. **Spend skill points with K.** Each level gives a point. The skill tree has three branches, and a second page:
+2. **Spend skill points with K.** Each level gives a point. Once every skill is bought, spare points stop reminding you. The skill tree has three branches, and a second page:
    - **Blade:** reach, combo hits, crits, heavy attacks that throw waves of light, and executions.
    - **Arcane:** more mana, spell power, sparks that jump between foes, and every third spell for free.
    - **Survival:** health, armour, faster stamina, safer dodges, healing after rest, and *Last Stand*, which saves you from one killing blow.
@@ -185,6 +186,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Weeping Fen** and **Sunken Coast** (tier 2).
    - **Bone Fields**, **Frostfang Peaks**, **The Pale Wood** and **The Hollow Sea** (tier 3).
    - **The Wyrmspine**, **Blackspire** and **The Drowned City** (tier 4). The Drowned City is reached by ferry from the Sunken Coast lighthouse.
+   - **Every land looks like itself:** willows and reed beds in the Fen, green oaks and purple heather in Hollowmere and on the Downs (with fireflies at dusk), burnt trees and glowing stumps in the Ashen Wood, bleached trees with torn banners in the Bone Fields, flat-topped trees in the Hollow Sea, wind-bent trees on the Sunken Coast, and blight trees in Blackspire.
 2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is shown in a panel at the top left; hover a faction for its notes (the note opens beside the panel), and **H** hides it.
 3. **Maps of other places.** Inside a building, a dungeon or another realm, **M** opens a map of that place instead, drawn on the same burnt parchment as the Atlas, with the place's name across the top. Buildings are shown whole; dungeons and realms are charted as you walk them, and the map remembers what you have seen. It marks you, the way out, bonfires, bosses still alive and the people there by name. Drag, the wheel or WASD move around it.
 4. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
@@ -336,7 +338,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 1. **Open Settings** from the title screen or with Esc > Settings.
 2. **Set the sound.** There are separate sliders for master volume, effects, ambience and music.
 3. **Help a slow laptop.** If the game stutters, turn on **Low effects**. You can also turn off screen shake and damage numbers.
-4. **Change any key.** Under Controls, click a key, then press the new one. If another action already uses that key, the two swap. **Reset keys** puts everything back. Esc cancels.
+4. **Change any key.** Under Controls, click a key, then press the new one. If another action already uses that key, the two swap. **Reset keys** puts everything back. Esc cancels. **Key guide** (in a game) shows the card of important keys again.
 
 > **Tip:** Opening the file with `?canvas` at the end of its address forces the older renderer, which helps on very old or locked-down laptops.
 

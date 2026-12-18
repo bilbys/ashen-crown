@@ -365,7 +365,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     };
     const rows = [43, 72, 101, 130];
     [['helm', 'HEAD'], ['chest', 'CHEST'], ['gloves', 'HANDS'], ['boots', 'FEET']].forEach(([k, l], i) => slotAt(k, 32, rows[i], l));
-    [['ring1', 'RING'], ['ring2', 'RING'], ['relic1', 'RELIC', 'Q'], ['relic2', 'RELIC', 'R']].forEach(([k, l, key], i) => slotAt(k, 150, rows[i], l, key));
+    [['ring1', 'RING'], ['ring2', 'RING'], ['relic1', 'RELIC', RR.Keys.label('spell1')], ['relic2', 'RELIC', RR.Keys.label('spell2')]].forEach(([k, l, key], i) => slotAt(k, 150, rows[i], l, key));
     rows.forEach((y) => {
       thread.fillStyle(C.goldDark, 0.45).fillRect(55, y + 11, 8, 1).fillRect(141, y + 11, 8, 1);
       thread.fillStyle(C.gold, 0.6).fillRect(63, y + 11, 1, 1).fillRect(140, y + 11, 1, 1);

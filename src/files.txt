@@ -3,6 +3,7 @@
 # Files that `extends` a class from another file in the same folder: name the base file with a leading "_" (e.g. entities/_enemy.js)
 # so it loads first ("_" sorts before lowercase letters). Each file is loaded once even if matched twice.
 core.js
+keys.js
 art/*.js
 data/*.js
 systems/*.js

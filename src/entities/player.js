@@ -54,7 +54,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     this.stamina = this.maxStamina;
 
     // Input
-    this.keys = scene.input.keyboard.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT,SPACE,SHIFT');
+    scene.input.keyboard.addCapture('UP,DOWN,LEFT,RIGHT,SPACE'); // keys come from RR.Keys (rebindable)
     scene.input.mouse?.disableContextMenu();
     this.mouseAim = false;
     const onDown = (p) => {
@@ -68,9 +68,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     scene.input.on('pointerdown', onDown);
     scene.input.on('pointerup', onUp);
     scene.input.on('pointermove', onMove);
-    const onRollKey = () => this.buffer('roll');
-    this.keys.SPACE.on('down', onRollKey);
-    this.keys.SHIFT.on('down', onRollKey);
+    RR.Keys.on(scene, 'roll', (e) => { if (!e.repeat) this.buffer('roll'); });
     const onEquip = () => this.refreshStats(true);
     RR.bus.on('equip:changed', onEquip);
     scene.events.once('shutdown', () => {
@@ -247,9 +245,10 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
   canAct() { return this.state === 'idle' || this.state === 'walk'; }
 
   moveInput() {
-    const k = this.keys, ar = !RR.Admin?.open; // the admin menu uses the arrow keys itself
-    const dx = (k.D.isDown || (ar && k.RIGHT.isDown) ? 1 : 0) - (k.A.isDown || (ar && k.LEFT.isDown) ? 1 : 0);
-    const dy = (k.S.isDown || (ar && k.DOWN.isDown) ? 1 : 0) - (k.W.isDown || (ar && k.UP.isDown) ? 1 : 0);
+    const K = RR.Keys, ar = !RR.Admin?.open; // the admin menu uses the arrow keys itself
+    if (!this.scene.input.keyboard?.enabled) return { dx: 0, dy: 0 };
+    const dx = (K.down('right', ar) ? 1 : 0) - (K.down('left', ar) ? 1 : 0);
+    const dy = (K.down('down', ar) ? 1 : 0) - (K.down('up', ar) ? 1 : 0);
     return { dx, dy };
   }
 

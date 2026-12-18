@@ -196,13 +196,7 @@
   RR.addWorldPlugin({
     name: 'questbook-keys',
     create(scene) {
-      const kb = scene.input?.keyboard;
-      if (!kb) return;
-      const fn = (e) => { if (!e?.repeat) QB.toggle(scene); };
-      kb.on('keydown-J', fn);
-      kb.on('keydown-L', fn);
-      scene._qbKeys = () => { kb.off('keydown-J', fn); kb.off('keydown-L', fn); };
+      if (scene.input?.keyboard) RR.Keys.on(scene, 'quests', (e) => { if (!e?.repeat) QB.toggle(scene); });
     },
-    shutdown(scene) { scene._qbKeys?.(); scene._qbKeys = null; },
   });
 })();

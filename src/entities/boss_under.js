@@ -6,7 +6,7 @@
 //     3 (50%)   + eclipse: the sky goes dark, only the pale circles are safe
 //     4 (25%)   + collapse (rings that close in), everything faster
 // Fairness as everywhere: red marks show where and when it lands, pale marks are safe, and he is open after the big ones.
-// Beating Vael sets flags.under_done and opens admin mode for good (RR.Admin.earn in src/ui/admin.js).
+// Beating Vael sets flags.under_done and plays the ending cards.
 { // block scope
 const TG = RR.Telegraph, FIRE = 0xff5a1f, GOLD = 0xffd08a, PALE = { color: 0xf0e8c0, edge: 0xffffff };
 const BURN = { kind: 'burn', dps: 6, duration: 2000 };
@@ -286,7 +286,6 @@ RR.bus.on('boss:end', (e = {}) => {
   const f = RR.Cond.flags();
   f.under_done = true;
   f.act4_epilogue = 'underworld'; // the ending cards, as soon as the loot is on the ground (RR.Act4.playOwed)
-  RR.Admin.earn();
   RR.Quests?.evaluateAll?.();
 });
 }

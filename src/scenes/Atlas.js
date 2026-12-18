@@ -40,7 +40,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
 
     // ---- input: drag, wheel, keys
     this.drag = null;
-    this.input.on('pointerdown', (p) => { if (this.overPanel(p.x, p.y)) return; this.drag = { x: p.x, y: p.y, cx: this.cx, cy: this.cy, moved: false }; });
+    this.input.on('pointerdown', (p) => { if (this.overPanel(p.x, p.y)) return; if (p.rightButtonDown()) { this.togglePin(p.x, p.y); return; } this.drag = { x: p.x, y: p.y, cx: this.cx, cy: this.cy, moved: false }; });
     this.input.on('pointerup', (p) => {
       const d = this.drag;
       this.drag = null;
@@ -69,8 +69,8 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
       if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') this.zoomTo(this.zi + 1);
       else if (e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract') this.zoomTo(this.zi - 1);
       // Lead: I/Tab (inventory) and J/L (quest book) swap the atlas for that screen.
-      else if (e.code === 'KeyI' || e.code === 'Tab' || e.code === 'KeyJ' || e.code === 'KeyL') {
-        const next = (e.code === 'KeyJ' || e.code === 'KeyL') ? 'QuestBook' : 'Inventory';
+      else if (RR.Keys.is('inventory', e) || RR.Keys.is('quests', e)) {
+        const next = RR.Keys.is('quests', e) ? 'QuestBook' : 'Inventory';
         if (!RR.game.scene.getScene(next)) return;
         e.preventDefault?.();
         RR.closeScreen('Atlas');
@@ -141,8 +141,9 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
       mark({ kind: 'quest', mx: x, my: y, objs: [img], tip: [q.title || q.id, q.objective || 'Quest'] });
     });
     // the player
-    const me = this.playerPos();
-    this.route = me ? RR.Route.toQuest((me.x - A.M) / A.S * RR.TILE, (me.y - A.M) / A.S * RR.TILE).map((p) => A.px(p.wx, p.wy)) : [];
+    const me = this.playerPos(), wx = me && (me.x - A.M) / A.S * RR.TILE, wy = me && (me.y - A.M) / A.S * RR.TILE;
+    this.route = me ? RR.Route.toQuest(wx, wy).map((p) => A.px(p.wx, p.wy)) : [];
+    this.buildPin();
     if (me) {
       const key = this.textures.exists('ui/atlas/marker_player') ? 'ui/atlas/marker_player' : 'ui/icon_player';
       const img = this.add.image(0, 0, key).setOrigin(0.5, 1);
@@ -162,7 +163,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     // hint plate (bottom right)
     const hints = this.add.container(0, 0);
     let x = 0;
-    [['Drag', 'Pan'], ['Wheel', 'Zoom'], ['T', 'Travel'], ['H', 'Standing'], ['M', 'Close']].forEach(([k, label]) => {
+    [['Drag', 'Pan'], ['Wheel', 'Zoom'], ['RMB', 'Pin'], ['T', 'Travel'], ['H', 'Standing'], [RR.Keys.label('atlas'), 'Close']].forEach(([k, label]) => {
       const cap = K.keycap(this, x, 0, k);
       const t = K.text(this, x + cap.w + 3, 3, label, { font: 'small', color: C.boneDim, fx: 'outline' });
       hints.add([cap, t]);
@@ -231,13 +232,19 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
   }
 
   // Small red dashes along the route: 4 px on, 3 px off, measured along the line so they keep their place while panning.
+  // The pin's route is drawn the same way in gold.
   drawRoute(cx, cy, z) {
-    const g = this.routeG.clear(), W = RR.VIEW_W, H = RR.VIEW_H, w = z >= 2 ? 2 : 1;
-    if (!this.route.length) return;
-    g.fillStyle(0xd01818, 1);
+    this.routeG.clear();
+    this.dashes(this.pinRoute || [], 0xe0b040, cx, cy, z);
+    this.dashes(this.route, 0xd01818, cx, cy, z);
+  }
+  dashes(route, color, cx, cy, z) {
+    const g = this.routeG, W = RR.VIEW_W, H = RR.VIEW_H, w = z >= 2 ? 2 : 1;
+    if (!route.length) return;
+    g.fillStyle(color, 1);
     let run = 0;
-    for (let i = 1; i < this.route.length; i++) {
-      const a = this.route[i - 1], b = this.route[i], len = Math.hypot(b.x - a.x, b.y - a.y) * z, n = Math.max(1, Math.ceil(len));
+    for (let i = 1; i < route.length; i++) {
+      const a = route[i - 1], b = route[i], len = Math.hypot(b.x - a.x, b.y - a.y) * z, n = Math.max(1, Math.ceil(len));
       for (let k = 0; k < n; k++) {
         const t = k / n, at = run + len * t;
         if (at % (7 * w) >= 4 * w) continue;
@@ -246,6 +253,33 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
       }
       run += len;
     }
+  }
+
+  // The player's own pin (right click) and the gold line to it.
+  buildPin() {
+    const A = RR.AtlasMap, pin = A.state().pin, me = this.playerPos();
+    this.marks = this.marks.filter((m) => { if (m.kind !== 'pin') return true; m.objs.forEach((o) => o.destroy()); return false; });
+    this.pinRoute = me ? RR.Route.toPin((me.x - A.M) / A.S * RR.TILE, (me.y - A.M) / A.S * RR.TILE).map((p) => A.px(p.wx, p.wy)) : [];
+    if (!A.state().pin) return;
+    const { x, y } = A.px(pin.wx, pin.wy), key = this.textures.exists('ui/atlas/marker_pin') ? 'ui/atlas/marker_pin' : 'ui/icon_quest';
+    const img = this.add.image(0, 0, key).setOrigin(0.5, 1);
+    this.uiL.add(img);
+    this.marks.push({ kind: 'pin', mx: x, my: y, objs: [img], tip: ['Your pin', 'Right click it to take it away'] });
+  }
+
+  // Right click: put the pin there, or take it away when clicking on it.
+  togglePin(sx, sy) {
+    const A = RR.AtlasMap, st = A.state(), z = this.ZOOMS[this.zi], old = this.marks.find((m) => m.kind === 'pin');
+    if (old && Math.hypot(old.sx - sx, old.sy - 5 - sy) < 9) st.pin = null;
+    else {
+      const mx = this.vx + (sx - RR.VIEW_W / 2) / z, my = this.vy + (sy - RR.VIEW_H / 2) / z;
+      const wx = (mx - A.M) / A.S - 0.5, wy = (my - A.M) / A.S - 0.5, n = RR.Realm.SIZE;
+      if (wx < 0 || wy < 0 || wx >= n || wy >= n) return;
+      st.pin = { wx, wy };
+    }
+    RR.bus.emit('ui:click', {});
+    this.buildPin();
+    this.applyView(true);
   }
 
   // ------------------------------------------------------------ fast travel

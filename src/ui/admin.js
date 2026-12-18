@@ -22,16 +22,6 @@ RR.Admin = {
     this.start();
     return true;
   },
-  // Beating the last boss opens admin mode for good in this browser; "Turn off" then only lasts until the tab is closed.
-  EARNED: 'rr-admin-earned',
-  earned() { try { return localStorage.getItem(this.EARNED) === this.HASH; } catch (e) { return false; } },
-  earn() {
-    try { localStorage.setItem(this.EARNED, this.HASH); } catch (e) { /* this page only */ }
-    this.start();
-    const s = this.scene();
-    if (s && !s.scene.isActive('ModMenu')) s.scene.launch('ModMenu');
-    RR.bus.emit('toast', { text: 'You beat the game. The admin menu is yours: F8 or `', color: 0xf0d080 });
-  },
   start() {
     this.on = true;
     try { sessionStorage.setItem(this.KEY, this.HASH); } catch (e) { /* this page only */ }
@@ -170,7 +160,8 @@ RR.Admin = {
   },
 };
 RR.Admin.cheats = { ...RR.Admin.DEFAULTS };
-try { const was = sessionStorage.getItem(RR.Admin.KEY); RR.Admin.on = was === RR.Admin.HASH || (was !== 'off' && RR.Admin.earned()); } catch (e) { /* storage blocked: off */ }
+// Only the password turns admin mode on (v0.17-0.18 gave it for beating the game: that old key is wiped here).
+try { localStorage.removeItem('rr-admin-earned'); RR.Admin.on = sessionStorage.getItem(RR.Admin.KEY) === RR.Admin.HASH; } catch (e) { /* storage blocked: off */ }
 
 RR.addWorldPlugin({
   name: 'admin',

@@ -171,10 +171,10 @@ RR.DialogueScreen = RR.registerScene(class Dialogue extends Phaser.Scene {
   // ------------------------------------------------------------------ input
   onKey(e) {
     const k = e.code;
-    const confirm = k === 'KeyE' || k === 'Space' || k === 'Enter' || k === 'NumpadEnter';
+    const confirm = k === 'KeyE' || k === 'Space' || k === 'Enter' || k === 'NumpadEnter' || RR.Keys.is('interact', e);
     const step = k === 'KeyW' || k === 'ArrowUp' ? -1 : k === 'KeyS' || k === 'ArrowDown' ? 1 : 0;
-    if (e.repeat && !step) return; // a held key must not skip lines or accept a quest
-    if (this.typing) { if (confirm) this.finishTyping(); return; }
+    if (this.typing) { if (confirm) this.finishTyping(); return; } // holding the key shows each line in full at once
+    if (e.repeat && !step) return; // but a held key must not skip lines or accept a quest
     if (this.morePages()) { if (confirm) this.nextPage(); return; }
     if (confirm) return this.pick(this.promptMode ? 0 : this.sel);
     if (this.promptMode) return;

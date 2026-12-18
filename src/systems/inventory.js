@@ -659,9 +659,7 @@ RR.addWorldPlugin({
     RR.StatHooks.install();
     RR.Inventory.normalize();
     if (!RR.Inventory.s.started) RR.Inventory.startingKit();
-    ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((k, i) => scene.input.keyboard.on(`keydown-${k}`, () => {
-      if (!RR.Interact?.locked) RR.Inventory.useHotbar(i);
-    }));
+    [0, 1, 2, 3].forEach((i) => RR.Keys.on(scene, `hot${i + 1}`, () => { if (!RR.Interact?.locked) RR.Inventory.useHotbar(i); }));
     // let the player and UI read the restored equipment
     RR.EQUIP_SLOTS.forEach((slot) => { if (RR.Inventory.equipment[slot]) RR.bus.emit('equip:changed', { slot, item: RR.Inventory.itemOf(RR.Inventory.equipment[slot]) }); });
   },

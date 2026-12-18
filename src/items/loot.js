@@ -9,7 +9,7 @@ RR.Loot = {
   // Fallback tiers when a region file gives none (REALM sets RR.regions[id].tier / RR.dungeons[id].tier).
   REGION_TIER: { hollowmere: 1, ashen_wood: 1, elder_downs: 1, weeping_fen: 2, sunken_coast: 2, bone_fields: 3, frostfang: 3, blackspire: 4 },
   DUNGEON_TIER: { drowned_crypt: 2, duskhold_cathedral: 3, blackspire_keep: 4 },
-  MAGNET: 34,   // px: small things fly to the player
+  MAGNET: 80,   // px: gold flies to the player from this far (items wait to be walked over or taken with E)
   REACH: 9,     // px: picked up when this close
 
   // Table: {rolls, chance (per roll), gold: [min, max], goldChance, rarityBonus, guaranteed: [ids], entries: [[id, weight]]}
@@ -198,7 +198,7 @@ RR.Loot = {
     (scene.loot = scene.loot || []).push(pk);
 
     const big = !isGold && RR.GEAR_TYPES.includes(def.type);
-    pk.magnet = !big;
+    pk.magnet = isGold;
     if (opts.still) { spr.setPosition(tx, ty); this.land(pk, tx, ty); }
     else {
       spr.setVisible(false);
@@ -275,6 +275,31 @@ RR.Loot = {
     return t.setOrigin(0.5, 1);
   },
 
+  // Experience from a kill flies to the player as a few motes. The XP itself is given at once (RR.Progress); these only show it.
+  xpMotes(scene, x, y, xp) {
+    const list = scene.xpMotes = scene.xpMotes || [], p = scene.player;
+    if (!p || !scene.sys.isActive() || !scene.textures.exists('fx/wisp')) return;
+    const n = Math.min(5, 1 + Math.floor(xp / 15), 40 - list.length);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, s = scene.add.image(x, y - 6, 'fx/wisp').setTint(0xb8f0a0).setBlendMode(Phaser.BlendModes.ADD).setDepth(1e5);
+      list.push({ s, vx: Math.cos(a) * 60, vy: Math.sin(a) * 60 - 30, t: -i * 50 });
+    }
+  },
+  updateMotes(scene, delta) {
+    const list = scene.xpMotes, p = scene.player;
+    if (!list?.length) return;
+    const dt = delta / 1000;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const m = list[i], s = m.s;
+      m.t += delta;
+      if (m.t < 0) continue;
+      const dx = p.x - s.x, dy = p.y - 8 - s.y, d = Math.hypot(dx, dy), pull = Math.min(1, m.t / 350) * 900;
+      m.vx = (m.vx + (dx / (d || 1)) * pull * dt) * 0.92; m.vy = (m.vy + (dy / (d || 1)) * pull * dt) * 0.92;
+      s.x += m.vx * dt; s.y += m.vy * dt;
+      if (d < 7 || m.t > 1600 || !p.active) { s.destroy(); list.splice(i, 1); }
+    }
+  },
+
   collect(pk) {
     if (pk.done || !pk.spr.active) return false;
     const inv = RR.Inventory;
@@ -326,6 +351,7 @@ RR.addWorldPlugin({
   create(scene) { scene.loot = scene.loot || []; }, // spawners (gold piles) may have added some already
   update(scene, time, delta) {
     const p = scene.player;
+    if (p?.active) RR.Loot.updateMotes(scene, delta);
     if (!p || !p.active || !scene.loot || !scene.loot.length) return;
     if (p.state === 'dead' || (p.hp != null && p.hp <= 0)) return;
     const now = scene.time.now;
@@ -346,5 +372,5 @@ RR.addWorldPlugin({
     // only the closest rare/epic name is shown, so piles of loot stay readable
     if (nearest) nearest.label.setVisible(true);
   },
-  shutdown(scene) { scene.loot = []; },
+  shutdown(scene) { scene.loot = []; scene.xpMotes = []; },
 });

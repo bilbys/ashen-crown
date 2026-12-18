@@ -62,12 +62,20 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.listen('quest:started', (e) => this.toast({ text: `New quest: ${e?.quest?.title || e?.quest?.name || e?.id}`, color: K.colors.goldHi, icon: 'ui/icon_quest' }));
     this.listen('quest:completed', (e) => this.toast({ text: `Quest complete: ${e?.quest?.title || e?.quest?.name || e?.id}`, color: K.colors.goldHi, icon: 'ui/icon_quest' }));
     this.listen('xp:gain', (e) => this.showXp(e?.n));
+    this.listen('player:respawned', () => this.time.delayedCall(900, () => { // say where you woke up
+      const gs = K.gameScene(), id = gs?.currentRegion || gs?.interiorId, name = (RR.regions[id] || RR.dungeons[id] || RR.interiors?.[id] || {}).name;
+      if (name) this.toast({ text: `You wake in ${name}`, color: K.colors.boneDim, icon: 'ui/icon_bonfire' });
+    }));
     this.listen('level:up', (e) => this.showLevelUp(e));
     ['perk:taken', 'perk:respec', 'game:loaded', 'game:new'].forEach((ev) => this.listen(ev, () => this.refreshLevel()));
     this.featQueue = []; this.featBox = null;
     this.listen('feat:earned', (e) => { if (e?.feat) { this.featQueue.push(e.feat); this.nextFeat(); } });
-    // autosaves run often: say so at most once every two minutes
-    this.listen('save:done', () => { const now = Date.now(); if (now - (this._savedAt || 0) > 120000) { this._savedAt = now; this.toast({ text: 'Progress saved', log: true }); } });
+    // every save shows a small quiet mark in the bottom right corner
+    this.savedMark = K.text(this, RR.VIEW_W - 6, RR.VIEW_H - 27, 'Saved', { font: 'small', color: K.colors.boneDim, align: 'right', fx: 'outline' }).setAlpha(0).setDepth(50);
+    this.listen('save:done', () => {
+      this.tweens.killTweensOf(this.savedMark);
+      this.tweens.chain({ targets: this.savedMark, tweens: [{ alpha: 0.9, duration: 200 }, { alpha: 0, duration: 600, delay: 1400 }] });
+    });
     this.events.once('shutdown', () => { this.subs.forEach(([e, f]) => RR.bus.off(e, f)); this.subs = []; K.setCursor('default'); });
 
     // ---- keys
@@ -79,20 +87,24 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
       if (top === 'Inventory') RR.closeScreen('Inventory');
       else if (!top) { if (!RR.openScreen('Inventory')) this.toast({ text: 'The satchel is not ready yet', color: K.colors.muted }); }
     };
-    kb.on('keydown-I', inv);
-    kb.on('keydown-TAB', inv);
+    RR.Keys.on(this, 'inventory', inv);
     kb.on('keydown-ESC', () => {
       if (K.handleEsc()) return;
       if (RR.Admin?.open) { this.scene.get('ModMenu').toggle(false); return; }
       if (!this.dead && this.gs) RR.openScreen('Pause');
     });
-    kb.on('keydown-M', () => {
+    RR.Keys.on(this, 'atlas', () => {
       const top = K.stack[K.stack.length - 1];
       if (top === 'Atlas') RR.closeScreen('Atlas');
       else if (!top && !this.dead && this.gs && !RR.openScreen('Atlas')) this.toast({ text: 'The atlas is not ready yet', color: K.colors.muted });
     });
 
-    kb.on('keydown-K', () => {
+    RR.Keys.on(this, 'tracker', (e) => { // hide or show the quest tracker (Settings 'tracker')
+      if (e.repeat || K.stack.length || this.dead) return;
+      const on = !RR.Settings.get().tracker; RR.Settings.set('tracker', on); this.refreshQuests();
+      this.toast({ text: on ? 'Quest tracker shown' : `Quest tracker hidden (${RR.Keys.label('tracker')} shows it)`, color: K.colors.muted });
+    });
+    RR.Keys.on(this, 'skills', () => {
       const top = K.stack[K.stack.length - 1];
       if (top === 'SkillTree') RR.closeScreen('SkillTree');
       else if (!top && !this.dead && this.gs) RR.openScreen('SkillTree');
@@ -242,7 +254,8 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     const n = 4, S = 20, gap = 3, w = n * S + (n - 1) * gap + 8;
     const x = Math.round((RR.VIEW_W - w) / 2), y = RR.VIEW_H - 29;
     K.panel(this, x, y, w, 28, { style: 'pill' });
-    this.hot = [...Array(n)].map((_, i) => K.slot(this, x + 4 + i * (S + gap), y + 4).setKey(String(i + 1)));
+    this.hot = [...Array(n)].map((_, i) => K.slot(this, x + 4 + i * (S + gap), y + 4).setKey(RR.Keys.label(`hot${i + 1}`)));
+    this.listen('keys:changed', () => { this.hot.forEach((s, i) => s.setKey(RR.Keys.label(`hot${i + 1}`))); this.spells?.forEach((o, i) => o.slot.setKey(RR.Keys.label(`spell${i + 1}`))); });
   }
 
   refreshHotbar() {
@@ -271,8 +284,8 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     const x = Math.round((RR.VIEW_W - 97) / 2) + 97 + 4, y = RR.VIEW_H - 29;
     this.spellBox = this.add.container(0, 0).setVisible(false);
     this.spellBox.add(K.panel(this, x, y, w, 28, { style: 'pill' }));
-    this.spells = ['Q', 'R'].map((key, i) => {
-      const slot = K.slot(this, x + 4 + i * (S + gap), y + 4).setKey(key);
+    this.spells = ['spell1', 'spell2'].map((act, i) => {
+      const slot = K.slot(this, x + 4 + i * (S + gap), y + 4).setKey(RR.Keys.label(act));
       const sweep = this.add.graphics().setPosition(slot.x, slot.y);
       const flash = this.add.graphics().setPosition(slot.x, slot.y);
       this.spellBox.add([slot, sweep, flash]);
@@ -405,7 +418,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     const K = RR.UIKit;
     const c = this.add.container(5, RR.VIEW_H - 16);
     let x = 0;
-    [['I', 'Satchel'], ['M', 'Atlas'], ['J', 'Quests'], ['K', 'Skills'], ['Esc', 'Menu']].forEach(([k, label]) => {
+    [[RR.Keys.label('inventory'), 'Satchel'], [RR.Keys.label('atlas'), 'Atlas'], [RR.Keys.label('quests'), 'Quests'], [RR.Keys.label('skills'), 'Skills'], ['Esc', 'Menu']].forEach(([k, label]) => {
       const cap = K.keycap(this, x, 0, k);
       const t = K.text(this, x + cap.w + 3, 3, label, { font: 'small', color: K.colors.muted, fx: 'outline' });
       c.add([cap, t]);
@@ -421,7 +434,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.questBox.removeAll(true);
     let q = null;
     try { q = RR.Quests?.current?.(); } catch (e) { q = null; }
-    if (!q) return;
+    if (!q || RR.Settings.get().tracker === false) return;
     const x = RR.VIEW_W - 6, y = 16;
     const title = K.text(this, x, y, q.title || q.id, { color: C.goldHi, align: 'right', fx: 'outline' });
     this.questBox.add([title, this.add.image(x - title.width - 6, y + 4, 'ui/icon_quest')]);
@@ -447,8 +460,8 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.prompt.removeAll(true);
     const label = String(typeof e.label === 'function' ? e.label() : e.label || 'Use');
     const tw = K.textWidth(this, label);
-    const w = tw + 26, h = 16;
-    this.prompt.add([K.panel(this, 0, 0, w, h, { style: 'pill' }), K.keycap(this, 2, 2, 'E'), K.text(this, 18, 4, label, { color: K.colors.bone })]);
+    const cap = K.keycap(this, 2, 2, RR.Keys.label('interact')), w = tw + cap.w + 14, h = 16;
+    this.prompt.add([K.panel(this, 0, 0, w, h, { style: 'pill' }), cap, K.text(this, cap.w + 6, 4, label, { color: K.colors.bone })]);
     this.prompt.w = w; this.prompt.h = h;
     this.promptTarget = e.target;
     this.prompt.setVisible(true).setAlpha(0);

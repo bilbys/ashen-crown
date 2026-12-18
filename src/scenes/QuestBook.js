@@ -467,9 +467,8 @@
           case 'Enter': case 'Space': this.toggleTrack(); break;
           case 'PageUp': this.scrollRight(-3); break;
           case 'PageDown': this.scrollRight(3); break;
-          case 'KeyJ': case 'KeyL': if (!e.repeat) this.close(); break;
           case 'Escape': if (!this.scene.isActive('UI')) this.close(); break; // otherwise the HUD routes Esc here
-          default:
+          default: if (RR.Keys.is('quests', e) && !e.repeat) this.close();
         }
       });
       this.input.on('wheel', (p, over, dx, dy) => {

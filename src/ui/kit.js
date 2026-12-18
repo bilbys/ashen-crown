@@ -656,14 +656,47 @@
       c.add(g);
       let ky = T + 38;
       c.add(UIKit.text(scene, x1, ky, 'CONTROLS', { font: 'small', color: C.gold })); ky += 10;
-      [['Move', 'WASD / Arrows'], ['Attack', 'Left mouse'], ['Heavy', 'Hold right mouse'], ['Roll', 'Space / Shift'], ['Interact', 'E'],
-        ['Inventory', 'I / Tab'], ['Hotbar', '1 - 4'], ['Spells', 'Q / R'], ['Atlas', 'M'], ['Quest book', 'J'], ['Skills', 'K'], ['Companion', 'F'], ['Pause', 'Esc']].forEach(([a, k]) => {
-        c.add(UIKit.text(scene, x1, ky, a, { color: C.muted }));
-        c.add(UIKit.text(scene, W / 2 - 16, ky, k, { color: C.bone, align: 'right' }));
-        ky += 9;
-      });
-      const back = UIKit.button(scene, -36, H / 2 - 27, 'Back', () => onBack && onBack(), { w: 72 });
-      c.add(back);
+      c.add(UIKit.text(scene, W / 2 - 16, ky + 14 * 9 + 1, 'Click a key to change it', { font: 'small', color: C.muted, align: 'right' }));
+      // Each row: a name, then keys (RR.Keys actions) or fixed text. Clicking a key waits for the next key press (Esc cancels).
+      const rows = [['Move', ['up', 'left', 'down', 'right']], ['Attack', 'Left mouse'], ['Heavy', 'Hold right mouse'], ['Roll', ['roll']], ['Interact', ['interact']],
+        ['Inventory', ['inventory']], ['Hotbar', ['hot1', 'hot2', 'hot3', 'hot4']], ['Spells', ['spell1', 'spell2']], ['Atlas', ['atlas']], ['Quest book', ['quests']],
+        ['Quest tracker', ['tracker']], ['Skills', ['skills']], ['Companion', ['companion']], ['Pause', 'Esc']];
+      const keyRow = c.keyRow = scene.add.container(0, 0); c.add(keyRow);
+      let waiting = null;
+      const draw = () => {
+        keyRow.removeAll(true);
+        let y = ky;
+        rows.forEach(([name, k]) => {
+          keyRow.add(UIKit.text(scene, x1, y, name, { color: C.muted }));
+          if (typeof k === 'string') keyRow.add(UIKit.text(scene, W / 2 - 16, y, k, { color: C.bone, align: 'right' }));
+          else {
+            let x = W / 2 - 16;
+            [...k].reverse().forEach((act) => {
+              const label = waiting === act ? '...' : RR.Keys.label(act), tw = textWidth(scene, label, 'body');
+              x -= tw;
+              const t = UIKit.text(scene, x, y, label, { color: waiting === act ? C.goldHi : C.bone });
+              t.setInteractive({ useHandCursor: false }).on('pointerover', () => { if (waiting !== act) t.setTextColor?.(C.goldHi); UIKit.setCursor('hand'); })
+                .on('pointerout', () => { if (waiting !== act) t.setTextColor?.(C.bone); UIKit.setCursor('default'); })
+                .on('pointerdown', () => { RR.bus.emit('ui:click', {}); waiting = act; draw(); });
+              keyRow.add(t);
+              x -= 6;
+            });
+          }
+          y += 9;
+        });
+      };
+      // Capture phase on window, so the key never reaches the game or the screen behind (Esc must not close the panel).
+      const grab = (e) => {
+        if (!waiting || !c.active) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.code !== 'Escape') { if (RR.Keys.bind(waiting, e.code)) RR.bus.emit('ui:click', {}); else RR.bus.emit('ui:error', {}); }
+        waiting = null; draw();
+      };
+      window.addEventListener('keydown', grab, true);
+      c.once('destroy', () => window.removeEventListener('keydown', grab, true));
+      draw();
+      c.add(UIKit.button(scene, -78, H / 2 - 27, 'Back', () => onBack && onBack(), { w: 72 }));
+      c.add(UIKit.button(scene, 6, H / 2 - 27, 'Reset keys', () => { RR.Keys.reset(); waiting = null; draw(); }, { w: 72 }));
       UIKit.popIn(scene, c);
       return c;
     },
@@ -741,7 +774,7 @@
   // ---------------------------------------------------------------- settings (localStorage 'rr-settings')
   RR.Settings = {
     KEY: 'rr-settings',
-    defaults: { masterVol: 0.8, sfxVol: 0.8, ambVol: 0.6, musicVol: 0.6, lowFx: false, shake: true, damageNumbers: true },
+    defaults: { masterVol: 0.8, sfxVol: 0.8, ambVol: 0.6, musicVol: 0.6, lowFx: false, shake: true, damageNumbers: true, tracker: true },
     _s: null,
     get() {
       if (!this._s) {

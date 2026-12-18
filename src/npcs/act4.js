@@ -103,7 +103,7 @@ RR.Act4 = {
       { title: 'THE LIGHT GOES OUT', text: 'Vael does not roar. The ring breaks, and the fire runs down into the rock, and for the first time since there were kings it is simply dark at the bottom of the world.' },
       { text: 'Then the chains start to fall, all over the Pit. It sounds like rain. The rows of the Orchard stand up, look about them, and leave.' },
       { title: 'THE WAY UP', text: `You climb for a long time. In Lantern Square somebody has put a chair beside the door, and a blanket, and a bowl that is still warm. ${hero} sits down.` },
-      { title: 'ASHEN CROWN', text: 'You have beaten the game. One last gift: the admin menu is yours for good in this browser. Press F8 or ` while you play.' },
+      { title: 'ASHEN CROWN', text: 'You have beaten the game. Thank you for playing.' },
     ].map((p) => ({ art: 'under/ending', ...p }));
     const out = { // the choice itself
       quench: [
@@ -183,7 +183,7 @@ RR.EpilogueScreen = RR.registerScene(class Epilogue extends Phaser.Scene {
     this.frame = this.add.rectangle(W / 2, 24, 244, 100, 0x2a2430, 1).setOrigin(0.5, 0);
     this.art = this.add.image(W / 2, 26, '__DEFAULT').setOrigin(0.5, 0).setVisible(false);
     this.hint = K.text(this, W / 2, RR.VIEW_H - 16, '', { font: 'small', color: 0x8a7e6a, align: 'center' });
-    this.input.keyboard.on('keydown', (e) => { if (['e', 'E', ' ', 'Enter'].includes(e.key)) this.next(); });
+    this.input.keyboard.on('keydown', (e) => { if (['e', 'E', ' ', 'Enter'].includes(e.key) || RR.Keys.is('interact', e)) this.next(); });
     this.cameras.main.fadeIn(900, 0, 0, 0);
     this.next();
   }

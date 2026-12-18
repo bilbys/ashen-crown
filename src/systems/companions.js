@@ -199,8 +199,7 @@ RR.addWorldPlugin({
     if (C.active) C.spawn(scene);
     C.syncHomes(scene);
     const onF = () => { if (C.scene === scene && !RR.Interact?.locked && scene.player?.state !== 'dead') C.toggleOrder(); };
-    scene.input.keyboard.on('keydown-F', onF);
-    scene.events.once('shutdown', () => scene.input.keyboard?.off('keydown-F', onF));
+    RR.Keys.on(scene, 'companion', onF);
   },
 
   update(scene, time) {

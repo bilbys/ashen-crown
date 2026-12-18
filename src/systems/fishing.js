@@ -395,8 +395,8 @@
       const spot = scene._fishSpot = scene.add.zone(-999, -999, 2, 2);
       scene._fishEntry = RR.Interact.add(scene, spot, { label: 'Fish', range: 30, enabled: () => !!scene._fishHere && F.ready(scene), onUse: () => F.start(scene) });
       const key = (e) => { if (!e?.repeat) F.press(); };
-      scene.input.keyboard.on('keydown-E', key);
-      scene.input.keyboard.on('keydown-SPACE', key);
+      RR.Keys.on(scene, 'interact', key);
+      RR.Keys.on(scene, 'roll', key);
       scene.input.on('pointerdown', (p) => { if (p.leftButtonDown()) F.press(); });
     },
     update(scene, time, delta) {

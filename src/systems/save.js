@@ -182,10 +182,15 @@ RR.Save = {
 };
 
 // Autosave triggers (contract).
-['bonfire:rest', 'region:enter', 'quest:completed', 'legendary:taken', 'boss:end'].forEach((ev) => RR.bus.on(ev, () => {
+['bonfire:rest', 'region:enter', 'quest:completed', 'legendary:taken', 'boss:end', 'level:up'].forEach((ev) => RR.bus.on(ev, () => {
   if (RR.EDITOR || !RR.Save.ready) return;
   RR.Save.requestSave();
 }));
+// And every two minutes of play (not on the title screen, not while dead).
+setInterval(() => {
+  const gs = RR.Save.ready && !RR.EDITOR && RR.UIKit?.gameScene?.(), p = gs?.player;
+  if (p?.active && p.state !== 'dead' && p.hp > 0 && !gs._dying) RR.Save.requestSave();
+}, 120000);
 
 // Boot: runs after every script has loaded but before Phaser boots (Phaser waits for DOMContentLoaded too).
 // Without a title screen (RR.START_SCENE === 'World') we load the save or start a new game here;

@@ -23,7 +23,7 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     this.logo = add(this.add.image(RR.VIEW_W / 2, 22, 'ui/logo').setOrigin(0.5, 0));
     this.press = add(K.text(this, RR.VIEW_W / 2, 186, 'PRESS ANY KEY', { color: C.bone, align: 'center', fx: 'outline', letterSpacing: 1 }));
     this.tweens.add({ targets: this.press, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.18', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
+    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.19', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
     this.buildSeal(add);
     this.menuBox = null;
     this.settings = null;
@@ -201,14 +201,11 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     this.tweens.add({ targets: [this.menuBox, this.logo, this.glow], alpha: 0, duration: 120 });
     const c = this.page = this.add.container(RR.VIEW_W / 2, RR.VIEW_H / 2);
     c.add([K.panel(this, -W / 2, -H / 2, W, H), ...K.header(this, 0, -H / 2 + 8, 'ADMIN')]);
-    const note = K.text(this, 0, -14, A.on ? 'Admin mode is on.' : A.earned() ? 'You beat the game: no password needed.' : 'Password', { color: C.boneDim, align: 'center' });
+    const note = K.text(this, 0, -14, A.on ? 'Admin mode is on.' : 'Password', { color: C.boneDim, align: 'center' });
     c.add(note);
     if (A.on) {
       c.add(K.text(this, 0, 2, 'In the game, F8 or ` opens the menu.', { color: C.muted, align: 'center' }));
       c.add(K.button(this, -86, H / 2 - 26, 'Turn off', () => { A.lock(); this.back(); this.flash('Admin mode is off'); }, { w: 80, h: 17 }));
-      c.add(K.button(this, 6, H / 2 - 26, 'Back', () => this.back(), { w: 80, h: 17 }));
-    } else if (A.earned()) {
-      c.add(K.button(this, -86, H / 2 - 26, 'Turn on', () => { A.start(); this.back(); this.flash('Admin mode is on. In the game, press F8 or `'); }, { w: 80, h: 17 }));
       c.add(K.button(this, 6, H / 2 - 26, 'Back', () => this.back(), { w: 80, h: 17 }));
     } else {
       let word = '';

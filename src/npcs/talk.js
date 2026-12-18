@@ -23,7 +23,7 @@ RR.NpcTalk = RR.registerScene(class extends Phaser.Scene {
       if (/^[1-9]$/.test(e.key)) return this.pick(+e.key - 1);
       if (e.key === 'ArrowUp' || e.key === 'w') this.move(-1);
       if (e.key === 'ArrowDown' || e.key === 's') this.move(1);
-      if (['e', 'E', 'Enter', ' '].includes(e.key)) this.pick(this.sel);
+      if (['e', 'E', 'Enter', ' '].includes(e.key) || RR.Keys.is('interact', e)) this.pick(this.sel);
       if (e.key === 'Escape') this.close(true);
     });
     if (this.mode === 'talk') this.show(RR.Dialogue.begin(data.npcId));

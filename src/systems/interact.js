@@ -66,7 +66,7 @@ RR.Interact = {
 RR.addWorldPlugin({
   name: 'interact',
   create(scene) {
-    scene.input.keyboard.on('keydown-E', () => RR.Interact.use(scene));
+    RR.Keys.on(scene, 'interact', () => RR.Interact.use(scene));
     scene.events.once('shutdown', () => RR.Interact.clearScene(scene));
   },
   update(scene) { RR.Interact.update(scene, scene.player); },

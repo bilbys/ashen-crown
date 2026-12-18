@@ -276,10 +276,8 @@ RR.Magic.giveStarter = function () {
       M.giveStarter();
       RR.MagicLoot?.install?.();
       const onKey = (i) => () => { if (M.scene === scene && !RR.Interact?.locked) M.cast(i); };
-      const q = onKey(0), r = onKey(1);
-      scene.input.keyboard.on('keydown-Q', q);
-      scene.input.keyboard.on('keydown-R', r);
-      scene.events.once('shutdown', () => { scene.input.keyboard?.off('keydown-Q', q); scene.input.keyboard?.off('keydown-R', r); });
+      RR.Keys.on(scene, 'spell1', onKey(0));
+      RR.Keys.on(scene, 'spell2', onKey(1));
       M.emit(true);
     },
     update(scene, time, delta) { if (M.scene === scene) M.update(scene, time, delta); },

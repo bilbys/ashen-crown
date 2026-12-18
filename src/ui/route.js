@@ -60,4 +60,23 @@ RR.Route = {
     if (this.last?.key !== key || this.last.of !== RR.Realm.get(RR.USE_DRAFTS)) this.last = { key, of: RR.Realm.get(RR.USE_DRAFTS), path: this.find(at, to) };
     return this.last.path;
   },
+
+  // The player's own pin on the atlas (RR.AtlasMap.state().pin = {wx, wy}, world tiles). Reaching it removes it.
+  toPin(x, y) {
+    const st = RR.AtlasMap?.state(), pin = st?.pin;
+    if (!pin || !Number.isFinite(x)) return [];
+    const at = [Math.floor(x / RR.TILE), Math.floor(y / RR.TILE)];
+    if (Math.hypot(at[0] - pin.wx, at[1] - pin.wy) < 3) { st.pin = null; return []; }
+    return this.find(at, [Math.round(pin.wx), Math.round(pin.wy)]);
+  },
 };
+// Walking up to the pin takes it off the map.
+RR.addWorldPlugin({
+  name: 'atlas-pin',
+  update(scene, time) {
+    const st = RR.AtlasMap?.state(), p = scene.player;
+    if (!st?.pin || scene.scene.key !== 'World' || !p || time < (scene._pinAt || 0)) return;
+    scene._pinAt = time + 500;
+    if (Math.hypot(p.x / RR.TILE - st.pin.wx, p.y / RR.TILE - st.pin.wy) < 3) { st.pin = null; RR.bus.emit('toast', { text: 'You reached your pin' }); }
+  },
+});

@@ -608,6 +608,8 @@ RR.Stats = {
     RR.EQUIP_SLOTS.forEach((k) => { const it = inv.itemOf(inv.equipment[k]); if (it) add(it.stats); });
     const sets = RR.Sets?.bonusStats?.();
     if (sets) add(sets);
+    const camp = RR.Camp?.stats?.(); // trophies hung at your camp
+    if (camp) add(camp);
     const grown = RR.Progress?.stats?.(); // levels and perks
     if (grown) { add(grown); out.damage *= 1 + (grown.damagePct || 0); }
     const now = Date.now();

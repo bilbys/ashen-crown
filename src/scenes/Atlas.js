@@ -152,6 +152,12 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
       const at = ped?.active ? ped : ev?.id === 'peddler' ? ev.at : null;
       if (at) { const { x, y } = A.px(at.x / RR.TILE - 0.5, at.y / RR.TILE - 0.5); mark({ kind: 'merchant', mx: x, my: y, objs: [this.add.image(0, 0, 'ui/atlas/marker_merchant')], tip: ['Vesk, a wandering merchant', 'Here for a few minutes'] }); }
     }
+    // your camp (the old ruin until the rubble is cleared)
+    if (RR.Camp) {
+      const s = RR.Camp.site(), { x, y } = A.px(s.tx, s.ty), img = this.add.image(0, 0, 'ui/atlas/marker_place');
+      const label = K.text(this, 0, 0, RR.Camp.built('clear') ? 'Your Camp' : 'Old Ruin', { font: 'script', color: INK, fx: 'halo', align: 'center' });
+      mark({ kind: 'place', mx: x, my: y, objs: [img, label], dot: img, label, tip: [RR.Camp.built('clear') ? 'Your Camp' : 'The Old Ruin', RR.Camp.built('clear') ? 'Rest, store and build here' : 'Someone could make a home of this'], minZoom: 1 });
+    }
     // the player
     const me = this.playerPos(), wx = me && (me.x - A.M) / A.S * RR.TILE, wy = me && (me.y - A.M) / A.S * RR.TILE;
     this.route = me ? RR.Route.toQuest(wx, wy).map((p) => A.px(p.wx, p.wy)) : [];

@@ -15,7 +15,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 - [Part 10: Bonfires, Death and Fast Travel](#part-10-bonfires-death-and-fast-travel)
 - [Part 11: Towns, Shops and Standing](#part-11-towns-shops-and-standing)
 - [Part 12: Companions](#part-12-companions)
-- [Part 13: Crafting, Gathering and Fishing](#part-13-crafting-gathering-and-fishing)
+- [Part 13: Crafting, Gathering, Fishing and Your Camp](#part-13-crafting-gathering-fishing-and-your-camp)
 - [Part 14: Dungeons and the Endless Crypt](#part-14-dungeons-and-the-endless-crypt)
 - [Part 15: The Underworld](#part-15-the-underworld)
 - [Part 16: After the Story](#part-16-after-the-story)
@@ -214,7 +214,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ---
 
-## Part 13: Crafting, Gathering and Fishing
+## Part 13: Crafting, Gathering, Fishing and Your Camp
 
 1. **Gather as you go.** Herbs, ore and other spots in the wild can be picked with E. They grow back after you rest.
 2. **Craft at a station.** Use the workbench in the Ashforge Smithy and the alembic in Nettle's Apothecary. There are 33 recipes: potions, bombs to throw, weapon oils and more. You learn new recipes as you play.
@@ -225,6 +225,18 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    4. Land it. There are 17 kinds of fish, a log of your best catches, and messages in bottles to find.
 
 > **Warning:** Walking away reels the line in, and getting hit breaks it.
+
+**Your camp**
+
+1. **Find the old ruin.** It stands in the wild land just west of Hollowmere, on the way to the Ashen Wood. The Atlas marks it as *Old Ruin*.
+2. **Plan at the desk.** Inside, the desk in the corner shows every project with its cost in gold and materials. Clear the rubble first; after that, build the rest in any order:
+   - **Clear the rubble:** a fire you can rest by to heal fully.
+   - **Stash chest:** 40 slots for what you do not want to carry. Click an item to move it between the stash and your satchel. Key items stay with you.
+   - **Forge:** craft arms and armour without walking to town.
+   - **Garden:** every ten minutes, harvest two healing potions.
+   - **Trophy wall:** hang the trophies that world bosses drop. Each gives a lasting bonus: the Marshal's helm +3 armor, the Colossus's heart +10% critical damage, the Penitent's shackle +12 health.
+   - **Beds:** sleep until morning and wake *Well Rested* (more stamina and a lighter step for 10 minutes). Companions you have recruited but are not travelling with wait here.
+3. **Watch it grow.** Each project changes the room, and once the rubble is cleared the ruin outside becomes a small house with a lamp.
 
 ---
 

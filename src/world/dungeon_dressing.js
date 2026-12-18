@@ -27,6 +27,7 @@ RR.Depths = (() => {
     uw_orchard: { pool: ['alcove_crypt', 'roots', 'chain', 'roots'], every: 0.45, webs: 0.4, sconce: 0xe0a080 },
     uw_sun: { pool: ['alcove_knight', 'chain', 'chain'], every: 0.35, webs: 0, sconce: 0xff5a3a },
     sky_isles: { pool: [], every: 0, webs: 0, sconce: 0xe0ecff },
+    occ_pit: { pool: ['chain', 'sconce', 'chain', 'roots'], every: 0.35, webs: 0, sconce: 0x50e040 },
     sky_citadel: { pool: [], every: 0, webs: 0, sconce: 0x8ab0ff },
     sky_throne: { pool: [], every: 0, webs: 0, sconce: 0xe0ecff },
     hollow_throne: { pool: ['alcove_knight', 'chain', 'sconce', 'chain'], every: 0.4, webs: 0.3, sconce: 0x9a8ad0 },

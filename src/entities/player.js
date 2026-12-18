@@ -377,7 +377,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     if (!this.active) return;
     const scene = this.scene;
     if (RR.FX.frozen(scene)) { this.syncAttachments(); return; }
-    if (this.falling) { this.setVelocity(0, 0); this.syncAttachments(); return; } // off the edge of a sky isle (src/world/sky.js)
+    if (this.falling || this.held) { this.setVelocity(0, 0); this.syncAttachments(); return; } // off the edge of a sky isle (src/world/sky.js), or held still by a scene (the ritual, src/world/occult.js)
     const T = RR.PLAYER_TUNING;
     delta *= RR.FX.timeScale(scene);
     this.stateT += delta;

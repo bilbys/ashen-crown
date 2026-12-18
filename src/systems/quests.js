@@ -334,6 +334,9 @@ RR.Quests = {
   // v0.3 saves: the story began with Mother Ysolde. Skip the new tavern prologue for anyone already past it.
   migrate() {
     const s = this.S();
+    // v0.28 cut some side quests: running ones that no longer exist are dropped (finished ones stay in the record)
+    Object.keys(s.active).forEach((id) => { if (!this.def(id)) delete s.active[id]; });
+    if (s.pinned && !this.def(s.pinned)) s.pinned = null;
     if (s.migrated04) return;
     s.migrated04 = true;
     const legacy = ['six_blades', 'blue_fire', 'frozen_heart', 'oath_beneath', 'fen_swallowed', 'last_cathedral', 'storms_edge', 'restless_dead', 'bog_remedy', 'teeth_on_the_road', 'sealed_letter'];

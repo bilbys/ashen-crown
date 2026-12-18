@@ -136,6 +136,14 @@ RR.Admin = {
       for (let i = 0; i < 30 && Q.S().active[id]; i++) { RR.Admin.act.skipStep(); if (Q.S().active[id]?.ready) Q.complete(id); }
       Q.S().pinned = Q.S().active[was] ? was : Q.S().pinned;
     },
+    // Old Nettle's occult line: skip to the ritual (both earlier quests done, the ritual quest running, night)
+    occult() {
+      const Q = RR.Quests, s = Q.S();
+      ['occ_jar', 'occ_candles'].forEach((id) => { delete s.active[id]; s.done[id] = true; });
+      Q.start('occ_ritual');
+      RR.TimeOfDay.set(0.9);
+      RR.Admin.say('The circle in Nettle\'s back room is ready');
+    },
     copyPos() {
       const A = RR.Admin, s = A.scene(), p = A.player();
       if (!p) return;

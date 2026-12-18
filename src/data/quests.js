@@ -184,25 +184,25 @@ RR.QUEST_DEFS = {
   // ---- Hollowmere
   restless_dead: {
     title: 'The Restless Dead', giver: 'gravekeeper', turnIn: 'gravekeeper', region: 'hollowmere',
-    summary: 'The dead will not stay buried. Put eight skeletons back in the ground.',
-    journal: 'Since the Sundering the dead get up, and Sexton Hale buries the same folk twice. Skeletons, mostly: the bones remember walking. He will pay what the church pays him for every eight I put down for good.',
-    steps: [{ type: 'kill', enemy: 'skeleton', count: 8, text: 'Destroy skeletons' }],
+    summary: 'Every night someone opens the Weller grave in Ashen Rest, and closes it again with care.',
+    journal: 'Someone opens the Weller grave in Ashen Rest every night and closes it again by dawn, careful as a sexton. Nothing is taken. Hale has found the grass pressed flat beside it, as if someone sat there keeping watch. He wants it stopped, gently.',
+    steps: [
+      { type: 'place', place: 'ashen_rest', text: 'Watch the Weller grave in Ashen Rest Graveyard', target: { region: 'hollowmere', place: 'ashen_rest' } },
+      { type: 'flag', flag: 'hunt_mourner', text: 'Put the Mourner to rest at the Weller grave', target: { region: 'hollowmere', tx: 40, ty: 24 } },
+    ],
+    journalDone: 'It was old Weller, six winters dead, digging down to his wife every night. He did not fight like a ghoul. He fought like a man defending a door. Hale will bury them together.',
     rewards: { gold: 120, items: { potion_soul: 1 } },
   },
   teeth_on_the_road: {
     title: 'Teeth on the Road', giver: 'merchant', turnIn: 'merchant', region: 'ashen_wood',
-    summary: 'Wolves have taken three of Pell\'s mules. Thin the pack.',
-    journal: 'Wolves took three of Pell Marrow\'s mules and a cart of good glass. He wants six of the brutes dead and swears he will pay in honest coin. Well. Coin.',
-    steps: [{ type: 'kill', enemy: 'wolf', count: 6, text: 'Hunt wolves' }],
+    summary: 'One wolf, grey and scarred, took three of Pell\'s mules by the Cinder Pool.',
+    journal: 'Pell Marrow lost three mules and a cart of good glass by the Cinder Pool. His drivers swear it was one wolf, grey and scarred and as big as a pony. The hunters call him Old Scar and say he cannot be killed. Pell says everything can be killed for the right price.',
+    steps: [
+      { type: 'place', place: 'cinder_pool', text: 'Follow the broken glass to the Cinder Pool in the Ashen Wood', target: { region: 'ashen_wood', place: 'cinder_pool' } },
+      { type: 'flag', flag: 'hunt_old_scar', text: 'Kill Old Scar', target: { region: 'ashen_wood', tx: 17, ty: 23 } },
+    ],
+    journalDone: 'Old Scar went down hard, and not quickly. There was a mule bell still tangled in the fur at his neck. Pell paid without haggling, which frightened me more than the wolf.',
     rewards: { gold: 150, flags: ['merchant_friend'] },
-  },
-  sealed_letter: {
-    title: 'A Sealed Letter', giver: 'merchant', turnIn: null, region: 'hollowmere',
-    requires: begun('teeth_on_the_road'),
-    summary: 'Pell wants a letter carried to the sexton, and wants no questions asked.',
-    journal: 'A letter for Sexton Hale in the graveyard, sealed with Pell\'s thumbprint in cheap wax. "Sealed things stay sealed," he said, twice.',
-    steps: [{ type: 'talk', npc: 'gravekeeper', text: 'Bring the letter to Sexton Hale in the graveyard' }],
-    rewards: { gold: 60, flags: ['letter_delivered'] },
   },
   tom_ring: {
     title: 'A Ring in the Ash', giver: 'patron_old_tom', turnIn: 'patron_old_tom', region: 'ashen_wood',
@@ -229,15 +229,6 @@ RR.QUEST_DEFS = {
     steps: [{ type: 'secret', count: 3, text: 'Uncover hidden places anywhere in the realm' }],
     rewards: { gold: 150, items: { ring_sapphire: 1 } },
   },
-  brann_embers: {
-    title: 'Fuel for the Forge', giver: 'blacksmith', turnIn: 'blacksmith', region: 'ashen_wood',
-    requires: done('mq_last_lantern'),
-    summary: 'Coal is gone. Brann wants ember shards from the Ashen Wood to keep his forge alive.',
-    journal: 'Hollowmere ran out of coal a year ago. Brann has been burning furniture. The Ashen Wood still smoulders, and its dead carry ember shards that burn for a month. Three would keep the forge hot through the winter. Brann says he will make it worth my while in steel.',
-    journalDone: 'Brann fed the shards to his forge and it roared like it was angry about the wait. He gave me a coat of Ashguard mail from the back of the smithy.',
-    steps: [{ type: 'collect', items: { ember_shard: 3 }, text: 'Bring Brann three ember shards (Ashen Wood)', target: { region: 'ashen_wood' } }],
-    rewards: { take: { ember_shard: 3 }, gold: 60, items: { 'ashguard_chest|chainmail': 1 } },
-  },
 
   // ---- Elder Downs
   downs_watchtower: {
@@ -252,15 +243,6 @@ RR.QUEST_DEFS = {
     ],
     rewards: { gold: 120, items: { potion_health_greater: 2 } },
   },
-  downs_barrow: {
-    title: 'Barrow Lights', giver: 'gravekeeper', turnIn: 'gravekeeper', region: 'elder_downs',
-    requires: done('restless_dead'),
-    summary: 'Lights move between the standing stones at night. Hale knows what that means.',
-    journal: 'Shepherds who still cross the Elder Downs see lights between the standing stones at night. Sexton Hale says those are barrow-lights: the old kings\' dead, awake and looking for something to follow. He wants them put down before they find the road to Hollowmere.',
-    journalDone: 'The Downs are dark again at night, the ordinary kind of dark. Hale says that is the best kind.',
-    steps: [{ type: 'kill', enemy: '*', region: 'elder_downs', count: 10, text: 'Put down the barrow-dead of the Elder Downs', target: { region: 'elder_downs', place: 'kingsbarrow' } }],
-    rewards: { gold: 140, items: { 'wanderer_boots|worn_boots': 1 } },
-  },
 
   // ---- Frostfang
   kaela_white_hunt: {
@@ -270,15 +252,6 @@ RR.QUEST_DEFS = {
     journalDone: 'Kaela counted the pelts twice. "That\'s the pack," she said. "The next one will be smarter." She gave me Frostborne boots anyway.',
     steps: [{ type: 'kill', enemy: 'wolf', region: 'frostfang', count: 8, text: 'Hunt the wolves of Frostfang', target: { region: 'frostfang', place: 'wolfjaw_pass' } }],
     rewards: { gold: 200, items: { 'frostborne_boots|iron_greaves': 1 } },
-  },
-  kaela_arrows: {
-    title: 'Frost-Tipped', giver: 'huntress', turnIn: 'huntress', region: 'frostfang',
-    requires: begun('kaela_white_hunt'),
-    summary: 'Kaela tips her arrows with frost shards. She is out.',
-    journal: 'Kaela tips her arrows with frost shards, so that what she hits stays where it is. She has three arrows left and nothing to tip them with. The dead on the peaks carry shards in their ribs.',
-    journalDone: 'Kaela made me a pair of Frostborne mittens while she fletched. She did not look up once.',
-    steps: [{ type: 'collect', items: { frost_shard: 3 }, text: 'Bring Kaela three frost shards', target: { region: 'frostfang', place: 'hunters_lodge' } }],
-    rewards: { take: { frost_shard: 3 }, gold: 60, items: { 'frostborne_gloves|leather_gloves': 1, potion_mana: 2 } },
   },
   pell_caravan: {
     title: 'The Last Caravan', giver: 'merchant', turnIn: 'merchant', region: 'frostfang',
@@ -292,23 +265,7 @@ RR.QUEST_DEFS = {
   },
 
   // ---- Weeping Fen
-  bog_remedy: {
-    title: 'Bog Remedy', giver: 'witch', turnIn: 'witch', region: 'weeping_fen',
-    summary: 'Old Nettle needs bone dust and soul essence for a draught against the ash-cough.',
-    journal: 'Half of Hollowmere has the ash-cough. Old Nettle can brew against it with five pinches of bone dust and two drops of soul essence. The dead carry both and have no further use for them.',
-    journalDone: 'The town coughs a little less. Nettle pretends not to care.',
-    steps: [{ type: 'collect', items: { bone_dust: 5, soul_essence: 2 }, text: 'Gather bone dust and soul essence' }],
-    rewards: { take: { bone_dust: 5, soul_essence: 2 }, gold: 80, items: { potion_health: 3, potion_mana: 2 } },
-  },
-  nettle_fen_heart: {
-    title: 'Heart of the Fen', giver: 'witch', turnIn: 'witch', region: 'weeping_fen',
-    requires: done('mq_last_lantern'),
-    summary: 'The bog slimes are eating Nettle\'s herb beds. She wants them boiled down.',
-    journal: 'Something in the Weeping Fen is feeding the bog slimes, and the bog slimes are eating Nettle\'s herb beds. She wants six of them boiled down. "The jelly in the middle," she said, "is the heart of the fen. Bring me the fen\'s heart, and I will stop it from beating so loud."',
-    journalDone: 'Nettle\'s herbs are safe. Her cauldron now smells of the fen. She seems pleased about that.',
-    steps: [{ type: 'kill', enemy: 'bog_slime', region: 'weeping_fen', count: 6, text: 'Destroy the bog slimes of the Weeping Fen', target: { region: 'weeping_fen', place: 'sorrowpool' } }],
-    rewards: { gold: 120, items: { potion_poison: 2, potion_mana: 1 } },
-  },
+
   hale_colossus: {
     title: 'What the Colossus Kept', giver: 'gravekeeper', turnIn: 'gravekeeper', region: 'weeping_fen',
     requires: done('restless_dead'),
@@ -320,15 +277,6 @@ RR.QUEST_DEFS = {
   },
 
   // ---- Bone Fields
-  ysolde_saints: {
-    title: 'Bones of the Saints', giver: 'priest', turnIn: 'priest', region: 'bone_fields',
-    requires: begun('six_blades'),
-    summary: 'Cultists are digging up the saints of Duskhold. Ysolde wants them stopped.',
-    journal: 'The cult of the Hollow Crown is digging up the saints buried around Duskhold Cathedral and carrying their bones away. Ysolde does not know what they want with them, and does not want to find out.',
-    journalDone: 'The diggers are gone. Ysolde lit a candle for every saint they took and one more for the cultists. "They were somebody\'s too," she said.',
-    steps: [{ type: 'kill', enemy: 'cultist', region: 'bone_fields', count: 6, text: 'Drive off the grave-robbing cultists in the Bone Fields', target: { region: 'bone_fields', place: 'oath_cemetery' } }],
-    rewards: { gold: 120, items: { 'bonewright_helm|knight_helm': 1, potion_soul: 1 } },
-  },
 
   // ---- Sunken Coast
   wick_light: {
@@ -341,14 +289,6 @@ RR.QUEST_DEFS = {
       { type: 'collect', items: { ember_shard: 2 }, text: 'Bring Wick two ember shards for the great lamp' },
     ],
     rewards: { take: { ember_shard: 2 }, gold: 150, items: { 'saltworn_chest|chainmail': 1 } },
-  },
-  wick_wreckers: {
-    title: 'Wreckers\' Shore', giver: 'keeper', turnIn: 'keeper', region: 'sunken_coast',
-    summary: 'The drowned crews walk up out of the surf at night. Wick wants his beach back.',
-    journal: 'Every night the drowned crews of the Sunken Coast walk up out of the surf and stand on the beach, facing the lighthouse. Wick says they are waiting for a signal. He would rather they waited somewhere else.',
-    journalDone: 'The beach is empty. Wick still watches it every night. "Habit," he says.',
-    steps: [{ type: 'kill', enemy: '*', region: 'sunken_coast', count: 10, text: 'Clear the drowned dead from the Sunken Coast', target: { region: 'sunken_coast', place: 'gravewater_strand' } }],
-    rewards: { gold: 120, items: { 'saltworn_helm|iron_helm': 1 } },
   },
 
   // ---- Blackspire

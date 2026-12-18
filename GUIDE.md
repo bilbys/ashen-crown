@@ -176,7 +176,8 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Act IV:** what to do with the Crown itself. Your choice decides the ending.
    - **Act V, the Underworld:** see [Part 15](#part-15-the-underworld).
    - **Act VI, the Drowned Sky:** see [Part 15b](#part-15b-the-drowned-sky).
-5. **Do side quests.** Every region has its own, and they pay in gold, gear, standing and companions.
+5. **Do side quests.** Every region has its own, and they pay in gold, gear, standing and companions. Most are small stories rather than errands: a grave someone opens every night, a scarred wolf the hunters say cannot die, a hunter's partner who walks the ice after dark. Many end in a named foe that only appears while the quest is open, and the quest line on the screen leads you to it.
+6. **Listen at Old Nettle's shelf.** Once the first act is over, ask Nettle about the whispering jar. Her errands lead somewhere darker than her potions, and the last of them is done at night, standing in the green circle in her back room. Bring your best gear, and do not expect to come back the same way you went in.
 
 ---
 

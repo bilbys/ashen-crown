@@ -365,7 +365,7 @@ Object.assign(D, {
 });
 
 // =================================================================== KAELA, huntress (Frostfang)
-const KAELA_Q = ['kaela_white_hunt', 'kaela_arrows'];
+const KAELA_Q = ['kaela_white_hunt'];
 quest('kaela_white_hunt', {
   hub: 'kaela.hub', ask: 'Need another blade on the hunt?',
   offer: 'Since the Sundering the wolves hunt people, and they no longer howl. Put down eight, while their tracks still show.',
@@ -376,16 +376,7 @@ quest('kaela_white_hunt', {
   hand: 'The pack is broken.',
   thanks: 'That is the pack. The next one will be smarter. Take these boots. They grip ice like a grudge.',
 });
-quest('kaela_arrows', {
-  hub: 'kaela.hub', ask: 'Anything else need doing?',
-  offer: 'I tip my arrows with frost shards, and I am out. The dead on the peaks carry them in their ribs. Bring me three.',
-  accept: 'Three frost shards.', decline: 'Later.',
-  yes: 'Bring them before the wind changes.',
-  wait: ['Three shards. I can fletch in the dark; I cannot fletch with nothing.', 'The skeletons on the high paths carry the best ones.'],
-  turnin: 'Shards. Clean ones, too.',
-  hand: 'Here are your shards.',
-  thanks: 'There. Take the mittens, and the draughts. I do not drink them. They taste of the lowlands.',
-});
+
 Object.assign(D, {
   huntress: { branch: [
     { if: { all: [isA('pell_caravan', 'ready'), { notFlag: 'kaela_manifest' }] }, to: 'kaela.manifest' },
@@ -416,7 +407,7 @@ Object.assign(D, {
 });
 
 // =================================================================== OLD WICK, lighthouse keeper (Sunken Coast)
-const WICK_Q = ['wick_light', 'wick_wreckers'];
+const WICK_Q = ['wick_light'];
 quest('wick_light', {
   hub: 'wick.hub', ask: 'Why is the lighthouse dark?',
   offer: 'The great lamp needs a flame that will not drown. Find the old keepers\' hiding place on this coast, and bring two ember shards.',
@@ -427,16 +418,7 @@ quest('wick_light', {
   hand: 'Here are the shards.',
   thanks: 'There! Look at her burn. There are no ships to see it. I lit her anyway. Take this coat. It never lets in a drop.',
 });
-quest('wick_wreckers', {
-  hub: 'wick.hub', ask: 'What walks on your beach at night?',
-  offer: 'Every night the drowned crews stand on the sand facing my light. Put ten of them back in the water and I will sleep.',
-  accept: 'Ten, back in the sea.', decline: 'Let them stand.',
-  yes: 'They are slow until they are not. Mind the tide line.',
-  wait: ['Still standing out there. Still waiting.', 'The beach, the rocks, the wrecks. They are everywhere the water was.'],
-  turnin: 'The beach is quiet. I can hear the gulls again. I forgot there were gulls.',
-  hand: 'Your beach is clear.',
-  thanks: 'Here. A helm from a wreck. Salt has had it for eleven years and could not eat it; neither will anything else.',
-});
+
 Object.assign(D, {
   keeper: { branch: [
     { if: { all: [isA('kess_letters', 'ready'), { notFlag: 'wick_letter' }] }, to: 'wick.letter' },
@@ -464,17 +446,8 @@ Object.assign(D, {
 });
 
 // =================================================================== BRANN ASHFORGE, blacksmith
-const SMITH_Q = ['brann_embers'];
-quest('brann_embers', {
-  hub: 'smith.hub', ask: 'Your forge burns low.',
-  offer: 'I have been burning chairs. The dead of the Ashen Wood carry ember shards. Three would heat this forge all winter.',
-  accept: 'Three ember shards.', decline: 'Not now.',
-  yes: 'West, into the burning wood. Mind your eyebrows.',
-  wait: ['Three ember shards. I am down to the last stool.', 'No shards, no forge. No forge, no steel. Think about it.'],
-  turnin: 'Embers! Real ones. Give them here.',
-  hand: 'Three ember shards.',
-  thanks: 'Hear that roar? A forge that waited a year to be angry. Take this mail. I made it for a man who did not come back.',
-});
+const SMITH_Q = [];
+
 Object.assign(D, {
   blacksmith: { branch: [
     { if: isA('storms_edge', 'ready'), to: 'smith.turnin' },
@@ -523,17 +496,8 @@ Object.assign(D, {
 });
 
 // =================================================================== MOTHER YSOLDE, priest of the Last Flame
-const PRIEST_Q = ['ysolde_saints'];
-quest('ysolde_saints', {
-  hub: 'priest.hub', ask: 'You seem troubled, Mother.',
-  offer: 'Cultists of the Hollow Crown are digging up the saints around Duskhold. Drive off six of them, and let the saints sleep.',
-  accept: 'The saints will sleep.', decline: 'Not now, Mother.',
-  yes: 'East, in the Bone Fields, near the Oath Cemetery. They work at night, with lanterns.',
-  wait: ['The saints are still being stolen. Please.', 'Six of the diggers. Then perhaps the others will think twice.'],
-  turnin: 'You have come from the Bone Fields. I can smell the grave-dirt. Are they gone?',
-  hand: 'The diggers are gone.',
-  thanks: 'A candle for every saint they took, and one for the cultists. They were somebody\'s too. Take this helm.',
-});
+const PRIEST_Q = [];
+
 Object.assign(D, {
   priest: { branch: [
     { if: isA('six_blades', 'ready'), to: 'priest.ending' },
@@ -624,24 +588,19 @@ Object.assign(D, {
 });
 
 // =================================================================== PELL MARROW, merchant
-const MERCH_Q = ['teeth_on_the_road', 'sealed_letter', 'pell_caravan'];
+const MERCH_Q = ['teeth_on_the_road', 'pell_caravan'];
 quest('teeth_on_the_road', {
   hub: 'merch.hub', ask: 'You look troubled.',
-  offer: "Troubled? I'm ruined! Wolves took three mules and a cart of good glass. Thin the pack, six of them, and I'll pay.",
-  accept: 'Six wolves. Done.', decline: 'Not my problem.',
-  yes: ['Splendid! Mind the teeth.', "You're a credit to the dead, friend."],
-  wait: ['The wolves are still out there. I can hear them counting my mules.', 'Any luck? They prowl the wilds past every gate.'],
-  turnin: "The howling's stopped. Was that you? Of course it was. Your coin, every piece. I counted twice.",
+  offer: "Troubled? I'm ruined! Three mules and a cart of good glass, gone by the Cinder Pool. The drivers swear it was one wolf. Grey, scarred, big as a pony. It dragged a mule off by the neck and came back for the second.",
+  more: ['One wolf took three mules?', "One wolf with a scar from ear to tail. The hunters call him Old Scar. They also say he can't be killed. I say everything can be killed for the right price."],
+  accept: 'I will find Old Scar.', decline: 'Not my problem.',
+  yes: ['The Cinder Pool, in the Ashen Wood. Follow the glass.', "You're a credit to the dead, friend."],
+  wait: ['The Cinder Pool. The broken glass will lead you. So will the smell.', 'Old Scar. Grey, big, scarred. You will know him.'],
+  turnin: "His ear? Gods, it's the size of my hand. Your coin, every piece. I counted twice.",
   hand: 'Pleasure doing business.',
   thanks: 'And if you ever want a discount... no, I am joking. But I will think of you fondly, which is nearly the same.',
 });
-quest('sealed_letter', {
-  hub: 'merch.hub', ask: 'Anything else need doing?',
-  offer: "Since you're so reliable: this letter goes to Sexton Hale in the graveyard. It stays sealed, yes?",
-  accept: "I'll deliver it.", decline: 'Not a chance.',
-  yes: 'Splendid. Do not read it. Do not even think about reading it. Thank you.',
-  wait: 'The graveyard, the sexton, the letter. In that order, ideally.',
-});
+
 quest('pell_caravan', {
   hub: 'merch.hub', ask: 'Do you have work further afield?',
   offer: 'My last caravan went north and never came back. Take this manifest to Kaela at the Hunter\'s Lodge. It is purely about cargo.',
@@ -677,15 +636,36 @@ Object.assign(D, {
 });
 
 // =================================================================== OLD NETTLE, fen witch
-const WITCH_Q = ['bog_remedy', 'frozen_heart', 'fen_swallowed', 'nettle_fen_heart'];
-quest('bog_remedy', {
-  hub: 'witch.hub', ask: 'Need help with your brewing?',
-  offer: 'Half the town has the ash-cough. I can brew for it: five pinches of bone dust, two drops of soul essence. The dead carry both.',
-  accept: "I'll gather them.", decline: 'Not now.',
-  yes: ['Good. Off you go.', "Mm. Don't die. Dead things make poor errand-runners."],
-  wait: ['Five pinches of bone dust, two drops of essence. I can count, you know.', 'The cough gets louder every night.'],
-  turnin: 'Bone dust and soul essence. Yes, yes...', hand: 'Take them.',
-  thanks: 'Here: draughts for you, and coin for your trouble. The town will cough a little less.',
+const WITCH_Q = ['occ_jar', 'occ_candles', 'occ_ritual', 'frozen_heart', 'fen_swallowed'];
+
+quest('occ_jar', {
+  hub: 'witch.hub', ask: 'Your jar is whispering.',
+  offer: "You heard it? Most people don't. It says Agathe. My teacher. She walked into the Sorrowpool forty years ago and I told the town she slipped.",
+  more: ['Did she slip?', "She went in with her eyes open and a candle in each hand. Whatever is still standing in that water, I would like it to stop saying her name."],
+  accept: 'I will go to the Sorrowpool.', decline: 'Leave the dead alone.',
+  yes: ['South, in the fen. Go at dusk; she always liked dusk.', "Be kind to her. She wasn't, but be kind."],
+  wait: ['The Sorrowpool. She will be standing where the water is deepest.', 'The jar still whispers. So she is still there.'],
+  turnin: "Ozrath. She said Ozrath? ...So it was true. All of it.", hand: 'She is at rest.',
+  thanks: 'Coin, and a soul-draught. And my thanks, which I give out less often than either.',
+});
+quest('occ_candles', {
+  hub: 'witch.hub', ask: 'Who is Ozrath?',
+  offer: "A prince of the Green Pit. Agathe opened a door to him in a green circle, and he walked through her like a coat. I have the same circle in my back room. I mean to open it again and shut it with him on the wrong side of your sword.",
+  more: ['What does the circle need?', "Three things. Grave-salt from Hale. Three black candles, and the Ashen Cult carries those. And the breath of someone who has died once already. Here is an empty vial. I expect you'll manage the last one without trying."],
+  accept: 'Salt, candles, breath.', decline: 'Leave that door shut.',
+  yes: ['Take the vial. Keep it on you. You will know when.', "Hale will grumble. Let him."],
+  wait: ['Salt from Hale, three black candles from the cult, and the vial fogged by your own waking breath.', 'Have you died yet? Not that I am hoping.'],
+  turnin: 'Salt. Candles. And the vial... fogged. Good. Most people need a dead man for that one.', hand: 'Here, all three.',
+  thanks: 'Now we wait for dark. When you are ready, stand in the circle at night, and I will read.',
+});
+quest('occ_ritual', {
+  hub: 'witch.hub', ask: 'I am ready for the circle.',
+  offer: "Then listen. When the circle wakes you will be on his side of the door. Whatever you see there, kill it. I am not having demons in my shop.",
+  accept: 'Open it.', decline: 'Not yet.',
+  yes: ['At night, in the back room. Stand in the middle. Do not interrupt me.', 'If you hear me stop reading, run.'],
+  wait: ['The circle only wakes at night. Stand in the middle.', 'You are still breathing. Good. Now go and stand in the circle when it is dark.'],
+  turnin: "You smell of sulphur and green fire. So he is dead, as far as such things die.", hand: 'Ozrath is dead.',
+  thanks: 'His horn. Wear it, use it, never blow it. I am going to scrub that circle off my floor now, and you are going to let me.',
 });
 quest('frozen_heart', {
   hub: 'witch.hub', ask: 'You spoke of a frozen heart.',
@@ -701,15 +681,7 @@ quest('fen_swallowed', {
   yes: 'Off you go. Breathe through your mouth. And find the Healer\'s Chalice down there; the altar wants a cup.',
   wait: ['South, the crypt, the colossus. The sword is past it. They always are.', 'The Healer\'s Chalice, north-west chamber of the crypt. Pour it out at the altar, then mind who comes to drink.'],
 });
-quest('nettle_fen_heart', {
-  hub: 'witch.hub', ask: 'Your herb beds look chewed.',
-  offer: 'Bog slimes are eating my herb beds. Boil down six of them, if you please, and the fen will calm down.',
-  accept: 'Six slimes.', decline: 'They look sticky.',
-  yes: 'They are. Hit them before they split.',
-  wait: ['Six slimes. My nightshade is not getting any less chewed.', 'The fen, south. Follow the smell.'],
-  turnin: 'You smell of the fen. Wonderful.', hand: 'Six slimes, boiled down.',
-  thanks: 'My herbs thank you. I do not; I am a witch. Here, poison and mana. Do not mix them up.',
-});
+
 Object.assign(D, {
   witch: { branch: [...turnins(WITCH_Q), { if: { met: false }, to: 'witch.first' }, { to: 'witch.hub' }] },
   'witch.first': { text: "Hm. You smell of graves and cold iron. Sit if you like, ashen thing. Nettle doesn't bite. Much.", next: 'witch.hub' },
@@ -735,15 +707,16 @@ Object.assign(D, {
 });
 
 // =================================================================== SEXTON HALE, gravekeeper
-const GRAVE_Q = ['restless_dead', 'oath_beneath', 'downs_barrow', 'hale_colossus'];
+const GRAVE_Q = ['restless_dead', 'oath_beneath', 'hale_colossus'];
 quest('restless_dead', {
   hub: 'grave.hub', ask: 'Why bury them twice?',
-  offer: "Since the Sundering, the dead get up. Put eight skeletons down for good and I'll pay what the church pays me.",
-  accept: 'Eight it is.', decline: 'Let them walk.',
-  yes: ['Good. Aim for the skull.', "I'll dig the holes."],
-  wait: ['Still walking, are they? Keep at it.', 'Bones in the fields, bones in the woods. Plenty to go round.'],
-  turnin: "Eight? You've done more good than my shovel in a month.", hand: 'Let them rest.',
-  thanks: 'Here. And this: something to keep your soul where it belongs.',
+  offer: "Somebody digs up the Weller grave every night. Not the dead getting up. Somebody digging down. I fill it in at dawn and it's open again by dark.",
+  more: ['Grave robbers?', "Nothing's taken. The coffin's opened and closed again, careful as you like. Whoever it is, they sit there a while. I find the grass pressed down, like someone kept watch."],
+  accept: 'I will watch the grave.', decline: 'Let them dig.',
+  yes: ['Ashen Rest, east end of town. The Weller stone, near the yew.', "Go gently. Whatever it is, it's grieving."],
+  wait: ['The Weller grave, by the yew. Go at night if you must.', 'Still open this morning. Still careful.'],
+  turnin: 'Old Weller. Six winters dead and still coming home to his wife. ...I will put them in the same hole. It is allowed, if I say so.', hand: 'He will not dig again.',
+  thanks: 'Here. And this: something to keep your soul where it belongs. Better than his luck.',
 });
 quest('oath_beneath', {
   hub: 'grave.hub', ask: 'Tell me of the Bone Fields.',
@@ -752,15 +725,7 @@ quest('oath_beneath', {
   yes: 'Speak the oath at the altar and they will get up: two companies, then the marshal\'s champion. Keep your back off the stones.',
   wait: ['East, among the graves. You will feel it before you see it.', 'Speak the oath at the altar and hold your ground. What you put down there stays down, even if you must come back.'],
 });
-quest('downs_barrow', {
-  hub: 'grave.hub', ask: 'Anything else stirring?',
-  offer: 'Barrow-lights move between the Nine Stones on the Elder Downs. Put ten of them down before they find the road to Hollowmere.',
-  accept: 'I will douse the lights.', decline: 'Not tonight.',
-  yes: 'North, on the Downs. Go by day if you can. You can\'t, but try.',
-  wait: ['The lights still move on the Downs. Ten, I said.', 'Barrow-dead are old and slow and very, very stubborn.'],
-  turnin: 'The Downs are dark again. The ordinary kind. Best kind.', hand: 'The barrows are quiet.',
-  thanks: 'Take these boots. A traveller left them on a grave, for someone who walks further than he could.',
-});
+
 quest('hale_colossus', {
   hub: 'grave.hub', ask: 'What is that list you carry?',
   offer: 'Sixty-three names, all drowned in the fen. The Bone Colossus in the crypt is made of them. Break it, and I can bury them.',
@@ -773,15 +738,19 @@ quest('hale_colossus', {
 Object.assign(D, {
   gravekeeper: { branch: [
     ...turnins(GRAVE_Q),
-    { if: { all: [isA('sealed_letter', 'done'), { notFlag: 'letter_read' }] }, to: 'grave.letter' },
     { if: { met: false }, to: 'grave.first' },
     { to: 'grave.hub' },
   ] },
   'grave.first': { text: "Careful where you step. Everyone here was somebody. I'm Hale. Lately I bury the same folk twice.", next: 'grave.hub' },
-  'grave.letter': { text: 'From Pell? He owes me for three burials. ...Oh. It is an apology, for his brother\'s grave marker. My thanks.', do: { flag: 'letter_read' }, next: 'grave.hub' },
   'grave.hub': {
     text: ['The dead are quiet today. Mostly.', "Shovel's sharp, ground's hard. What brings you?", 'A visitor still breathing. Rare thing, these days.'],
-    choices: [...asks(GRAVE_Q), { text: 'Who lies here?', to: 'grave.lore' }, farewell()],
+    choices: [...asks(GRAVE_Q),
+      { text: 'Nettle sent me for grave-salt.', if: [isA('occ_candles', 'active'), { notFlag: 'occ_salt' }], to: 'grave.salt', kind: 'quest' },
+      { text: 'Who lies here?', to: 'grave.lore' }, farewell()],
+  },
+  'grave.salt': {
+    text: "Grave-salt. For Nettle. ...She told you what it's for? No, she wouldn't. Here, the last of the Weller lid. Tell her I said whatever she is opening, she shuts it after.",
+    do: [{ flag: 'occ_salt' }, { give: { grave_salt: 1 } }, () => RR.Quests.evaluateAll()], next: 'grave.hub',
   },
   'grave.lore': {
     text: [

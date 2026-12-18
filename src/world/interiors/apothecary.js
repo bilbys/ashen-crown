@@ -37,7 +37,8 @@ RR.interiors.apothecary = {
     { key: X('mushroom_basket'), tx: 10, ty: 11, solid: true },
     { key: 'interior/lantern', tx: 8, ty: 8, z: 120, light: { radius: 46, color: FIRE, intensity: 0.7, flicker: 'fire', oy: 6 } },
     // the ritual nook
-    { key: X('rune_circle'), tx: 17.5, ty: 8, flat: true, light: { radius: 44, color: GREEN, intensity: 0.75, flicker: 'magic', oy: 16 } },
+    { key: X('rune_circle'), tx: 17.5, ty: 8, flat: true, light: { radius: 44, color: GREEN, intensity: 0.75, flicker: 'magic', oy: 16 },
+      label: 'Look at the green circle', onUse: (s) => RR.Occult.circle(s) }, // Nettle's ritual (src/world/occult.js)
     candles(16, 6), candles(19, 9),
     { key: X('lectern'), tx: 19, ty: 4, solid: true, sh: 8, label: 'Read the spellbook', notes: [
       'In a spidery hand: "Wolfsbane for the wound, hemlock for the liar, and for the Crown... nothing grows that can mend it."',

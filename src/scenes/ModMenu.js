@@ -134,6 +134,8 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
       { label: 'Light every sky beacon', run: () => act.story(3) },
       { label: 'Underworld lands', sub: () => ['uw_shelf', 'uw_orchard', 'uw_sun'].map((id) => ({ label: RR.dungeons[id].name, run: () => act.toDungeon(id) })) },
       { label: 'Sky lands', sub: () => ['sky_isles', 'sky_citadel', 'sky_throne'].map((id) => ({ label: RR.dungeons[id].name, run: () => act.toDungeon(id) })) },
+      { label: 'Nettle: ready the ritual', run: () => act.occult(), hint: 'Her first two quests done, the ritual started, night' },
+      { label: 'The Green Pit', run: () => act.toDungeon('occ_pit'), hint: 'Ozrath\'s realm' },
     ];
   }
 

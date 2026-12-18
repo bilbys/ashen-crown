@@ -97,6 +97,7 @@ RR.Dialogue = {
     const def = n.as ? this.npc(n.as) : this.npc(this.npcId);
     let text = typeof n.text === 'function' ? n.text(this.ctx) : n.text;
     if (Array.isArray(text)) text = text[Math.floor(Math.random() * text.length)];
+    if (typeof text === 'function') text = text(this.ctx); // a list may hold lines that depend on the story
     this.speakerName = def.name;
     text = this.fill(text);
     const open = (list) => (list || []).filter((c) => RR.Cond.test(c.if, this.ctx));

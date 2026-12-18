@@ -29,7 +29,7 @@ D['uw_warden.hub'] = {
 };
 D['uw_warden.chains'] = {
   text: 'East of town is a gate, and three soul chains hold it: one in the west, one in the north, one in the east. Each has keepers who were chained with it. Break all three and the gate will open on the Bone Orchard.',
-  choices: [{ text: 'I will break them.', do: [{ start: 'mq5_chains' }, { flag: 'uw_met_warden' }], to: 'uw_warden.chainsYes', kind: 'quest' }, leave('Not yet.')],
+  choices: [{ text: 'I will break them.', do: [{ flag: 'uw_met_warden' }, { start: 'mq5_chains' }], to: 'uw_warden.chainsYes', kind: 'quest' }, leave('Not yet.')],
 };
 D['uw_warden.chainsYes'] = { text: 'Touch a chain and its keepers wake. Stay near the blue fires when the place starts to notice you. It always starts to notice.' };
 D['uw_warden.chainsWait'] = { text: () => `West, north and east. ${RR.Under?.chainsLeft?.() ?? 3} still hold. The blue braziers calm the place. Use them.`, next: 'uw_warden.hub' };

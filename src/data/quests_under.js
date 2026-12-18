@@ -25,7 +25,7 @@ Object.assign(RR.QUEST_DEFS, {
     rewards: { gold: 500, items: { potion_health_greater: 3, potion_soul: 1 } },
   }),
   mq5_chains: quest({
-    title: 'Three Chains', requires: done('mq5_portal'), auto: false, giver: 'uw_warden', turnIn: null,
+    title: 'Three Chains', requires: { quest: 'mq5_portal', is: ['active', 'ready', 'done'] }, auto: false, giver: 'uw_warden', turnIn: null,
     summary: 'Three soul chains hold the gate of the Cinder Shelf shut.',
     journal: 'The Shelf hangs over a sea of fire. The longer I stand in the open, the more the place notices me. The blue fires calm it. At the far end is a gate, and three chains run to it out of the rock: west, east and north. Each one has keepers.',
     journalDone: 'Three chains, and in every link a face. They did not thank me. They just went.',

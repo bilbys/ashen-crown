@@ -22,6 +22,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 - [Part 16: After the Story](#part-16-after-the-story)
 - [Part 17: Settings and Controls](#part-17-settings-and-controls)
 - [Part 18: Making It Your Own](#part-18-making-it-your-own)
+- [Part 19: Compendium](#part-19-compendium) (lands, bosses, factions, healing, places on the map)
 - [Controls at a Glance](#controls-at-a-glance)
 
 ---
@@ -30,7 +31,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 1. **Download the game.** Get `AshenCrown.html` from the [latest release](https://github.com/bilbys/ashen-crown/releases/latest). It is the whole game in one file. It needs no install and no internet.
 2. **Open it in Chrome or Edge.** Double-click the file. To play on another computer, copy just that file across.
-3. **Choose New Game.** The title screen also has Continue (your last save), Settings, Feats (achievements) and New Game+ (once you have won).
+3. **Choose New Game.** The title screen is a living scene: a ruined crown-city under a moving sky, with embers rising. It also has Continue (your last save), Settings, Feats (achievements) and New Game+ (once you have won).
 4. **Make your character.** Pick a name, a race (human, elf, dwarf, orc or ashborn) and one of six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent or wretch. Your choice changes how you look, not how strong you are.
    - **Pick a difficulty** on the last row. It is kept for the whole save, New Game+ included:
 
@@ -334,6 +335,77 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 1. **Edit the art.** Every picture is a PNG in `assets/` that you can open in Paint.NET. Animations are horizontal strips of frames. See `assets/README.md`.
 2. **Edit the maps.** Open `AshenCrown.html?editor` to paint tiles and place things with the mouse. Edits are kept as drafts in your browser, `?drafts` plays with them, and **Export** saves a region file.
 3. **Rebuild.** After any change to `assets/` or `src/`, double-click `build.bat` to make a new `dist/AshenCrown.html`.
+
+---
+
+## Part 19: Compendium
+
+**In numbers:** 268 items (49 of them legendary), 38 kinds of foe, 17 bosses, 70 quests, 33 recipes, 72 pages of lore and 10 shops.
+
+### The lands and how dangerous they are
+
+Danger sets how strong foes and bosses are. It never changes with your level, so a land you outgrow stays easy, and a land above you stays deadly until you are ready.
+
+| Land | Danger | Reached | What is there |
+|---|---|---|---|
+| Hollowmere | 1 | the start | the town, shops, Reeve's Hall, the bounty board, your camp by the west gate |
+| Ashen Wood, Elder Downs | 1 | on foot | Brisingr's shrine, Veyra, Ser Halward, barrows |
+| Weeping Fen, Sunken Coast | 2 | on foot | the Drowned Crypt and Soulthirst, Old Nettle's herbs, the lighthouse ferry |
+| Bone Fields, Frostfang Peaks, The Pale Wood, The Hollow Sea | 3 | on foot | the Bone Colossus, Rimeheart, the Hunter's Lodge and Kaela, the Pale Huntsman, the Buried Court and the Endless Crypt |
+| The Wyrmspine, Blackspire, The Drowned City | 4 | on foot, the city by ferry | the Wyrm, Blackspire Keep and the Hollow Throne, the Drowned Queen |
+| The Underworld: Cinder Shelf, Bone Orchard, Black Sun | 4.25, 4.5, 4.75 | the portal in Lantern Square (after Act IV) | Emberwick, Maur the Gaoler, Vael |
+| The Green Pit | 5 | Old Nettle's circle (secret) | Ozrath |
+| The Empyrean: Hanging Isles, Storm Citadel, Sun Throne | 5, 5.5, 6 | the column of light (after Vael) | Caelis, Solenne |
+
+### Bosses
+
+| Boss | Where | Style | What to know |
+|---|---|---|---|
+| **The Ash Knight** | Duskhold Cathedral | duelist | Chains slashes, leaps onto you leaving a ring of fire, sends a wave of flame and thrusts low. Carries the Sigil of the Crown. |
+| **The Bone Colossus** | Bone Fields | brute | Slow, crushing slams. Shakes the ground in widening bands and raises a fence of spikes with one gap. Carries **Misericorde**. |
+| **The Pale Huntsman** | the Ice Palace | hunter | Keeps his distance, shoots and calls hounds. Close in. |
+| **The Drowned Queen** | The Drowned Cathedral | tide | Comes in waves of attacks, then rests. Strike while she rests. |
+| **The Wyrm of the Blue Fire** | The Wyrmspine | frenzy | Breath and lava; wild below half health. Carries **Cinderkiss**. |
+| **The shrine guardians:** the Cinder Warden, the Rime Sentinel, the Tempest Warden, the Oathbound Champion | the trials at the blade shrines | frenzy, brute, hunter, duelist | Each tests you before a legendary blade, in the style of its element: fire, frost, storm and oath. |
+| **The Crypt Warden** | every fifth floor of the Endless Crypt | brute | Blocks the stairs. |
+| **Corrupted Isildur** | the Ashen Throne | duelist | Fast chains of cuts. The only source of **Andúril**. |
+| **The Crownless King** | the Hollow Throne (Act IV) | tide (long waves) | Four attacks in a row, then a long breath. His waves get longer as he weakens. |
+| **Maur, the Gaoler** | the Bone Orchard | brute | Hooks you in, slams his lantern, cages the ground, spills burning oil, sweeps his chain. Hit him while he stands still after a swing. Mid boss of the Underworld; his ring holds a secret. |
+| **Vael, the Black Sun** | the Black Sun | tide | Never moves. Rakes, palms, lances of light, an eclipse and a collapse, embers and a brood of imps. Watch the hand, not the sun. Drops the Crown of the Black Sun. |
+| **Ozrath** | the Green Pit | frenzy | The demon behind Nettle's circle. |
+| **Caelis, the Gale Warden** | the Storm Citadel | duelist | Wind and lightning, one strike into the next. Carries **Gloamstep**. |
+| **Solenne, the Sun-Crowned King** | the Sun Throne | frenzy | The last boss of the game. Drops the Crown of the First King. |
+
+Every boss speeds up as it weakens, and the harder difficulties give bosses extra health on top of everything else.
+
+### Factions
+
+Standing runs from -100 to 100, in five steps: *Hated*, *Distrusted*, *Neutral*, *Friendly* and *Honoured*. Quests, bounties and choices move it; the toast in the corner says by how much.
+
+| Faction | Who they are | What standing changes |
+|---|---|---|
+| **Hollowmere** | the town and its Reeve | prices and extra stock at the town's shops, how people greet you |
+| **The Hunters** | Kaela's lodge and the wild folk | prices and stock at the hunters' traders |
+| **The Ashen Cult** | those who worship the burned crown | prices and stock at the cult's traders, and their greetings |
+
+### Healing and other help
+
+- **Potions** heal at once (on the harder difficulties a little less). The greater kinds heal more, and blue tonics restore mana. A **Soul Elixir** (sold in Emberwick) heals a lot and keeps healing for fifteen seconds.
+- **Black Bread** and cooked fish heal a little; some meals give a short boost as well.
+- **Bombs**, **oils** and **scrolls** come from crafting and shops: bombs are thrown at the cursor, oils coat your blade with an element for a while, and a Scroll of Return carries you to your last bonfire.
+- **Resting** at a bonfire heals everything. Your camp's garden grows two potions every ten minutes.
+
+### Symbols on the maps of places (M inside a building, dungeon or realm)
+
+| Mark | Meaning |
+|---|---|
+| Red dot in a pale ring | you |
+| Orange dot | a bonfire |
+| Dark red dot in a ring | a boss still alive |
+| Blue dot | a person (only where you have been) |
+| Green triangle | the way out |
+
+On the Atlas, a red dashed line leads to your tracked quest, a gold dashed line to your own pin, and a small sack marks the wandering merchant.
 
 ---
 

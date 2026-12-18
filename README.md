@@ -11,7 +11,7 @@ Download it from the [latest release](https://github.com/bilbys/ashen-crown/rele
 - Part two, the Underworld: a portal opens in Hollowmere when the story ends. Below lies one great land of three biomes: the Cinder Shelf with Emberwick, the town of the dead (and a secret questline), the Bone Orchard with Maur the Gaoler, and the Black Sun with Vael
 - Part three, the Empyrean: after Vael a column of light climbs to the Hanging Isles, the Storm Citadel and the Sun Throne, with wind, open edges, lightning and the last boss of the game
 - A living title screen, and a character creator with five races and six worn-out sets of clothes, and four difficulties: Pilgrim, Ashen, Hollowed and Crownless
-- Your own camp in Hollowmere: clear a ruined glade outside the west gate and build a bonfire, stash, forge, alembic, garden, trophy rack and tents
+- Your own camp in Hollowmere: Maren's first errand sends you to clear a ruined glade outside the west gate and light a fire; then finish tasks (no gold) to raise a stash, forge, alembic, garden, trophy rack and tents
 - A living world: ash storms, blood moons, a wandering merchant, and a bounty board in Reeve's Hall
 - Swords, spears, warhammers and daggers, each with its own combo, and an off hand for a shield (block), a lantern (light) or a second dagger (dual wielding)
 - Levels and skills (with a Weapon Mastery page), crafting, companions, reputation, fishing, a bestiary and New Game+. Foes are as strong as the land they live in, never as your level. Every boss has its own rhythm (duelist, brute, hunter, tide or frenzy) and quickens as it weakens

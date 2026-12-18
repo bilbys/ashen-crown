@@ -8,6 +8,7 @@
   const CELL = 2;     // a fog cell covers CELL x CELL tiles
   const REVEAL = 9;   // tiles revealed around the player
   const M = 34;       // parchment margin around the world, px
+  const S0 = S, M0 = M; // the Atlas's own (place maps paint with their own)
   const INK = [42, 28, 16], RUBRIC = [138, 42, 24];
 
   const state = () => RR.ns('atlas', { visited: {}, places: {}, fog: '', last: null });
@@ -111,7 +112,8 @@
 
   // ---------------------------------------------------------------- tile classes
   const K = { ground: 0, grass: 1, ash: 2, mud: 3, dirt: 4, snow: 5, sand: 6, blight: 7, bones: 8, reeds: 9, grave: 10,
-    water: 11, bog: 12, ice: 13, road: 14, building: 15, rock: 16, tree: 17, pine: 18, dead: 19, crypt: 20, altar: 21, stone: 22, floor: 23 };
+    water: 11, bog: 12, ice: 13, road: 14, building: 15, rock: 16, tree: 17, pine: 18, dead: 19, crypt: 20, altar: 21, stone: 22, floor: 23,
+    lava: 24, blank: 25 }; // lava and blank (bare paper: open sky, rock deep in a dungeon, the title band) are used by place maps
   const RULES = [
     [/water|sea|lake|river|flood|deep|ocean/, K.water], [/bog|swamp/, K.bog], [/ice|frozen/, K.ice],
     [/standing|menhir|monolith/, K.stone], [/rock|cliff|mountain|crag|boulder/, K.rock],
@@ -122,7 +124,7 @@
     [/dirt|dry|soil|earth|gravel/, K.dirt], [/blight|corrupt|rot|wither/, K.blight], [/grass|moss|meadow|field/, K.grass],
   ];
   const classCache = {};
-  function classify(ch) {
+  function classifyCh(ch) {
     if (classCache[ch] !== undefined) return classCache[ch];
     const def = RR.LEGEND?.[ch] || {};
     let k = null;
@@ -148,6 +150,7 @@
   WASH[K.building] = [0.96, 0.93, 0.88, 0]; WASH[K.rock] = [0.94, 0.92, 0.88, 0]; WASH[K.tree] = [0.86, 0.94, 0.8, 0];
   WASH[K.pine] = [0.84, 0.93, 0.88, 0]; WASH[K.dead] = [0.9, 0.88, 0.84, 0]; WASH[K.crypt] = [0.9, 0.88, 0.88, 0];
   WASH[K.altar] = [1, 0.97, 0.9, 0.05]; WASH[K.stone] = [0.96, 0.96, 0.9, 0]; WASH[K.floor] = [0.98, 0.95, 0.9, 0];
+  WASH[K.lava] = [1, 0.74, 0.6, 0]; WASH[K.blank] = [1, 1, 1, 0];
 
   // ---------------------------------------------------------------- art from PNGs (ink-art: light pixels show the paper)
   function pixelsOf(scene, key) {
@@ -232,8 +235,12 @@
   }
 
   // ---------------------------------------------------------------- the base map (paper + ink), cached per world layout
-  let base = null;
-  function buildBase(scene, rows) {
+  // paint() inks any map of legend characters. The Atlas paints the realm (realm: true: region borders, cartouche, compass,
+  // scale); place maps (RR.AtlasMap.place) pass their own tile size `S`, a `classify` and a `title` drawn inside the frame.
+  let base = null, placeBase = null;
+  function buildBase(scene, rows) { base = paint(scene, rows, { realm: true }); return base; }
+  function paint(scene, rows, o = {}) {
+    const S = o.S || S0, M = o.M || M0, classify = o.classify || classifyCh;
     const tw = rows[0].length, th = rows.length, W = tw * S + 2 * M, H = th * S + 2 * M;
     const paper = makeBuf(W, H);
     const tile = pixelsOf(scene, 'ui/atlas/parchment');
@@ -258,7 +265,7 @@
     }
     // 2) classify tiles
     const cls = new Uint8Array(tw * th);
-    rows.forEach((row, y) => { for (let x = 0; x < tw; x++) cls[y * tw + x] = classify(row[x]); });
+    rows.forEach((row, y) => { for (let x = 0; x < tw; x++) cls[y * tw + x] = classify(row[x], x, y); });
     const C = (x, y) => cls[Math.max(0, Math.min(th - 1, y)) * tw + Math.max(0, Math.min(tw - 1, x))];
     // 3) colour washes, interpolated between tile centres
     const washed = makeBuf(W, H); washed.d.set(paper.d);
@@ -275,7 +282,7 @@
     const tileAt = (px, py) => C(Math.floor((px - M) / S), Math.floor((py - M) / S));
     const inMap = (px, py) => px >= M && py >= M && px < M + tw * S && py < M + th * S;
     // 4) water: coastline, ripple lines and hatching (distance in px from the shore)
-    const isWet = (k) => k === K.water || k === K.ice;
+    const isWet = (k) => k === K.water || k === K.ice || k === K.lava || k === K.blank && o.voidShore;
     const MW = tw * S, MH = th * S, dist = new Uint8Array(MW * MH).fill(255), queue = [];
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
       const k = cls[Math.floor(y / S) * tw + Math.floor(x / S)];
@@ -295,8 +302,10 @@
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
       const d = dist[y * MW + x];
       if (!d) continue;
-      const px = x + M, py = y + M, ice = cls[Math.floor(y / S) * tw + Math.floor(x / S)] === K.ice;
+      const px = x + M, py = y + M, kk = cls[Math.floor(y / S) * tw + Math.floor(x / S)], ice = kk === K.ice;
+      if (kk === K.blank) { if (d === 1) blend(ink, px, py, INK, 0.95); continue; } // open sky: only the edge of the isle
       if (d === 1) blend(ink, px, py, INK, 0.95);
+      else if (kk === K.lava) { if ((x + y) % 3 === 0 || (d === 3 && (x & 1))) blend(ink, px, py, RUBRIC, 0.45); }
       else if (ice) { if (hash(Math.floor(x / 5), Math.floor(y / 3)) < 0.08 && (x + y) % 3 === 0) blend(ink, px, py, INK, 0.45); }
       else if (d === 3) { if ((x + y) & 1) blend(ink, px, py, INK, 0.55); }
       else if (d === 6) { if ((x + 2 * y) % 3 === 0) blend(ink, px, py, INK, 0.38); }
@@ -365,8 +374,8 @@
     stamps.sort((a, b) => a.y - b.y || a.x - b.x);
     stamps.forEach((s) => stampArt(ink, washed, s.g, s.x - Math.floor(s.g.w / 2), s.y - s.g.h));
     // 7) region borders: a faint broken ink line between neighbouring regions
-    const { owner, land } = RR.Realm.get(RR.USE_DRAFTS);
-    for (let ty = 0; ty < th - 1; ty++) for (let tx = 0; tx < tw - 1; tx++) {
+    const { owner, land } = o.realm ? RR.Realm.get(RR.USE_DRAFTS) : { owner: [], land: [] };
+    if (o.realm) for (let ty = 0; ty < th - 1; ty++) for (let tx = 0; tx < tw - 1; tx++) {
       const i = ty * tw + tx;
       if (!land[i]) continue;
       if (land[i + 1] && owner[i + 1] !== owner[i]) for (let k = 0; k < S; k++) if ((ty * S + k + tx) % 6 < 3) blend(ink, M + (tx + 1) * S, M + ty * S + k, INK, 0.28);
@@ -382,7 +391,12 @@
       [[M - 14, M - 14], [W - M + 4, M - 14], [M - 14, H - M + 4], [W - M + 4, H - M + 4]].forEach(([x, y]) => { for (let j = 0; j < 10; j++) for (let i = 0; i < 10; i++) blend(b, x + i, y + j, (i + j) % 3 ? RUBRIC : INK, 0.9); });
     });
     const fTitle = fontGlyphs(scene, 'ui/atlas/font_script_title', 13, 14), fBody = fontGlyphs(scene, 'ui/atlas/font_script', 9, 9);
-    const cart = pixelsOf(scene, 'ui/atlas/cartouche'), compass = pixelsOf(scene, 'ui/atlas/compass');
+    if (o.title) deco((b) => { // a place: its name in rubric across the top band, a line of ink under it
+      drawText(b, fTitle, o.title.toUpperCase(), W / 2, M + 4, RUBRIC);
+      if (o.sub) drawText(b, fBody, o.sub, W / 2, M + 21, INK);
+      for (let x = Math.round(W / 2 - 50); x < W / 2 + 50; x++) if (x % 4) blend(b, x, M + (o.sub ? 32 : 22), INK, 0.6);
+    });
+    const cart = o.realm && pixelsOf(scene, 'ui/atlas/cartouche'), compass = o.realm && pixelsOf(scene, 'ui/atlas/compass');
     const cartAt = { cx: M + 112, cy: M + 44 }, compAt = { cx: W - M - 62, cy: M + 62 }, scaleAt = { cx: M + 70, cy: H - M - 34 }; // the sea corners
     deco((b, under) => {
       if (cart) {
@@ -392,7 +406,7 @@
         drawText(b, fBody, 'the Sundered Realm', cartAt.cx, y0 + 26, INK);
       }
       if (compass) stampArt(b, under, compass, Math.round(compAt.cx - compass.w / 2), Math.round(compAt.cy - compass.h / 2));
-      {
+      if (o.realm) {
         const x0 = Math.round(scaleAt.cx - 40), y0 = Math.round(scaleAt.cy);
         for (let x = 0; x <= 80; x++) { blend(b, x0 + x, y0, INK, 0.9); blend(b, x0 + x, y0 + 4, INK, 0.9); if (Math.floor(x / 16) % 2 === 0) for (let k = 1; k < 4; k++) blend(b, x0 + x, y0 + k, INK, 0.85); }
         for (let i = 0; i <= 5; i++) for (let k = -2; k <= 4; k++) blend(b, x0 + i * 16, y0 + k, INK, 0.9);
@@ -412,11 +426,44 @@
       const scorch = t < 1.2 ? [24, 12, 6, 1] : t < 3 ? [60, 30, 12, 0.7] : t < 8 ? [90, 56, 26, 0.35 * (1 - (t - 3) / 5)] : null;
       if (scorch) [ink, paper].forEach((b) => blend(b, x, y, scorch, scorch[3]));
     }
-    base = { W, H, tw, th, paper, ink, alpha, noise: null, sig: rows.join('|') };
+    const out = { W, H, tw, th, S, M, paper, ink, alpha, noise: null, sig: rows.join('|') };
     const noise = new Float32Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) noise[y * W + x] = vnoise(x, y, 6, 9) * 0.7 + bayer(x, y) * 0.3;
-    base.noise = noise;
-    return base;
+    out.noise = noise;
+    return out;
+  }
+  // The finished sheet of a painted map: ink where show(tx, ty) is between 0 and 1 (charted), paper elsewhere, a charcoal
+  // smudge where the charted part ends, the burnt edge, and the sheet's shadow on the table.
+  function sheetPixels(b, show, CP) {
+    const { W, H, tw, th, S, M } = b, out = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, o = i * 4;
+      let src = b.paper.d, lift = 1;
+      if (x >= M && y >= M && x < M + tw * S && y < M + th * S) {
+        const fx = (x - M) / CP - 0.5, fy = (y - M) / CP - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
+        const v = (show(x0, y0) * (1 - ax) + show(x0 + 1, y0) * ax) * (1 - ay) + (show(x0, y0 + 1) * (1 - ax) + show(x0 + 1, y0 + 1) * ax) * ay;
+        const t = v + (b.noise[i] - 0.5) * 0.55;
+        if (t > 0.5) src = b.ink.d;
+        else if (t > 0.36) lift = 0.92;
+      }
+      out[o] = src[o] * lift; out[o + 1] = src[o + 1] * lift; out[o + 2] = src[o + 2] * lift; out[o + 3] = b.alpha[i];
+      if (!b.alpha[i]) {
+        const sx = x - 3, sy = y - 4;
+        if (sx >= 0 && sy >= 0 && b.alpha[sy * W + sx]) { out[o] = 0; out[o + 1] = 0; out[o + 2] = 0; out[o + 3] = 120; }
+      }
+    }
+    return out;
+  }
+  function toTextures(scene, key, out, W, H) {
+    const full = ensureCanvas(scene, key, W, H);
+    full.getContext().putImageData(new ImageData(out, W, H), 0, 0);
+    full.refresh();
+    const hw = Math.ceil(W / 2), hh = Math.ceil(H / 2), half = ensureCanvas(scene, key + '_half', hw, hh);
+    const hc = half.getContext();
+    hc.clearRect(0, 0, hw, hh);
+    hc.imageSmoothingEnabled = true;
+    hc.drawImage(full.getSourceImage(), 0, 0, W, H, 0, 0, hw, hh);
+    half.refresh();
   }
 
   // ---------------------------------------------------------------- compose (fog) into the canvas textures
@@ -478,6 +525,46 @@
         composed = { sig, fog };
       }
       return { key: 'rr_atlas_map', half: 'rr_atlas_map_half', W: base.W, H: base.H, rows };
+    },
+    // The map of a place off the overworld (a building, dungeon or realm), inked exactly like the Atlas: o = {id, name, rows,
+    // whole (a building: shown whole), seen(tx, ty) (charted tiles)}. The sheet covers the walkable part of the map and a rim,
+    // with a band on top for the name. -> {key, half, W, H, S, M, ox, oy}; px(tx, ty) of a map tile is M + (tx - ox + 0.5) * S.
+    place(scene, o) {
+      const PM = RR.PlaceMap, full = o.rows, fw = full[0].length, fh = full.length;
+      const kind = full.map((r) => Array.from({ length: fw }, (_, x) => PM.kind(r[x])));
+      const kAt = (x, y) => (x >= 0 && y >= 0 && x < fw && y < fh ? kind[y][x] : null);
+      let x0 = fw, y0 = fh, x1 = -1, y1 = -1;
+      for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) if (kind[y][x] && kind[y][x] !== 'wall') { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      if (x1 < 0) { x0 = 0; y0 = 0; x1 = fw - 1; y1 = fh - 1; }
+      x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(fw - 1, x1 + 2); y1 = Math.min(fh - 1, y1 + 2);
+      let cw = x1 - x0 + 1, chh = y1 - y0 + 1;
+      const S = Math.max(3, Math.min(8, Math.floor(220 / Math.max(cw, chh))));
+      // room for the name: a band of bare paper on top, and wider if the name is wider than the place
+      const band = Math.ceil(38 / S), want = Math.ceil((o.name.length * 11 + 40) / S), side = Math.max(0, Math.ceil((want - cw) / 2));
+      const PAD = '\u0001', rows = [];
+      for (let j = 0; j < band; j++) rows.push(PAD.repeat(cw + 2 * side));
+      for (let y = y0; y <= y1; y++) rows.push(PAD.repeat(side) + full[y].slice(x0, x1 + 1) + PAD.repeat(side));
+      cw += 2 * side; chh += band;
+      const ox = x0 - side, oy = y0 - band;
+      // walls that touch a room are drawn as walls; rock deep inside, open sky and padding stay bare paper
+      const classify = (ch, x, y) => {
+        if (ch === PAD) return K.blank;
+        const tx = x + ox, ty = y + oy, k = kAt(tx, ty);
+        if (k === 'void') return K.blank;
+        if (k === 'lava') return K.lava;
+        if (k === 'wall') {
+          const near = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => { const n = kAt(tx + dx, ty + dy); return n && n !== 'wall' && n !== 'void'; });
+          return near ? K.building : K.blank;
+        }
+        const c = classifyCh(ch);
+        return c === K.rock || c === K.ground ? K.floor : c;
+      };
+      const sig = o.id + '|' + S + '|' + rows.join('|');
+      if (!placeBase || placeBase.sig !== sig) placeBase = { sig, b: paint(scene, rows, { S, M: 26, classify, title: o.name, sub: o.whole ? null : 'charted as you walk', voidShore: true }) };
+      const b = placeBase.b;
+      const show = (x, y) => { if (o.whole) return 1; const tx = x + ox, ty = y + oy; return y < band ? 0 : o.seen(tx, ty) ? 1 : 0; };
+      toTextures(scene, 'rr_place_map', sheetPixels(b, show, S), b.W, b.H);
+      return { key: 'rr_place_map', half: 'rr_place_map_half', W: b.W, H: b.H, S, M: b.M, ox, oy };
     },
     // Map-texture px of a world tile coordinate (tile centre).
     px(wx, wy) { return { x: M + (wx + 0.5) * S, y: M + (wy + 0.5) * S }; },

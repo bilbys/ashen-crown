@@ -66,7 +66,7 @@ Object.assign(D, {
     next: 'maren.errand',
   },
   'maren.errand': {
-    text: 'Warm yourself at the hearth. Find a proper weapon. Then clear three of the dead off the north road, past the town gate.',
+    text: 'Warm yourself at the hearth. Find a proper weapon. Outside the west gate is an old ruin; clear it and you have a fire of your own. Then clear three of the dead off the north road.',
     choices: [
       { text: 'Consider it done.', do: { pin: 'mq_last_lantern' }, to: 'maren.errand_yes', kind: 'quest' },
       { text: 'A weapon? I have nothing worth the name.', to: 'maren.blade' },
@@ -87,10 +87,12 @@ Object.assign(D, {
   'maren.l1_wait': { branch: [
     { if: () => (RR.Quests.S().active.mq_last_lantern?.step || 0) <= 1, to: 'maren.l1_rest' },
     { if: { notFlag: 'armed' }, to: 'maren.l1_arm' },
+    { if: { notFlag: 'camp_cleared' }, to: 'maren.l1_ruin' },
     { to: 'maren.l1_road' },
   ] },
   'maren.l1_rest': { text: 'The hearth will not bite. Sit. Rest. The road has waited eleven years; it can wait for you to stop shivering.', next: 'maren.hub' },
   'maren.l1_arm': { text: 'You are not going out there with your bare hands and good intentions. Take Jory\'s mace, or see Brann.', next: 'maren.hub' },
+  'maren.l1_ruin': { text: 'Out the west gate, off the road: an old ruin, all fallen stone. Haul the rubble off by hand and light a fire in it. A body needs a place to come back to.', next: 'maren.hub' },
   'maren.l1_road': { text: 'North road, past the gate. Three of the dead, and the carters will take heart. Come back to me when it is done.', next: 'maren.hub' },
   'maren.l1_done': {
     text: 'The carters are already saying it: "a stranger cleared the road." Here. Not much, but it is honest.',

@@ -43,7 +43,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
      | **Crownless** (extreme) | +110% health, +120% damage, attack much sooner | 55% | +40% |
 
      Bosses have a little more health again on the harder three. Saves from before v0.36 play as Pilgrim.
-5. **Wake in the Last Lantern.** You start in the tavern of Hollowmere. Maren the barkeep speaks first, and her errand teaches the basics: talk, rest at the hearth, take a sword and clear the road.
+5. **Wake in the Last Lantern.** You start in the tavern of Hollowmere. Maren the barkeep speaks first, and her errand teaches the basics: talk, rest at the hearth, take a weapon, clear the old ruin outside the west gate (it becomes your camp, see [Part 13](#part-13-crafting-gathering-fishing-and-your-camp)), and clear the north road.
 
 > **Tip:** The game saves by itself when you rest, change area, finish a quest, level up, and every two minutes. A small "Saved" mark shows in the bottom right corner.
 
@@ -177,7 +177,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Bone Fields**, **Frostfang Peaks**, **The Pale Wood** and **The Hollow Sea** (tier 3).
    - **The Wyrmspine**, **Blackspire** and **The Drowned City** (tier 4). The Drowned City is reached by ferry from the Sunken Coast lighthouse.
 2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is shown in a panel at the top left; **H** hides it.
-3. **Maps of other places.** Inside a building, a dungeon or another realm, **M** opens a map of that place instead. Buildings are shown whole; dungeons and realms are charted as you walk them, and the map remembers what you have seen. It marks you, the way out, bonfires, bosses still alive and the people there.
+3. **Maps of other places.** Inside a building, a dungeon or another realm, **M** opens a map of that place instead, drawn on the same burnt parchment as the Atlas, with the place's name across the top. Buildings are shown whole; dungeons and realms are charted as you walk them, and the map remembers what you have seen. It marks you, the way out, bonfires, bosses still alive and the people there by name. Drag, the wheel or WASD move around it.
 4. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
 5. **Drop your own pin.** Right-click anywhere on the Atlas to place a pin. A gold dashed line leads to it, and the pin disappears when you arrive. Right-click the pin to remove it.
 6. **Look for secrets.** Some walls are fake, some paths hide in the trees, and cracked walls break under a heavy attack. Lysa the bard's songs and old notes hint at where they are.
@@ -253,16 +253,19 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 **Your camp**
 
-1. **Find the clearing.** It lies in Hollowmere's own land, just outside the west gate of the town. The Atlas marks it as *Old Ruin*, and later as *Your Camp*.
-2. **Plan at the table.** The planning table in the clearing shows every project with its cost in gold and materials. Clear the rubble first; after that, build the rest in any order:
-   - **Clear the rubble:** builds a bonfire. Rest at it to heal fully; it becomes the fire you wake at when you fall, and you can fast travel to it from the Atlas.
-   - **Stash chest:** 40 slots for what you do not want to carry. Click an item to move it between the stash and your satchel. Key items stay with you.
-   - **Forge:** craft arms and armour without walking into town.
-   - **Alembic:** brew potions, bombs and oils, as at Nettle's.
-   - **Garden:** every ten minutes, harvest two healing potions.
-   - **Trophy rack:** hang the trophies of great foes. Each gives a lasting bonus: the Ash Knight's helm +3 armor, the Bone Colossus's heart +10% critical damage, the Gaoler's shackle +12 health.
-   - **Tents:** sleep until morning and wake *Well Rested* (more stamina and a lighter step for 10 minutes). Companions you have recruited but are not travelling with wait by the fire.
-3. **Watch it grow.** Everything is built in the open, right where you stand, as soon as you close the plans.
+1. **Find the clearing.** It lies in Hollowmere's own land, just outside the west gate of the town. Maren sends you there during her first errand. The Atlas marks it as *Old Ruin*, and later as *Your Camp*.
+2. **Clear the rubble.** Walk up to each of the six heaps of fallen stone and press **E** to haul it away. With the last one you stack the stones into a ring and light a fire. Rest at it to heal fully; it becomes the fire you wake at when you fall, and you can fast travel to it from the Atlas.
+3. **Plan at the table.** Building costs no gold. Each project has a short list of tasks, and the planning table shows them with your progress (W/S to choose, E to build once every task is ticked). Materials listed as *Bring* are used up when you build. Deeds count from the day you found the ruin.
+
+   | Project | Tasks | What it gives |
+   |---|---|---|
+   | **Stash chest** | gather from 4 spots in the wild; bring 3 iron ore | 40 slots for what you do not want to carry. Key items stay with you. |
+   | **Forge** | slay 30 foes; make something at a workbench or alembic; bring 4 iron ore and an ember shard | craft arms and armour without walking into town |
+   | **Alembic** | make 3 things at a workbench or alembic; bring 3 grimleaf and 2 fen caps | brew potions, bombs and oils, as at Nettle's |
+   | **Garden** | pick grimleaf or fen caps 6 times; bring 2 grimleaf | every ten minutes, harvest two healing potions |
+   | **Trophy rack** | bring down a great foe (the Ash Knight, the Bone Colossus or the Gaoler); bring 4 driftwood | hang trophies for lasting bonuses: the Ash Knight's helm +3 armor, the Bone Colossus's heart +10% critical damage, the Gaoler's shackle +12 health |
+   | **Tents** | win a companion to your side; catch 3 fish; bring 2 beast hides | sleep until morning and wake *Well Rested* (more stamina and a lighter step for 10 minutes); companions not travelling with you wait by the fire |
+4. **Watch it grow.** Everything is built in the open, right where you stand, as soon as you close the plans.
 
 ---
 
@@ -395,17 +398,19 @@ Standing runs from -100 to 100, in five steps: *Hated*, *Distrusted*, *Neutral*,
 - **Bombs**, **oils** and **scrolls** come from crafting and shops: bombs are thrown at the cursor, oils coat your blade with an element for a while, and a Scroll of Return carries you to your last bonfire.
 - **Resting** at a bonfire heals everything. Your camp's garden grows two potions every ten minutes.
 
-### Symbols on the maps of places (M inside a building, dungeon or realm)
+### Symbols on the maps
+
+The Atlas and the maps of places use the same marks.
 
 | Mark | Meaning |
 |---|---|
-| Red dot in a pale ring | you |
-| Orange dot | a bonfire |
-| Dark red dot in a ring | a boss still alive |
-| Blue dot | a person (only where you have been) |
-| Green triangle | the way out |
-
-On the Atlas, a red dashed line leads to your tracked quest, a gold dashed line to your own pin, and a small sack marks the wandering merchant.
+| Pulsing figure | you |
+| Flame | a bonfire (lit ones on the Atlas can be travelled to) |
+| Skull marker | a boss still alive |
+| Small dot with a name | a landmark, a person, or the way out |
+| Small sack | the wandering merchant (Atlas) |
+| Red dashed line | the way to your tracked quest (Atlas) |
+| Gold dashed line and pin | the way to your own pin (Atlas) |
 
 ---
 

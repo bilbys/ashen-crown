@@ -31,6 +31,9 @@ RR.QUEST_DEFS = {
       { type: 'talk', npc: 'barkeep', text: 'Speak with Maren behind the bar' },
       { type: 'rest', text: 'Rest by the hearth of the Last Lantern' },
       { type: 'flag', flag: 'armed', text: 'Arm yourself: take the blade Maren offers, or buy steel from Brann' },
+      // the old ruin outside the west gate becomes your camp (src/systems/camp.js): haul its rubble away and the fire lights
+      { type: 'flag', flag: 'camp_cleared', get text() { const n = RR.Camp ? Object.keys(RR.Camp.S().rubble).length : 0; return `Clear the old ruin outside the west gate and light a fire there (${n}/6 heaps)`; },
+        get target() { const s = RR.Camp?.site?.(), o = RR.regionOrigin?.('hollowmere'); return s && o ? { region: 'hollowmere', tx: s.tx - o.tx, ty: s.ty - o.ty } : { region: 'hollowmere' }; } },
       { type: 'kill', enemy: ['skeleton', 'ghoul'], count: 3, text: 'Clear the restless dead from the north road', target: { region: 'elder_downs', place: 'downs_crossing', tx: 26, ty: 16 } },
     ],
     rewards: { gold: 40, items: { potion_health: 2 } },

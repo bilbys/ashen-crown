@@ -1,21 +1,44 @@
 // Your camp (v0.23; out in the open since v0.35): a ruined clearing in Hollowmere's own land, west of the town, rebuilt project by
-// project at the planning table (screen 'Camp'). Clearing the rubble comes first (it lights a real bonfire: rest, respawn,
-// fast travel); then a stash, a forge, an alembic, a garden, a trophy rack and tents.
-//   RR.Camp.built(id) / .canBuild(id) -> {ok, why} / .build(id)      RR.CAMP_PROJECTS: name, text, gold, mats {id: n}, needs
+// project at the planning table (screen 'Camp'). Clearing the rubble comes first and is a step of Maren's first quest (v0.39):
+// haul the six heaps away by hand and the fire lights itself (rest, respawn, fast travel); then a stash, a forge, an alembic,
+// a garden, a trophy rack and tents. Projects cost no gold (v0.39): each has tasks to finish (deeds counted in `tally`
+// from the day the ruin was found, materials brought along) and is built once they are all done.
+//   RR.Camp.built(id) / .canBuild(id) -> {ok, why} / .build(id) / .tasks(id) -> [{text, have, need, done}]
+//   RR.CAMP_PROJECTS: name, text, tasks [{text, need, have()}], mats {id: n} (taken when built), needs (project first)
 //   Trophies (world bosses drop them) hang on the wall for small lasting bonuses (RR.CAMP_TROPHIES, folded into RR.Stats).
 //   The stash: RR.Camp.stash() is a list of slot objects (screen 'Stash'). The garden grows potions every GARDEN_MS.
 //   The camp itself is built in the World scene by the 'camp-site' plugin below, around site() (open ground near Hollowmere's
 //   west gate). Art: assets/camp/ (tools/make-camp-art.js, tools/make-camp-yard-art.js). The old interior 'camp' is unused.
-//   State: RR.ns('camp', {built: {}, trophies: {}, stash: [], gardenAt: 0}).  Event: camp:built {id}.
+//   State: RR.ns('camp', {built: {}, trophies: {}, stash: [], gardenAt: 0, rubble: {}, tally: {}}).  Event: camp:built {id}.
+{
+const T = (k) => () => RR.Camp.S().tally[k] || 0;
+const GREAT = ['boss_ash_knight', 'boss_bone_colossus', 'uw_gaoler'];
 RR.CAMP_PROJECTS = {
-  clear: { name: 'Clear the rubble', text: 'Haul the stones away and build a bonfire: rest at it, come back to it when you fall, travel to it.', gold: 80, mats: {} },
-  stash: { name: 'Stash chest', text: 'A strongbox for what you do not want to carry. 40 slots.', gold: 120, mats: { iron_ore: 3 }, needs: 'clear' },
-  forge: { name: 'Forge', text: 'An anvil and a forge of your own: craft arms and armour here.', gold: 350, mats: { iron_ore: 6, dark_ore: 2, ember_shard: 2 }, needs: 'clear' },
-  alembic: { name: 'Alembic', text: 'A still of your own: brew potions, bombs and oils here, as at Nettle\'s.', gold: 260, mats: { grimleaf: 3, fen_cap: 2, iron_ore: 2 }, needs: 'clear' },
-  garden: { name: 'Garden', text: 'Herb beds. Every ten minutes they give two healing potions.', gold: 200, mats: { grimleaf: 4, fen_cap: 2 }, needs: 'clear' },
-  trophies: { name: 'Trophy rack', text: 'Hang the trophies of great foes here. Each gives a small lasting bonus.', gold: 250, mats: { driftwood: 4, beast_hide: 2 }, needs: 'clear' },
-  beds: { name: 'Tents', text: 'Tents for you and your companions. Sleep until morning and wake well rested.', gold: 300, mats: { driftwood: 4, beast_hide: 4 }, needs: 'clear' },
+  clear: { name: 'Clear the rubble', text: 'Haul the stones away by hand. The last of them makes a fire ring: rest at it, come back to it when you fall, travel to it.',
+    tasks: [{ text: 'Haul away the heaps of rubble', need: 6, have: () => Object.keys(RR.Camp.S().rubble).length }], mats: {} },
+  stash: { name: 'Stash chest', text: 'A strongbox for what you do not want to carry. 40 slots.', needs: 'clear',
+    tasks: [{ text: 'Gather from spots in the wild (ore, herbs, wood)', need: 4, have: T('gather') }], mats: { iron_ore: 3 } },
+  forge: { name: 'Forge', text: 'An anvil and a forge of your own: craft arms and armour here.', needs: 'clear',
+    tasks: [{ text: 'Slay foes out in the world', need: 30, have: T('kills') }, { text: 'Make something at a workbench or alembic', need: 1, have: T('craft') }], mats: { iron_ore: 4, ember_shard: 1 } },
+  alembic: { name: 'Alembic', text: 'A still of your own: brew potions, bombs and oils here, as at Nettle\'s.', needs: 'clear',
+    tasks: [{ text: 'Make things at a workbench or alembic', need: 3, have: T('craft') }], mats: { grimleaf: 3, fen_cap: 2 } },
+  garden: { name: 'Garden', text: 'Herb beds. Every ten minutes they give two healing potions.', needs: 'clear',
+    tasks: [{ text: 'Pick grimleaf or fen caps in the wild', need: 6, have: T('herbs') }], mats: { grimleaf: 2 } },
+  trophies: { name: 'Trophy rack', text: 'Hang the trophies of great foes here. Each gives a small lasting bonus.', needs: 'clear',
+    tasks: [{ text: 'Bring down a great foe: the Ash Knight, the Bone Colossus or the Gaoler', need: 1, have: () => GREAT.filter((b) => RR.state.world?.bossesKilled?.[b]).length }], mats: { driftwood: 4 } },
+  beds: { name: 'Tents', text: 'Tents for you and your companions. Sleep until morning and wake well rested.', needs: 'clear',
+    tasks: [{ text: 'Win a companion to your side', need: 1, have: () => Object.keys(RR.COMPANIONS || {}).filter((id) => RR.Companions?.recruited?.(id)).length },
+      { text: 'Catch fish', need: 3, have: T('fish') }], mats: { beast_hide: 2 } },
 };
+// the deeds the tasks count
+const bump = (k, n = 1) => { const t = RR.Camp.S().tally; t[k] = (t[k] || 0) + n; };
+RR.bus.on('enemy:killed', ({ byPlayer, noLoot } = {}) => { if (byPlayer && !noLoot) bump('kills'); });
+RR.bus.on('node:gather', ({ kind } = {}) => { bump('gather'); if (kind === 'herb' || kind === 'mushroom') bump('herbs'); });
+RR.bus.on('craft:made', () => bump('craft'));
+RR.bus.on('fish:caught', () => bump('fish'));
+// saves from before v0.39: a clearing built with gold counts for Maren's quest
+RR.bus.on('game:loaded', () => { if (RR.Camp.built('clear') && !RR.Cond.flags().camp_cleared) { RR.Cond.flags().camp_cleared = true; RR.Quests?.evaluateAll?.(); } });
+}
 // boss: who drops it (every kill until you own or have hung it; saves where the boss is already dead get it on load)
 RR.CAMP_TROPHIES = {
   trophy_marshal: { stats: { armor: 3 }, text: '+3 armor', boss: 'boss_ash_knight' },
@@ -43,30 +66,54 @@ RR.Camp = {
   SITE: { tx: 80, ty: 134 }, // the v0.15 realm tile the ruin is placed near (west of Hollowmere, off the road); see site()
   GARDEN_MS: 10 * 60 * 1000,
   STASH_SIZE: 40,
-  S: () => RR.ns('camp', { built: {}, trophies: {}, stash: [], gardenAt: 0 }),
+  S: () => { const s = RR.ns('camp', { built: {}, trophies: {}, stash: [], gardenAt: 0, rubble: {}, tally: {} }); s.rubble = s.rubble || {}; s.tally = s.tally || {}; return s; },
   built(id) { return !!this.S().built[id]; },
+  // every task of a project, the materials to bring included: [{text, have, need, done}]
+  tasks(id) {
+    const p = RR.CAMP_PROJECTS[id], inv = RR.Inventory, built = this.built(id);
+    if (!p) return [];
+    return [
+      ...(p.tasks || []).map((t) => { const have = Math.min(t.need, t.have()); return { text: t.text, have: built ? t.need : have, need: t.need, done: built || have >= t.need }; }),
+      ...Object.entries(p.mats || {}).map(([m, n]) => { const have = Math.min(n, inv.count(m)); return { text: `Bring ${RR.ITEMS[m]?.name || m}`, have: built ? n : have, need: n, done: built || have >= n, mat: m }; }),
+    ];
+  },
   canBuild(id) {
-    const p = RR.CAMP_PROJECTS[id], inv = RR.Inventory;
+    const p = RR.CAMP_PROJECTS[id];
     if (!p) return { ok: false, why: '' };
     if (this.built(id)) return { ok: false, why: 'Built' };
     if (p.needs && !this.built(p.needs)) return { ok: false, why: `First: ${RR.CAMP_PROJECTS[p.needs].name}` };
-    if (inv.gold < p.gold) return { ok: false, why: `Needs ${p.gold} gold` };
-    const short = Object.entries(p.mats).find(([m, n]) => inv.count(m) < n);
-    if (short) return { ok: false, why: `Needs ${short[1]} ${RR.ITEMS[short[0]]?.name || short[0]}` };
+    const left = this.tasks(id).find((t) => !t.done);
+    if (left) return { ok: false, why: left.text };
     return { ok: true, why: '' };
   },
   build(id) {
     if (!this.canBuild(id).ok) return false;
     const p = RR.CAMP_PROJECTS[id], inv = RR.Inventory;
-    inv.spendGold(p.gold);
-    Object.entries(p.mats).forEach(([m, n]) => inv.remove(m, n));
+    Object.entries(p.mats || {}).forEach(([m, n]) => inv.remove(m, n));
     this.S().built[id] = true;
+    if (id === 'clear') { RR.Cond.flags().camp_cleared = true; RR.Quests?.evaluateAll?.(); }
     if (id === 'garden') this.S().gardenAt = Date.now();
     this.dirty = true; // the camp rebuilds itself when the screen closes
     RR.bus.emit('toast', { text: `Camp: ${p.name} done`, color: 0xffd34a, icon: 'ui/icon_quest' });
     RR.bus.emit('camp:built', { id });
     RR.Save?.save?.();
     return true;
+  },
+
+  // One heap of the ruin hauled away (it fades out); with the last one the rubble is cleared and the fire lit.
+  haul(scene, i, img) {
+    const s = this.S();
+    if (s.rubble[i] || this.built('clear')) return;
+    s.rubble[i] = true;
+    RR.Cond.flags().camp_found = true;
+    if (img) { RR.Interact.remove?.(img); scene.tweens.add({ targets: img, alpha: 0, y: img.y + 4, duration: 450 }); RR.FX.burst?.(scene, img.x, img.y - 6, 'fx/spark', { count: 8, speed: 50, life: 400, tint: 0x8a7a6a }); }
+    RR.FX.shake?.(scene, 0.002, 120);
+    const left = RR.LAYOUT_RUBBLE - Object.keys(s.rubble).length;
+    if (left > 0) { RR.bus.emit('toast', { text: `Rubble hauled away: ${left} heap${left > 1 ? 's' : ''} left`, color: RR.UIKit.colors.muted }); RR.Quests?.evaluateAll?.(); return; }
+    scene.time.delayedCall(500, () => {
+      this.build('clear');
+      RR.bus.emit('toast', { text: 'You stack the last stones into a ring and light a fire', color: 0xffb060 });
+    });
   },
 
   // Bonuses of the hung trophies, added to RR.Stats.
@@ -165,6 +212,7 @@ RR.Camp = {
     rack: [0, -4], tents: [[-4, -4], [4, -4]], banners: [[-6, -3], [6, -3]], mates: [[2, 2], [-2, 2], [1, 3]],
     stakes: [[-7, -2], [-7, 0], [-7, 2], [7, -2], [7, 0], [7, 2]], rubble: [[-4, -2, 'rubble'], [2, -3, 'rubble_b'], [-1, 2, 'rubble'], [4, 1, 'rubble_b'], [-5, 2, 'rubble_b'], [1, -1, 'rubble']],
   };
+  RR.LAYOUT_RUBBLE = LAYOUT.rubble.length;
   const build = (scene) => {
     const C = RR.Camp, b = (id) => C.built(id), T = RR.TILE, s = C.site(), objs = [], walls = scene.physics.add.staticGroup();
     const at = ([dx, dy]) => [(s.tx + dx) * T + 8, (s.ty + dy) * T + 8];
@@ -180,8 +228,11 @@ RR.Camp = {
       return img;
     };
     put('interior/desk', LAYOUT.desk, { solid: [28, 8], label: () => (b('clear') ? 'Plan the camp' : 'Plan the clearing'), onUse: () => RR.openScreen('Camp') });
-    if (!b('clear')) {
-      LAYOUT.rubble.forEach(([dx, dy, k]) => put(`camp/${k}`, [dx, dy], { solid: [14, 6] }));
+    if (!b('clear')) { // six heaps to haul away by hand; the last one makes the fire ring
+      LAYOUT.rubble.forEach(([dx, dy, k], i) => {
+        if (C.S().rubble[i]) return;
+        const img = put(`camp/${k}`, [dx, dy], { solid: [14, 6], label: 'Haul the rubble away', range: 24, onUse: () => C.haul(scene, i, img) });
+      });
       return { objs, walls };
     }
     LAYOUT.banners.forEach((p) => put('camp/banner', p, { solid: [6, 4] }));

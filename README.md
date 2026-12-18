@@ -14,7 +14,7 @@ Download it from the [latest release](https://github.com/bilbys/ashen-crown/rele
 - Your own camp in Hollowmere: clear a ruined glade outside the west gate and build a bonfire, stash, forge, alembic, garden, trophy rack and tents
 - A living world: ash storms, blood moons, a wandering merchant, and a bounty board in Reeve's Hall
 - Swords, spears, warhammers and daggers, each with its own combo, and an off hand for a shield (block), a lantern (light) or a second dagger (dual wielding)
-- Levels and skills (with a Weapon Mastery page), crafting, companions, reputation, fishing, a bestiary and New Game+. Foes are as strong as the land they live in, never as your level
+- Levels and skills (with a Weapon Mastery page), crafting, companions, reputation, fishing, a bestiary and New Game+. Foes are as strong as the land they live in, never as your level. Every boss has its own rhythm (duelist, brute, hunter, tide or frenzy) and quickens as it weakens
 
 ## Play
 Open the HTML file in Chrome or Edge (double-click it). To play on another computer, copy only that file.

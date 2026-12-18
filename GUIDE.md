@@ -80,6 +80,15 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 7. **Bottom left:** short notes such as loot, standing changes and quest updates. Repeats are counted (*Inventory full x3*) instead of piling up.
 8. **Boss bar:** a boss's name and health appear above the dock.
 
+> **How bosses fight:** every boss has its own moves and its own rhythm, and all of them grow quicker as they weaken.
+> - **Duelists** (the Ash Knight, Isildur, the Oath Guardian, Caelis) chain one attack into the next. Do not get greedy after a dodge.
+> - **Brutes** (the Bone Colossus, the Crypt Warden, the Ice Guardian, the Gaoler) wind up slowly and hit very hard, then stand open for a long moment.
+> - **Hunters** (the Pale Huntsman, the Storm Guardian) back away and fight from range. Close the gap.
+> - **Tides** (the Drowned Queen, the Crownless King, Vael) attack in waves, then sag and pant for a breath. That is your opening.
+> - **Frenzies** (the Flame Guardian, the Wyrm, Solenne, Ozrath) start measured and turn wild below half health.
+>
+> The Ash Knight now also leaps onto you and leaves a ring of fire, and thrusts low and fast. The Bone Colossus shakes the ground in widening bands (roll through each one) and raises a fence of bone spikes with one gap.
+
 ---
 
 ## Part 4: Managing Your Satchel

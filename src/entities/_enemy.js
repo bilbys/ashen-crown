@@ -36,6 +36,25 @@ RR.tierScale = (kind, t) => {
   return at(f) + (at(f + 1) - at(f)) * (t - f); // fractional dangers blend between steps
 };
 
+// Boss pacing (v0.37): how a boss spaces its attacks, on top of its moves. Every profile grows faster below half health
+// (`rage`: windups and pauses shrink toward that factor at 0 health).
+//   windup / recover  multipliers     chain  chance to follow an attack at once (up to chainMax in a row)
+//   burst + rest      after `burst` attacks it stops to breathe for `rest` ms (an opening)     kite  keeps this far away
+RR.BOSS_PACE = {
+  duelist: { windup: 0.9, recover: 0.65, chain: 0.4, chainMax: 2, rage: 0.85 },  // quick, follows up, punishes greed
+  brute: { windup: 1.2, recover: 1.5, chain: 0, rage: 0.72 },                   // slow, huge hits, long openings
+  hunter: { windup: 0.95, recover: 0.8, chain: 0.2, chainMax: 1, rage: 0.85, kite: 70 }, // keeps its distance
+  tide: { windup: 1, recover: 0.85, burst: 3, rest: 1900, rage: 0.8 },           // waves of attacks, then a breath
+  frenzy: { windup: 1.1, recover: 1.15, chain: 0.25, chainMax: 3, rage: 0.55 },  // measured at first, wild at the end
+};
+RR.BOSS_PACE_OF = {
+  boss_ash_knight: 'duelist', boss_isildur: 'duelist', guardian_oath: 'duelist', sky_tempest: 'duelist',
+  boss_bone_colossus: 'brute', crypt_warden: 'brute', guardian_ice: 'brute', uw_gaoler: 'brute',
+  pale_huntsman: 'hunter', guardian_storm: 'hunter',
+  drowned_queen: 'tide', crownless_king: { windup: 1, recover: 0.85, burst: 4, rest: 2200, rage: 0.75 }, uw_vael: 'tide',
+  guardian_flame: 'frenzy', wyrm_blue_fire: 'frenzy', sky_king: 'frenzy', occ_ozrath: 'frenzy',
+};
+
 // Telegraph shapes drawn on the floor during windups (blood-red, low alpha). Each has an inner fill that grows
 // over `ms`: when it is full, the attack lands. arc/line are drawn around their origin and can be rotated.
 RR.Telegraph = {
@@ -350,6 +369,9 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
     this.power = this.danger + this.ngPlus;
     const D = RR.Difficulty?.def || { hp: 1, dmg: 1, boss: 1, cd: 1 };
     this.cdMul = D.cd;
+    const pace = def.pace ?? (def.boss ? RR.BOSS_PACE_OF[type] ?? 'duelist' : null);
+    this.pace = typeof pace === 'string' ? RR.BOSS_PACE[pace] : pace;
+    this.burstN = 0; this.chainN = 0;
     const hpMul = RR.tierScale('hp', this.power) * D.hp * (this.boss ? D.boss : 1), dmgMul = RR.tierScale('dmg', this.power) * D.dmg;
     const em = this.elite ? def.eliteMul ?? 1 : 1;
     this.maxHp = Math.round(def.hp * (this.elite && !def.alwaysElite ? 2.2 : 1) * (this.small ? 0.35 : 1) * em * hpMul);
@@ -638,13 +660,15 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
         if (a.update(this, this.stateT, delta)) {
           this.setVelocity(0, 0);
           a.readyAt = now + (a.cooldown ?? 0) * (this.cdMul || 1);
+          this.recoverMs = this.paceRecover(a);
+          this.recoverFor = a;
           this.setState('recover');
         }
         break;
       }
       case 'recover':
         this.body.velocity.scale(0.8);
-        if (this.stateT >= (this.curAttack?.recover ?? 600)) this.setState('chase');
+        if (this.stateT >= (this.recoverFor === this.curAttack && this.recoverMs != null ? this.recoverMs : this.curAttack?.recover ?? 600)) this.setState('chase');
         break;
       case 'hurt':
         this.body.velocity.scale(0.8);
@@ -667,9 +691,35 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
     this.wanderFor = Phaser.Math.Between(600, 1600);
   }
 
+  // Pacing: a multiplier for windups / pauses, smaller as a paced boss weakens.
+  paceMul(k) {
+    const P = this.pace;
+    if (!P) return 1;
+    const f = this.maxHp ? this.hp / this.maxHp : 1, rage = f < 0.5 ? 1 - (1 - P.rage) * (1 - f / 0.5) : 1;
+    return (P[k] ?? 1) * rage;
+  }
+  paceRecover(a) {
+    const P = this.pace;
+    let rec = (a.recover ?? 600) * this.paceMul('recover');
+    if (!P) return rec;
+    this.burstN++;
+    if (P.burst && this.burstN >= P.burst) { this.burstN = 0; this.chainN = 0; rec += P.rest * this.paceMul('recover'); this.breathe(rec); }
+    else if (P.chain && this.chainN < (P.chainMax ?? 2) && Math.random() < P.chain * (this.hp < this.maxHp * 0.5 ? 1.4 : 1)) { this.chainN++; rec = 130; }
+    else this.chainN = 0;
+    return rec;
+  }
+  // The opening after a burst: the boss sags and pants. Hit it now.
+  breathe(ms) {
+    if (!this.scene || this.dead) return;
+    this.scene.tweens.add({ targets: this, scaleY: this.baseScale * 0.9, duration: 220, yoyo: true, repeat: Math.max(0, Math.floor(ms / 520) - 1), onComplete: () => this.active && this.setScale(this.baseScale) });
+    RR.FX.dust(this.scene, this.x, this.y, { count: 6, speed: 18 });
+    RR.bus.emit('boss:breathe', { enemy: this, ms });
+  }
+
   // Default chase: straight at the target. Types may override with def.chase(e, t, d, spd, now).
   chaseMove(t, d, spd, now) {
     if (this.def.chase) { this.def.chase(this, t, d, spd, now); return; }
+    if (this.pace?.kite && d < this.pace.kite) { const a = Phaser.Math.Angle.Between(t.x, t.y, this.x, this.y); this.setVelocity(Math.cos(a) * spd * 0.9, Math.sin(a) * spd * 0.9); return; }
     if (d > 8) this.moveToward(t.x, t.y, spd); else this.setVelocity(0, 0);
   }
 
@@ -685,6 +735,7 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
   startWindup(a) {
     this.curAttack = a;
     a.windupMs = (a.windup ?? this.def.windup ?? 450) * (this.windupMul ?? 1);
+    if (this.pace) a.windupMs = Math.max(260, a.windupMs * this.paceMul('windup'));
     this.atkAngle = this.target ? Phaser.Math.Angle.Between(this.x, this.y, this.target.x, this.target.y) : 0;
     this.setState('windup');
     this.setVelocity(0, 0);

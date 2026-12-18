@@ -16,7 +16,7 @@
       'Caelis carried it for the one door his spear could not guard: the one behind him. It is always a step behind you too.'),
   });
   // which boss carries which dagger (first kill only)
-  RR.DAGGER_BOSSES = { boss_bone_colossus: 'misericorde', boss_wyrm: 'cinderkiss', sky_tempest: 'gloamstep' };
+  RR.DAGGER_BOSSES = { boss_bone_colossus: 'misericorde', boss_wyrm: 'cinderkiss', wyrm_blue_fire: 'cinderkiss', sky_tempest: 'gloamstep' }; // the Wyrm's type is wyrm_blue_fire (v1.2 fix)
   Object.assign(RR.SWORD_NAMES || {}, { misericorde: 'Misericorde', cinderkiss: 'Cinderkiss', gloamstep: 'Gloamstep' });
 
   // ---------------------------------------------------------------- Misericorde

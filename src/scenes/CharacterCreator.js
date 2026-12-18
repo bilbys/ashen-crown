@@ -1,17 +1,18 @@
-// Character creator (CHARACTER team): Menu -> New Game -> here -> RR.NEW_GAME_START (or World).
+// Character creator, first screen (CHARACTER team): Menu -> New Game -> here (the look) -> CharacterBackground
+// (background and difficulty, v1.2) -> RR.NEW_GAME_START (or World).
 // A candle-lit plinth with a live 4x preview on the left; option rows with < > arrows and colour swatches on the right.
-// Keyboard: Up/Down (W/S) pick a row, Left/Right (A/D) change it, type on the Name row, R randomizes, Enter begins, Esc goes back.
+// Keyboard: Up/Down (W/S) pick a row, Left/Right (A/D) change it, type on the Name row, R randomizes, Enter goes on, Esc goes back.
 RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
   constructor() { super('CharacterCreator'); }
 
-  create() {
+  create(data) {
     const K = RR.UIKit, C = K.colors, A = RR.Appearance;
     K.init(this);
     K.stack = [];
     if (RR.Interact) RR.Interact.locked = false;
     this.lowFx = RR.LOW_FX || RR.Settings?.get().lowFx;
     this.leaving = false;
-    this.app = { ...A.DEFAULT, name: '', difficulty: RR.Difficulty.DEFAULT };
+    this.app = { ...A.DEFAULT, name: '', difficulty: RR.Difficulty.DEFAULT, ...(data?.app || {}) }; // back from the second screen: keep the choices
     this.focus = 1;   // row index; 0 = name, ROWS.length + 1 = the button row
     this.btnFocus = 2; // Back, Randomize, Begin
     this.walking = false;
@@ -35,13 +36,11 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     return [
       { key: 'race', label: 'Race', opts: names(A.RACES) },
       { key: 'body', label: 'Body', opts: names(A.BODIES) },
-      { key: 'outfit', label: 'Attire', opts: names(A.OUTFITS) },
       { key: 'skin', label: 'Skin', opts: names(A.SKIN), swatch: true },
       { key: 'hairStyle', label: 'Hair', opts: names(A.HAIR_STYLES) },
       { key: 'hairColor', label: 'Hair Colour', opts: names(A.HAIR), swatch: true },
       { key: 'beard', label: 'Beard', opts: names(A.BEARDS) },
       { key: 'eyeColor', label: 'Eyes', opts: names(A.EYES), swatch: true },
-      { key: 'difficulty', label: 'Difficulty', opts: Object.entries(RR.DIFFICULTIES).map(([id, d]) => ({ id, name: `${d.name} (${d.tag})` })) },
     ];
   }
 
@@ -186,7 +185,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     this.buttons = [
       K.button(this, 244, y, 'Back', () => this.back(), { w: 56 }),
       K.button(this, 306, y, 'Randomize', () => this.randomize(), { w: 80 }),
-      K.button(this, 392, y, 'Begin', () => this.begin(), { w: 78 }),
+      K.button(this, 392, y, 'Next', () => this.begin(), { w: 78 }),
     ];
     this.buttons.forEach((b, i) => {
       b.setDepth(12);
@@ -251,7 +250,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
   }
 
   randomize() {
-    this.app = { ...RR.Appearance.random(this.app.name), difficulty: this.app.difficulty };
+    this.app = { ...RR.Appearance.random(this.app.name), difficulty: this.app.difficulty, outfit: this.app.outfit };
     RR.bus.emit('ui:click', {});
     // a little flourish: the figure dips into the glow and returns
     this.tweens.add({ targets: this.figure, alpha: 0.2, duration: 90, yoyo: true });
@@ -266,7 +265,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     this.playFigure();
     const R = A.RACES[this.app.race];
     this.nameText.setText(this.app.name || 'Wanderer').setTextColor(this.app.name ? C.bone : C.boneDim);
-    this.subText.setText(`${R.name}, ${A.OUTFITS[this.app.outfit].toLowerCase()}`);
+    this.subText.setText(R.name);
     this.nameField.setText(this.app.name || (this.focus === 0 ? '' : 'Wanderer')).setTextColor(this.app.name ? C.bone : C.muted);
     this.rowObjs.forEach((o) => {
       if (!o.row) return;
@@ -339,21 +338,12 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Menu'));
   }
 
+  // Next: on to the second screen (background, difficulty and the Begin button)
   begin() {
     if (this.leaving) return;
     this.leaving = true;
     RR.bus.emit('ui:click', {});
-    this.buttons.forEach((b) => b.setEnabled(false));
-    this.cameras.main.fadeOut(700, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => {
-      try { RR.Save?.newGame?.(); } catch (e) { console.warn('[CharacterCreator] new game failed', e); }
-      const { difficulty, ...look } = this.app;
-      RR.Difficulty.set(difficulty);
-      RR.Appearance.set(look);
-      try { RR.Save?.save?.(); } catch (e) { console.warn('[CharacterCreator] save failed', e); }
-      const start = RR.NEW_GAME_START;
-      if (start && start.scene && this.scene.get(start.scene)) this.scene.start(start.scene, start.data);
-      else this.scene.start('World');
-    });
+    this.cameras.main.fadeOut(250, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('CharacterBackground', { app: this.app }));
   }
 });

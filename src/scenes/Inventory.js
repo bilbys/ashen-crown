@@ -18,7 +18,7 @@ RR.Screens = {
   power(item) {
     if (!item || !item.legendary) return null;
     const id = item.effect || item.id;
-    return RR.Legendaries?.[id]?.desc || this.POWERS[id] || 'Legendary power awakens when wielded.';
+    return RR.Legendaries?.[id]?.desc || (RR.BOWS?.[id] && `Right mouse: hold to draw, let go to loose. ${RR.BOWS[id].desc}`) || this.POWERS[id] || 'Legendary power awakens when wielded.';
   },
 
   // Darkened, vignetted backdrop that swallows clicks to the game below. -> Container
@@ -268,7 +268,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
 
     // footer hints (per tab)
     this.hints = [
-      [['RMB', 'Use / Equip'], ['Q', 'E', 'Category'], ['F', 'Lock'], ['X', 'Junk'], ['S', 'Split'], ['Del', 'Drop'], ['Esc', 'Close']],
+      [['RMB', 'Use / Equip'], ['Q', 'E', 'Category'], ['F', 'Lock'], ['X', 'Junk'], ['S', 'Split'], ['Del', 'Trash'], ['Esc', 'Close']],
       [['A', 'D', 'Tabs'], ['Wheel', 'Scroll'], ['Esc', 'Close']],
       [['A', 'D', 'Tabs'], ['Esc', 'Close']],
     ].map((row) => {
@@ -409,11 +409,11 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
       RR.Inventory.sort(modes[(modes.indexOf(RR.Inventory.sortMode) + 1) % modes.length]);
     }, { w: 58, h: 16 });
     c.add(this.sortB);
-    // drop zone: drag a bag item here (or outside the window) to drop it
+    // trash slot (v1.2): drag a bag item onto it (or press Del over one) and it is gone at once
     this.dropZone = { x: 286, y: 199, w: 55, h: 16 };
     this.dropG = this.add.graphics(); c.add(this.dropG);
-    c.add(this.add.image(295, 207, 'screens/icon_drop'));
-    this.dropLabel = K.text(this, 302, 204, 'Drop', { font: 'small', color: C.muted }); c.add(this.dropLabel);
+    c.add(this.add.image(295, 207, this.textures.exists('screens/icon_trash') ? 'screens/icon_trash' : 'screens/icon_drop'));
+    this.dropLabel = K.text(this, 304, 204, 'Trash', { font: 'small', color: C.muted }); c.add(this.dropLabel);
     this.drawDropZone(false);
     this.bagNote = K.text(this, 264, 221, '', { font: 'small', color: 0x6a6270, align: 'center' }); c.add(this.bagNote);
 
@@ -439,6 +439,8 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     g.fillStyle(C.ink, 1).fillRect(z.x, z.y, z.w, z.h);
     g.fillStyle(active ? 0x2a1214 : 0x141016, 1).fillRect(z.x + 1, z.y + 1, z.w - 2, z.h - 2);
     g.lineStyle(1, active ? C.danger : C.iron, 1).strokeRect(z.x + 1.5, z.y + 1.5, z.w - 3, z.h - 3);
+    g.fillStyle(active ? 0x4a1a14 : 0x0a080c, 1).fillRect(z.x + 3, z.y + 3, 13, 11); // the slot the bin sits in
+    g.lineStyle(1, active ? C.danger : 0x2a2630, 1).strokeRect(z.x + 3.5, z.y + 2.5, 12, 11);
     this.dropLabel?.setTextColor(active ? 0xe06050 : C.muted);
   }
 
@@ -898,7 +900,7 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
       g.lineStyle(1, hot ? C.goldHi : C.gold, hot ? 1 : 0.55).strokeRect(t.ui.x + 0.5, t.ui.y + 0.5, S - 1, S - 1);
       if (hot) g.fillStyle(C.gold, 0.18).fillRect(t.ui.x + 1, t.ui.y + 1, S - 2, S - 2);
     });
-    const dropping = this.drag.ref.area === 'grid' && (this.inDropZone(p.x, p.y) || this.outsidePanel(p.x, p.y));
+    const dropping = this.drag.ref.area === 'grid' && this.inDropZone(p.x, p.y);
     this.drawDropZone(dropping);
     this.dragIcon.setAlpha(dropping ? 0.5 : 0.9);
   }
@@ -906,14 +908,14 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
   endDrag(p) {
     const from = this.drag;
     const to = this.slotAt(p.x, p.y);
-    const removing = this.inDropZone(p.x, p.y) || this.outsidePanel(p.x, p.y);
+    const removing = this.inDropZone(p.x, p.y), outside = this.outsidePanel(p.x, p.y);
     this.cancelDrag();
     if (to && !this.sameRef(to.ref, from.ref) && to.valid) {
       if (RR.Inventory.move(from.ref, to.ref)) RR.bus.emit('ui:click');
-    } else if (removing && !to) {
-      if (from.ref.area === 'grid') this.dropItem(from.ref.index);
+    } else if ((removing || outside) && !to) {
+      if (from.ref.area === 'grid' && removing) this.dropItem(from.ref.index);
       else if (from.ref.area === 'hotbar') { RR.Inventory.move(from.ref, { area: 'none' }); RR.bus.emit('ui:click'); }
-      else RR.bus.emit('toast', { text: 'Unequip it before dropping it', color: RR.UIKit.colors.muted });
+      else if (removing) RR.bus.emit('toast', { text: 'Unequip it before you throw it away', color: RR.UIKit.colors.muted });
     }
     this.setHover(this.slotAt(p.x, p.y));
     this.refresh();
@@ -927,15 +929,11 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
     this.drawDropZone(false);
   }
 
-  // Drops at once. Quest items and legendaries stay with you; something found only once asks first.
+  // The trash slot: gone at once, no question asked (RR.Inventory.trash keeps locked, quest and legendary items).
   dropItem(index) {
     const inv = RR.Inventory, obj = inv?.grid[index];
     if (!obj) return;
-    const item = inv.itemOf(obj);
-    const go = () => { if (inv.grid[index] === obj && inv.drop(index)) RR.bus.emit('ui:click'); };
-    if (obj.lock || item.type === 'key' || item.rarity === 'legendary' || item.legendary || !RR.Loot?.once(obj.id)) { go(); return; }
-    this.tip.hide();
-    this.confirmBox = RR.UIKit.confirm(this, `Drop ${item.name}?\nYou will not find another.`, () => { this.confirmBox = null; go(); }, () => { this.confirmBox = null; }, { yes: 'Drop', no: 'Keep' });
+    if (inv.trash(index)) { RR.bus.emit('ui:click'); this.tip?.hide?.(); }
   }
 
   // Esc: close a confirm or a drag first.

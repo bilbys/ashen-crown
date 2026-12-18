@@ -1,11 +1,11 @@
 // Admin mode: switched on with a password on the title screen (src/scenes/Menu.js), used through the in-game menu
-// (src/scenes/ModMenu.js). It lasts until the tab is closed or it is switched off; cheats are never written to the save,
-// but what they change (gold, items, levels, quests) is.
+// (src/scenes/ModMenu.js). Since v1.2 it stays on across relaunches (localStorage) until it is switched off; cheats are
+// never written to the save, but what they change (gold, items, levels, quests) is.
 //   RR.Admin.on, unlock(password) -> bool, lock(), open (is the menu showing), cheats {name: value}, act.* (one-off actions)
 RR.Admin = {
   KEY: 'rr-admin',
   HASH: '2cwpw295xw0', // of the password, so that it cannot be read here
-  DEFAULTS: { god: false, stamina: false, mana: false, rolls: false, speed: 1, ghost: false, unseen: false, oneHit: false, damage: 1, freeze: false, holdTime: false, hitboxes: false, info: false, clickTp: false },
+  DEFAULTS: { god: false, stamina: false, mana: false, rolls: false, infinite: false, speed: 1, ghost: false, unseen: false, oneHit: false, damage: 1, freeze: false, holdTime: false, hitboxes: false, info: false, clickTp: false },
   on: false,
   open: false,
   cheats: {},
@@ -24,12 +24,12 @@ RR.Admin = {
   },
   start() {
     this.on = true;
-    try { sessionStorage.setItem(this.KEY, this.HASH); } catch (e) { /* this page only */ }
+    try { sessionStorage.setItem(this.KEY, this.HASH); localStorage.setItem(this.KEY, this.HASH); } catch (e) { /* this page only */ }
   },
   lock() {
     this.on = false;
     this.cheats = { ...this.DEFAULTS };
-    try { sessionStorage.setItem(this.KEY, 'off'); } catch (e) { /* nothing stored */ }
+    try { sessionStorage.setItem(this.KEY, 'off'); localStorage.removeItem(this.KEY); } catch (e) { /* nothing stored */ }
   },
   // What a cheat is set to right now (always its harmless default while admin mode is off).
   c(name) { return this.on ? this.cheats[name] : this.DEFAULTS[name]; },
@@ -89,6 +89,14 @@ RR.Admin = {
       const A = RR.Admin, s = A.scene();
       if (!A.player() || RR.Interact.locked) return;
       RR.Travel._depart(s, { fire, cost: 0 });
+    },
+    // A named place in the overworld (region `places`, e.g. Lower Hollowmere): walk there at once.
+    toPlace(region, pl) {
+      const A = RR.Admin, s = A.scene(), o = RR.regionOrigin(region);
+      if (!A.player() || RR.Interact.locked || !o) return;
+      const x = (o.tx + pl.tx + 0.5) * RR.TILE, y = (o.ty + pl.ty + 0.5) * RR.TILE;
+      if (s.scene.key === 'World') { const at = RR.Respawn.openTileNear(s, x, y) || { x, y }; s.player.body.reset(at.x, at.y); }
+      else s.scene.start('World', { spawnAt: { x, y } });
     },
     toDungeon(id) {
       const A = RR.Admin;
@@ -176,6 +184,14 @@ RR.Admin = {
       return undefined;
     });
     wrap(P, 'useStamina', function (was, args) { if (!A.c('stamina')) was.apply(this, args); });
+    wrap(RR.Inventory, 'firstEmpty', function (was, args) { // endless satchel: a new row whenever it is full
+      const i = was.apply(this, args);
+      if (i >= 0 || !A.c('infinite')) return i;
+      const at = this.grid.length;
+      this.grid.push(...Array(RR.BAG.row).fill(null));
+      return at;
+    });
+    wrap(RR.Inventory, 'room', function (was, args) { return A.c('infinite') ? 9999 : was.apply(this, args); });
     wrap(P, 'startRoll', function (was, args) { was.apply(this, args); if (A.c('rolls')) { this.rollsUsed = 0; this.rollWait = 0; } });
     wrap(RR.Combat, 'playerStats', function (was, args) { const s = was.apply(this, args); s.moveSpeed *= A.c('speed'); return s; });
     wrap(E, 'validTarget', function (was, args) { return args[0]?.isPlayer && A.c('unseen') ? false : was.apply(this, args); });
@@ -230,7 +246,7 @@ RR.Admin.cheats = { ...RR.Admin.DEFAULTS };
   console.error = (...a) => { try { keep(a.map((x) => (x?.stack || x?.message || x)).join(' ')); } catch (e) { /* never break logging */ } was(...a); };
   window.addEventListener('error', (e) => keep(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`));
 })();
-try { localStorage.removeItem('rr-admin-earned'); RR.Admin.on = sessionStorage.getItem(RR.Admin.KEY) === RR.Admin.HASH; } catch (e) { /* storage blocked: off */ }
+try { localStorage.removeItem('rr-admin-earned'); const k = RR.Admin.KEY, s = sessionStorage.getItem(k); RR.Admin.on = s === RR.Admin.HASH || (s !== 'off' && localStorage.getItem(k) === RR.Admin.HASH); } catch (e) { /* storage blocked: off */ }
 
 RR.addWorldPlugin({
   name: 'admin',

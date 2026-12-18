@@ -7,8 +7,8 @@
 // Balance: a level gives +1 health, +0.25% attack damage and +0.25 spell power; with perks a player gains roughly
 // 5% at tier 1 up to about 22% at tier 4 (the contract allows 35% for every v0.6 system together).
 RR.PROGRESS_TUNING = {
-  maxLevel: 30,
-  next: (L) => 50 + 30 * (L - 1) + 2 * (L - 1) * (L - 1),        // XP from level L to L + 1 (29000 in total)
+  maxLevel: 100,                                                  // v1.2: was 30; levels past 30 give half the bonus (perLevel)
+  next: (L) => 50 + 30 * (L - 1) + 2 * (L - 1) * (L - 1),        // XP from level L to L + 1 (29000 to 30, about 690000 to 100)
   kill: [0, 8, 18, 34, 55], elite: 2.5, boss: 20, isildur: 36,   // by tier; multipliers
   quest: [0, 80, 200, 360, 700], mainQuest: 1.4,
   secret: [0, 35, 80, 150, 260], place: [0, 12, 25, 45, 70], region: [0, 30, 60, 110, 180],
@@ -127,7 +127,8 @@ RR.Progress = {
     const s = this.s;
     if (this._stats && this._for === s.perks && this._lv === s.level) return this._stats;
     const out = {}, add = (o, n) => Object.entries(o || {}).forEach(([k, v]) => { out[k] = (out[k] || 0) + v * n; });
-    add(RR.PROGRESS_TUNING.perLevel, s.level - 1);
+    add(RR.PROGRESS_TUNING.perLevel, Math.min(s.level, 30) - 1);
+    add(RR.PROGRESS_TUNING.perLevel, Math.max(0, s.level - 30) * 0.5); // past 30, half as much a level
     Object.entries(s.perks).forEach(([id, r]) => add(RR.SKILLS[id]?.stats, r));
     out.damagePct += 0.015 * this.rank('keen_edge');
     out.spellPower = Math.round(out.spellPower * 10) / 10;

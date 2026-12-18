@@ -5,6 +5,8 @@
 //   - the tree and rock borders of the region maps are dropped (only what hides a secret stays); WILD fills in open land
 //   - roads wind between the old gates (ROADS); beaches and shallows line the coast
 // Region-local coordinates (places, doors, secrets, props) still count from the core's top-left tile: use RR.regionOrigin(id).
+// v1.2: a region may add hand-made patches outside its 48x32 core, `annex: [{tx, ty, map}]` (region-local top-left, the
+// map's rows as text; a space leaves that tile to the wild). They are stamped like the core; roads run along their '='.
 // The result depends only on the maps and on SEED, so saved tile positions stay valid. Moving a core or changing SEED moves
 // things in old saves: raise RR.Save.VERSION and remap them (see migrateRealm at the end).
 // The map editor (?editor) still shows the plain grid of RR.WORLD.layout, because only the region maps can be edited.
@@ -156,6 +158,17 @@ RR.Realm = (() => {
         out[i] = ch; core[i] = 1; owner[i] = n; land[i] = ch === 'E' ? 0 : 1;
       }
     });
+    // 1b) annexes: more hand-made ground of a region, outside its core (Hollowmere's lower town)
+    const annex = new Uint8Array(N);
+    IDS.forEach((id, n) => (RR.regions[id]?.annex || []).forEach((a) => {
+      const [ox, oy] = ORIGINS[id], rows = a.map.replace(/^\n/, '').replace(/\n$/, '').split('\n');
+      rows.forEach((row, y) => [...row].forEach((ch, x) => {
+        const X = ox + a.tx + x, Y = oy + a.ty + y;
+        if (ch === ' ' || !inside(X, Y)) return;
+        const i = I(X, Y);
+        out[i] = ch; core[i] = 1; owner[i] = n; land[i] = 1; annex[i] = 1;
+      }));
+    }));
     // 2) who owns the rest: the nearest core, by a distance that wavers at three scales
     const nearest = (x, y) => {
       const wx = x + (noise(x, y, 23, 1) - 0.5) * 26 + (noise(x, y, 9, 2) - 0.5) * 10 + (noise(x, y, 3, 3) - 0.5) * 4;
@@ -213,7 +226,7 @@ RR.Realm = (() => {
     const cost = new Float32Array(N);
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
       const i = I(x, y);
-      cost[i] = core[i] ? (def(out[i]).solid || owner[i] === CITY ? Infinity : 7) : !land[i] ? Infinity : 1 + Math.max(0, noise(x, y, 9, 20) - 0.3) * 9 + (sea[i] < 6 ? 5 : 0) + (lake[i] < 5 ? 8 : 0);
+      cost[i] = annex[i] && out[i] === '=' ? 0.5 : core[i] ? (def(out[i]).solid || owner[i] === CITY ? Infinity : 7) : !land[i] ? Infinity : 1 + Math.max(0, noise(x, y, 9, 20) - 0.3) * 9 + (sea[i] < 6 ? 5 : 0) + (lake[i] < 5 ? 8 : 0);
     }
     ROADS.forEach(([a, sa, b, sb]) => {
       const p = (id, side) => { const [gx, gy, dx, dy] = GATE[side], o = ORIGINS[id]; return [o[0] + gx + dx, o[1] + gy + dy]; };

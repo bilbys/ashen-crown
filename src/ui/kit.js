@@ -184,16 +184,16 @@
       const t = scene.add.bitmapText(Math.round(x), Math.round(y), fontKey(scene, font, o.color, o.fx, o.grad), String(str ?? ''));
       const ox = o.align === 'center' ? 0.5 : o.align === 'right' ? 1 : 0;
       t.setOrigin(ox, 0);
+      // Centre on a whole pixel: an odd width at origin 0.5 lands glyphs on half pixels (garbled in Canvas).
+      const snap = () => { const w = t.width; if (w && ox === 0.5) t.setOrigin(Math.floor(w / 2) / w, 0); };
       if (ox === 0.5) {
-        // Centre on a whole pixel: an odd width at origin 0.5 lands glyphs on half pixels (garbled in Canvas).
-        const snap = () => { const w = t.width; if (w) t.setOrigin(Math.floor(w / 2) / w, 0); };
         const setText = t.setText.bind(t);
         t.setText = (v) => { setText(v); snap(); return t; };
-        snap();
       }
       if (o.align === 'center') t.setCenterAlign(); else if (o.align === 'right') t.setRightAlign();
       if (o.maxWidth) t.setMaxWidth(o.maxWidth);
       if (o.letterSpacing) t.setLetterSpacing(o.letterSpacing);
+      snap(); // after wrapping and spacing, which change the width (v1.2)
       t.rrStyle = { font, color: o.color, fx: o.fx, grad: o.grad };
       // recolour without creating a new object
       t.setTextColor = (c) => { t.rrStyle.color = c; t.setFont(fontKey(scene, font, c, t.rrStyle.fx, t.rrStyle.grad)); return t; };

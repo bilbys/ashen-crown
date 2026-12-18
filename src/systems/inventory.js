@@ -412,7 +412,19 @@ RR.Inventory = {
     this.changed();
     return true;
   },
-  // Drop a grid item into the world next to the player.
+  // The trash slot (v1.2): a grid item is gone at once. Locked items, quest items and legendaries refuse.
+  trash(gridIndex) {
+    const s = this.grid[gridIndex];
+    if (!s) return false;
+    const d = this.def(s.id);
+    if (s.lock) { RR.bus.emit('toast', { text: `${d.name} is locked` }); return false; }
+    if (d?.type === 'key' || d?.legendary || d?.rarity === 'legendary') { RR.bus.emit('toast', { text: `${d.name} will not leave your side` }); return false; }
+    this.grid[gridIndex] = null;
+    this.changed();
+    RR.bus.emit('item:trashed', { id: s.id, qty: s.qty || 1 });
+    return true;
+  },
+  // Drop a grid item into the world next to the player (no longer offered by the satchel since v1.2; kept for scripts).
   drop(gridIndex, scene = this.scene()) {
     const s = this.grid[gridIndex];
     if (!s || !scene?.player || !RR.Loot) return false;

@@ -18,6 +18,7 @@ RR.FEATS = {
   white_flame:   { name: 'Flame of the West', text: 'Wield Andúril.' },
   level_10:      { name: 'Seasoned', text: 'Reach level 10.' },
   level_30:      { name: 'Legend of Arnhollow', text: 'Reach level 30.' },
+  level_100:     { name: 'Beyond All Songs', text: 'Reach level 100.' },
   capstone:      { name: 'A Star Completed', text: 'Learn the last perk of a branch.' },
   cheat_death:   { name: 'Not Yet', text: 'Survive a killing blow with Last Stand.' },
   secrets_5:     { name: 'Keen Eye', text: 'Find 5 secrets.', stat: 'secrets', need: 5 },
@@ -95,7 +96,7 @@ RR.Feats = {
     if (RR.BLADES?.includes(e?.id) && (RR.Quests?.blades?.() || 0) >= RR.BLADES.length) F.earn('six_blades');
   });
   on('equip:changed', (e) => { if (e?.slot === 'weapon' && e.item?.id === 'anduril') F.earn('white_flame'); });
-  on('level:up', (e) => { if (e.level >= 10) F.earn('level_10'); if (e.level >= 30) F.earn('level_30'); });
+  on('level:up', (e) => { if (e.level >= 10) F.earn('level_10'); if (e.level >= 30) F.earn('level_30'); if (e.level >= 100) F.earn('level_100'); });
   on('perk:taken', (e) => { if (RR.SKILLS?.[e?.id]?.capstone) F.earn('capstone'); });
   on('perk:last_stand', () => F.earn('cheat_death'));
   on('secret:found', () => F.bump('secrets'));

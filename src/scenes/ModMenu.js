@@ -68,6 +68,7 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
       { label: 'Endless stamina', cheat: 'stamina' },
       { label: 'Endless rolls', cheat: 'rolls', hint: 'Rolling never has to recover' },
       { label: 'Endless mana', cheat: 'mana', hint: 'Spells cost nothing and never cool down' },
+      { label: 'Endless satchel', cheat: 'infinite', hint: 'The satchel grows a row whenever it is full' },
       { label: 'Move speed', cheat: 'speed', values: [1, 1.5, 2, 3], show: (v) => `x${v}` },
       { label: 'Walk through walls', cheat: 'ghost' },
       { label: 'Unseen by foes', cheat: 'unseen' },
@@ -92,7 +93,8 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
     return [
       { label: 'Legendary blades', sub: list((it) => it.type === 'weapon' && it.legendary) },
       { label: 'Weapons', sub: list((it) => it.type === 'weapon' && !it.legendary) },
-      { label: 'Shields and lanterns', sub: list(of('offhand')) },
+      { label: 'Shields, lanterns and bows', sub: list(of('offhand')) },
+      { label: 'Legendary bows (off hand)', sub: list((it) => it.offhand === 'bow') },
       { label: 'Daggers (two for dual wielding)', sub: list((it) => it.class === 'dagger') },
       { label: 'Helms', sub: list(of('helm')) }, { label: 'Armor', sub: list(of('chest')) },
       { label: 'Gloves', sub: list(of('gloves')) }, { label: 'Boots', sub: list(of('boots')) },
@@ -108,6 +110,7 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
       { label: 'Regions', sub: () => RR.WORLD.layout.flat().filter(Boolean).map((id) => ({ id, fire: fires.find((f) => f.region === id && f.scene === 'World') }))
         .filter((r) => r.fire).map((r) => ({ label: RR.regions[r.id].name, run: () => act.toFire(r.fire), hint: r.fire.name })) },
       { label: 'Bonfires', sub: () => fires.map((f) => ({ label: f.name, run: () => act.toFire(f), hint: f.sub })) },
+      { label: 'Hollowmere places', sub: () => (RR.regions.hollowmere.places || []).map((pl) => ({ label: pl.name, run: () => act.toPlace('hollowmere', pl) })), hint: 'Lantern Square, Lower Hollowmere...' },
       { label: 'Dungeons', sub: () => Object.entries(RR.dungeons).map(([id, d]) => ({ label: d.name || id, run: () => act.toDungeon(id) })) },
     ];
   }

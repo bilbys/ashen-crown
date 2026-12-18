@@ -399,7 +399,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     }
   }
 
-  // Dodge rolls: one small mark each, beside the stamina bar. Spent marks fill up again while the roll recovers.
+  // Dodge rolls: one small mark each, beside the stamina bar. Spent marks fill up again one by one (the next one rises).
   drawRolls(p) {
     const max = p?.rollsMax || 0, left = p?.rollsLeft || 0;
     const fill = left < max ? Math.floor(5 * (1 - p.rollWait / RR.PLAYER_TUNING.roll.cooldown)) : 0;
@@ -412,7 +412,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
       g.fillStyle(C.ink, 1).fillRect(x - 1, y - 1, 6, 7);
       g.fillStyle(0x3a3440, 1).fillRect(x, y, 4, 5);
       if (i < left) g.fillStyle(C.stamina, 1).fillRect(x, y, 4, 5).fillStyle(0xe8e0a8, 1).fillRect(x, y, 4, 1);
-      else if (fill) g.fillStyle(0x6f6a58, 1).fillRect(x, y + 5 - fill, 4, fill);
+      else if (fill && i === left) g.fillStyle(0x6f6a58, 1).fillRect(x, y + 5 - fill, 4, fill);
     }
   }
 

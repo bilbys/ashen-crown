@@ -3,14 +3,15 @@
 // Perks (the skill tree) hook in through `perks()`: RR.Perks in src/systems/progression.js.
 // States: idle | walk | swing | heavyCharge | heavy | block | roll | hurt | dead
 // Weapons carry a `class` (RR.WEAPON_CLASSES: spear, hammer; anything else swings like a sword). A shield in the off
-// hand turns the right mouse button into a block (state 'block'); a lantern widens the player's light.
+// hand turns the right mouse button into a block (state 'block'); a lantern widens the player's light; a bow (v1.2,
+// src/legendaries/bows.js) turns it into draw and loose (state 'draw').
 RR.PLAYER_TUNING = {
   // cancel: ms after the active frames end when the next light swing (or a roll) may cut the recovery short.
   light: { arc: 110, reach: 22, time: 250, active: 55, activeEnd: 130, cancel: 25, lunge: 70, comboWindow: 420, knock: 120 },
   finisher: { time: 360, active: 95, activeEnd: 180, mult: 1.5, knock: 220 },
   heavy: { arc: 180, reach: 26, time: 420, active: 130, activeEnd: 220, mult: 2.2, stamina: 30, charge: 320, knock: 240, lunge: 110 },
-  // cooldown: ms after the last roll before rolls are ready again. Gear with the stat `rolls` adds rolls that can be
-  // chained before that wait (at most maxRolls in all).
+  // cooldown: ms for one spent roll to come back; spent rolls come back one by one (v1.2). Gear with the stat `rolls`
+  // adds rolls that can be chained (at most maxRolls in all).
   // perfect: a real attack evaded within this many ms of starting the roll refunds stamina and slows time.
   roll: { time: 220, speedMul: 3, iStart: 30, iEnd: 200, stamina: 25, cooldown: 900, perfect: 160, riposte: 1300, maxRolls: 5 },
   stamina: { regen: 40, delay: 600 },
@@ -139,7 +140,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
 
   // The off hand: a small shield on the arm (raised while blocking) or a lantern at the hip, and the lantern's light.
   updateOffhand() {
-    const off = this.stats.offhand, kind = off?.offhand || (RR.isOffWeapon(off) ? 'dagger' : null), tex = kind === 'dagger' ? off.icon : `characters/held_${kind}`;
+    const off = this.stats.offhand, kind = off?.offhand || (RR.isOffWeapon(off) ? 'dagger' : null), tex = kind === 'dagger' || kind === 'bow' ? off.icon : `characters/held_${kind}`;
     if (kind !== this.offKind || tex !== this.offTex) {
       this.offKind = kind; this.offTex = tex;
       this.offImg?.destroy(); this.offImg = null;
@@ -387,14 +388,14 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     if (this.state !== 'dead') this.updateAim(dx, dy);
 
     // Stamina regen after a short delay.
-    if (this.state !== 'dead' && this.stamina < this.maxStamina && time - this.staminaUsedAt > T.stamina.delay && this.state !== 'heavyCharge' && this.state !== 'roll' && this.state !== 'block') {
+    if (this.state !== 'dead' && this.stamina < this.maxStamina && time - this.staminaUsedAt > T.stamina.delay && this.state !== 'heavyCharge' && this.state !== 'roll' && this.state !== 'block' && this.state !== 'draw') {
       this.stamina = Math.min(this.maxStamina, this.stamina + (perks?.staminaRegen(T.stamina.regen) ?? T.stamina.regen) * (delta / 1000));
       this.emitStamina();
     }
 
     if (this.rollWait > 0 && this.state !== 'roll') {
       this.rollWait = Math.max(0, this.rollWait - delta);
-      if (!this.rollWait) this.rollsUsed = 0;
+      if (!this.rollWait) { this.rollsUsed = Math.max(0, this.rollsUsed - 1); if (this.rollsUsed) this.rollWait = RR.PLAYER_TUNING.roll.cooldown; } // one back, then the next
     }
 
     // Consume buffered inputs (also lets you chain combos / roll-cancel recovery).
@@ -407,14 +408,16 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const rmbHeld = this.rmbDownAt != null && scene.input.activePointer.rightButtonDown();
     if (!rmbHeld) this.rmbDownAt = null;
     const swingCancel = this.state === 'swing' && this.stateT >= this.swingActive[1] + T.light.cancel;
-    const H = this.heavyCfg(), shield = this.stats.offhand?.offhand === 'shield';
-    if (buf === 'roll' && (this.canAct() || swingCancel || (this.state === 'heavy' && this.stateT > this.swingActive[1]) || this.state === 'heavyCharge' || this.state === 'block') && this.stamina >= 1 && this.rollsLeft > 0) {
+    const H = this.heavyCfg(), shield = this.stats.offhand?.offhand === 'shield', bow = this.stats.offhand?.offhand === 'bow' && RR.Bows;
+    if (buf === 'roll' && (this.canAct() || swingCancel || (this.state === 'heavy' && this.stateT > this.swingActive[1]) || this.state === 'heavyCharge' || this.state === 'block' || this.state === 'draw') && this.stamina >= 1 && this.rollsLeft > 0) {
+      if (this.state === 'draw') this.cancelAction();
       this.buffered = null; this.startRoll(dx, dy);
     } else if (buf === 'light' && (this.canAct() || swingCancel)) {
       this.buffered = null; this.startSwing(false);
     } else if (buf === 'heavy' && this.canAct()) {
       this.buffered = null;
       if (shield) { if (rmbHeld) this.startBlock(); } // a shield takes the right hand's place: no heavy attack
+      else if (bow) { if (rmbHeld && this.stamina >= RR.BOW_TUNING.stamina) this.setState('draw'); } // so does a bow
       else if (this.stamina >= H.stamina * 0.5 && rmbHeld) this.startCharge();
     }
 
@@ -451,6 +454,19 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
             this.cancelAction();
             this.setState('idle');
           }
+        }
+        break;
+      }
+      case 'draw': { // a bow in the off hand: slow steps while drawing, loose on release
+        this.setVelocity((dx / len) * speed * 0.55, (dy / len) * speed * 0.55);
+        const BT = RR.BOW_TUNING, p = Math.min(1, this.stateT / BT.draw);
+        this.drawChargeRing(p, time);
+        if (!bow) { this.cancelAction(); this.setState('idle'); break; }
+        if (!rmbHeld) {
+          const full = p >= 1;
+          this.cancelAction();
+          if (this.stateT >= BT.min) { this.useStamina(full ? BT.fullStamina : BT.stamina); RR.Bows.loose(this, full); }
+          this.setState('idle');
         }
         break;
       }
@@ -704,7 +720,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
   startRoll(dx, dy) {
     const T = RR.PLAYER_TUNING;
     this.rollsUsed++;
-    this.rollWait = T.roll.cooldown;
+    if (!this.rollWait) this.rollWait = T.roll.cooldown; // a refill already under way keeps its time
     if (this.state === 'heavyCharge') this.cancelAction();
     const len = Math.hypot(dx, dy);
     this.rollDir = len ? { x: dx / len, y: dy / len } : { x: Math.cos(this.aimAngle), y: Math.sin(this.aimAngle) };
@@ -780,6 +796,13 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
         this._lastOffImg = Math.floor(this.stateT / 30);
         RR.FX.afterimage(o, { tint: this.weaponTint, alpha: 0.35, life: 140, blend: Phaser.BlendModes.ADD });
       }
+    } else if (o && this.offKind === 'bow') {
+      // the bow: raised toward the aim while drawing (the string toward you), slung low at your side otherwise
+      const up = this.state === 'draw', a = up ? this.aimAngle : this.aimAngle + (Math.cos(this.aimAngle) < 0 ? 0.9 : -0.9);
+      const d = up ? 7 : 4;
+      o.setPosition(Math.round(cx + Math.cos(a) * d), Math.round(cy + 1 + Math.sin(a) * d)).setRotation(up ? a + Math.PI : -Math.PI / 2 + (Math.cos(this.aimAngle) < 0 ? 0.3 : -0.3));
+      o.setDepth(up && Math.sin(a) > -0.2 ? this.y + 2 : this.y - 1);
+      o.setAlpha(this.alpha).setVisible(this.visible && this.state !== 'roll');
     } else if (o) {
       // the shield rides on the far arm and comes up in front while blocking; the lantern hangs at the hip
       const up = this.state === 'block', a = up ? this.aimAngle : this.aimAngle + Math.PI * (Math.cos(this.aimAngle) < 0 ? -0.6 : 0.6);

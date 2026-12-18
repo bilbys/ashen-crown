@@ -18,13 +18,13 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     // ---- title layer
     this.hud = this.add.container(0, 0).setDepth(2e6);
     const add = (o) => { this.hud.add(o); return o; };
-    const MX = this.MX = 128; // the title column, left of the fire
+    const MX = this.MX = Math.round(RR.VIEW_W / 2); // the title column, in the middle (v1.2)
     this.glow = add(this.add.image(MX, 52, 'ui/glow').setScale(2.6, 1.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.45));
     this.tweens.add({ targets: this.glow, alpha: 0.7, duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.logo = add(this.add.image(MX, 22, 'ui/logo').setOrigin(0.5, 0));
     this.press = add(K.text(this, MX, 186, 'PRESS ANY KEY', { color: C.bone, align: 'center', fx: 'outline', letterSpacing: 1 }));
     this.tweens.add({ targets: this.press, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v1.1.0', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
+    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v1.2.0', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
     this.buildSeal(add);
     this.menuBox = null;
     this.settings = null;
@@ -91,9 +91,9 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
       });
     }
     this.add.image(0, 0, K.vignetteKey(this, [5, 3, 8], 120, 235)).setOrigin(0);
-    // the left side darkens under the menu
-    const shade = this.add.graphics();
-    for (let x = 0; x < 270; x += 2) shade.fillStyle(0x07060a, 0.6 * (1 - x / 270) ** 1.4).fillRect(x, 0, 2, H);
+    // the middle darkens softly under the title and menu
+    const shade = this.add.graphics(), half = 150;
+    for (let d = -half; d < half; d += 2) shade.fillStyle(0x07060a, 0.5 * (1 - Math.abs(d) / half) ** 1.6).fillRect(W / 2 + d, 0, 2, H);
     const ash = this.add.particles(0, 0, 'fx/ash', {
       x: { min: -20, max: W + 20 }, y: -4, lifespan: 14000, speedY: { min: 7, max: 16 }, speedX: { min: -8, max: 3 },
       frequency: this.lowFx ? 400 : 130, alpha: { start: 0.8, end: 0 }, maxAliveParticles: this.lowFx ? 25 : 70,

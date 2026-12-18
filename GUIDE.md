@@ -31,9 +31,11 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 1. **Download the game.** Get `AshenCrown.html` from the [latest release](https://github.com/bilbys/ashen-crown/releases/latest). It is the whole game in one file. It needs no install and no internet.
 2. **Open it in Chrome or Edge.** Double-click the file. To play on another computer, copy just that file across.
-3. **Choose New Game.** The title screen is a living scene: a ruined crown-city under a moving sky, with embers rising. It also has Continue (your last save), Settings, Feats (achievements) and New Game+ (once you have won).
-4. **Make your character.** Pick a name, a race (human, elf, dwarf, orc or ashborn) and one of six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent or wretch. Your choice changes how you look, not how strong you are.
-   - **Pick a difficulty** on the last row. It is kept for the whole save, New Game+ included:
+3. **Choose New Game.** The title screen is a living scene: a ruined crown-city under a moving sky, with embers rising. The title and menu sit in the middle. It also has Continue (your last save), Settings, Feats (achievements) and New Game+ (once you have won).
+4. **Make your character, on two screens.**
+   - **First, your look:** a name, a race (human, elf, dwarf, orc or ashborn), body, skin, hair, hair colour, beard and eyes. **R** picks at random; click the figure to turn it. Press **Next**.
+   - **Then your background:** six big cards show the clothes each one wears: vagabond, warrior, bandit, seer, penitent or wretch. Your background changes how you look, not how strong you are. Choose with the mouse or with Left and Right.
+   - **Pick a difficulty** in the small row under the cards. It is kept for the whole save, New Game+ included:
 
      | Difficulty | Foes | Healing | Rewards |
      |---|---|---|---|
@@ -43,7 +45,8 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
      | **Crownless** (extreme) | +110% health, +120% damage, attack much sooner | 55% | +40% |
 
      Bosses have a little more health again on the harder three. Saves from before v0.36 play as Pilgrim.
-5. **Wake in the Last Lantern.** You start in the tavern of Hollowmere. Maren the barkeep speaks first, and her errand teaches the basics: talk, rest at the hearth, take a weapon, clear the old ruin outside the west gate (it becomes your camp, see [Part 13](#part-13-crafting-gathering-fishing-and-your-camp)), and clear the north road.
+   - **Press Begin** at the bottom. **Back** returns to your look with every choice kept.
+5. **Wake in the Last Lantern.** You start in the tavern of Hollowmere. Step outside into **Lantern Square**: great lanterns flank the tavern door, strings of lanterns hang over the cobbles, and the stone Lampbearer holds her light up over the square. Maren the barkeep speaks first, and her errand teaches the basics: talk, rest at the hearth, take a weapon, clear the old ruin outside the west gate (it becomes your camp, see [Part 13](#part-13-crafting-gathering-fishing-and-your-camp)), and clear the north road.
 
 > **Tip:** The game saves by itself when you rest, change area, finish a quest, level up, and every two minutes. A small "Saved" mark shows in the bottom right corner.
 
@@ -60,9 +63,10 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 5. **Pick a weapon that suits you.** Swords and axes sweep in an arc. **Spears** thrust straight ahead with long reach, and their heavy attack is a dash that runs through foes. **Warhammers** are slow and wide, break balance fast, and their heavy attack slams the ground around you and staggers everything near. **Daggers** are quick and short. Put a second dagger in your off hand to **dual wield**: the combo then alternates hands, each hit with that hand's blade, and the heavy attack becomes a twin stab that dashes in and strikes with both.
 6. **Hold up a shield.** With a shield in your off hand, holding the right mouse button raises it instead of a heavy attack. A blow from the front then costs stamina instead of health, and the shield stops part of it (the better the shield, the more). Blows from behind still land, and when your stamina runs out your guard breaks.
 7. **Carry a lantern for dark places.** A lantern in the off hand makes the light around you much wider, in caves, crypts and at night. The Soul Lantern also hurts the dead more.
-8. **Press Space (or Shift) to roll.** A roll makes you untouchable for a moment. Rolling just as a blow lands is a *perfect dodge*, and some skills reward it.
-9. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks just right of the stamina bar show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row.
-10. **Read your foes.** Most enemies flash or wind up before a big attack. A red ring on the ground marks where something is about to land.
+8. **Shoot with a legendary bow.** A bow in the off hand turns the right mouse button into archery. Hold it to draw (a ring fills around you, and you walk slowly), then let go to loose an arrow toward the cursor. A quick shot costs a little stamina; a full draw hits much harder and wakes the bow's power. Your main-hand weapon still swings with the left button. See [Part 5](#part-5-gear-sets-and-legendary-blades) for the three bows.
+9. **Press Space (or Shift) to roll.** A roll makes you untouchable for a moment. Rolling just as a blow lands is a *perfect dodge*, and some skills reward it.
+10. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks just right of the stamina bar show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row. Spent rolls come back **one at a time**: the next mark fills up, then the one after it.
+11. **Read your foes.** Most enemies flash or wind up before a big attack. A red ring on the ground marks where something is about to land.
 
 > **Tip:** Burning, frost, poison and bleeding all work on foes, and on you. Fire slowly burns, frost slows or freezes, poison wears you down, and bleeding hurts more when you move.
 
@@ -99,19 +103,20 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 3. **Switch category with Q and E.** Use **Sort** to tidy up by type, rarity, value or newest.
 4. **Lock what you want to keep with F.** Locked items are never sold or dropped by accident.
 5. **Mark junk with X.** Every vendor has a *Sell junk* button that sells everything marked in one go.
-6. **Split a stack with S** and **drop an item with Del.** Items stack up to 50.
-7. **Hover an item to compare it.** The tooltip shows what you would gain or lose against what you wear now, in green and red.
-8. **Buy more room.** Every vendor sells extra satchel slots, from 30 up to 60.
+6. **Split a stack with S.** Items stack up to 50.
+7. **Throw things away in the trash slot.** Drag an item onto the **Trash** slot under the satchel (or press **Del** over it) and it is gone at once, with no question asked. Dragging an item out of the window does nothing.
+8. **Hover an item to compare it.** The tooltip shows what you would gain or lose against what you wear now, in green and red.
+9. **Buy more room.** Every vendor sells extra satchel slots, from 30 up to 60.
 
 > **Tip:** Gold flies to you from a few steps away. Items wait where they fall: walk over small ones, and press E on gear.
 
-> **Warning:** Quest items and legendary blades can never be dropped. One-time finds ask before you throw them away, because world pickups do not come back.
+> **Warning:** The trash slot does not ask, and what goes in never comes back. Locked items, quest items and legendaries refuse to go in.
 
 ---
 
 ## Part 5: Gear, Sets and Legendary Blades
 
-1. **Fill your ten equipment slots.** They are main hand (weapon), off hand (shield, lantern or a second dagger), helm, chest, gloves, boots, two rings and two relics. Brann sells spears, mauls, daggers and shields; Pell sells a lantern. Better ones drop from foes and chests.
+1. **Fill your ten equipment slots.** They are main hand (weapon), off hand (shield, lantern, a second dagger or a legendary bow), helm, chest, gloves, boots, two rings and two relics. Brann sells spears, mauls, daggers and shields; Pell sells a lantern. Better ones drop from foes and chests.
 2. **Know the rarities.** From weakest to strongest: common (grey), uncommon (green), rare (blue), epic (purple) and legendary (gold). Each region has a tier from 1 to 4, and stronger regions drop better loot.
 3. **Collect armour sets.** Wearing 2 or 4 pieces of one set adds a bonus. Lesser sets include Ashguard, Saltworn, Bonewright, Frostborne and Wyrmscale. Legendary sets are stronger:
    - **Speedster's Regalia:** speed, and with all four pieces a lightning trail that hurts foes you run through.
@@ -131,6 +136,10 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
      - **Misericorde** (the Bone Colossus): finishes off any foe under 20% health and gives back a little life. Bosses under 20% take half again as much.
      - **Cinderkiss** (the Wyrm): hits plant cinders, up to five on a foe. A heavy blow, or the fifth cinder, sets them all alight.
      - **Gloamstep** (Caelis, the Gale Warden): a roll leaves your shade behind, and it bursts a moment later. The first hit after a roll is a deep critical.
+   - **Three legendary bows** for the off hand (see [Part 2](#part-2-learning-to-fight) for how to shoot). Each is yours the first time its boss falls:
+     - **Moonbane** (the Pale Huntsman): silver arrows; a full draw splits into three.
+     - **Tidewhisper** (the Drowned Queen): arrows chill; a full draw pierces every foe in its line.
+     - **Sunwake** (the Crypt Warden): arrows burn; a full draw bursts into flame where it lands and leaves the ground burning.
    - **Andúril, Flame of the West**: dropped only by Corrupted Isildur. It marks foes, bursts on the third hit, and is deadly against the undead.
 
 > **Tip:** Story rewards never appear as random loot, so you can never get a duplicate.
@@ -156,7 +165,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 > **How strong foes are:** foes never grow with your level. Their strength comes from the land: the starting lands are gentle, the far regions and their dungeons hard, and the underworld, the Green Pit and the Empyrean harder still. Bosses guard each step, so a boss that will not fall is telling you to come back with better gear, more levels or a new skill. Each level gives +1% damage and +2 health on top of its skill point.
 
-1. **Earn experience.** Kills and quests give XP; the gold line on top of the dock fills toward the next level. Small motes fly from each kill to show it.
+1. **Earn experience.** Kills and quests give XP; the gold line on top of the dock fills toward the next level. Small motes fly from each kill to show it. The highest level is **100**. Each level up to 30 gives +2 health and +1% damage; past 30 each level gives half that, so the climb to 100 is long and steady.
 2. **Spend skill points with K.** Each level gives a point. The skill tree has three branches, and a second page:
    - **Blade:** reach, combo hits, crits, heavy attacks that throw waves of light, and executions.
    - **Arcane:** more mana, spell power, sparks that jump between foes, and every third spell for free.
@@ -164,19 +173,19 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Weapon Mastery** (press **Tab**, or click the *Skills* and *Mastery* tabs in the panel at the bottom; a small gold dot on a tab means it has a star you can learn): faster twin daggers and a third stab with *Flurry*, longer spear reach and bleeding thrusts, faster hammers and a second shockwave, stronger blocks, *Clean Parry* (raise the shield just as a blow lands to turn it aside), a wider lantern, and *Master at Arms*, where combo finishers strike twice.
 3. **Start over if you want.** Press R in the skill tree to take your points back and spend them again.
 
-> **Tip:** Feats are achievements, such as *First Blood* or *A Thousand Graves*. There are 27 of them. They are kept outside your save, so they survive a new game. See them from the title screen.
+> **Tip:** Feats are achievements, such as *First Blood* or *A Thousand Graves*. There are 28 of them. They are kept outside your save, so they survive a new game. See them from the title screen.
 
 ---
 
 ## Part 8: Exploring the World
 
 1. **Learn the land.** The world is one large round landmass. Its regions blend into each other with no walls between them, and each has wide wild country of its own around its towns and ruins:
-   - **Hollowmere** (tier 1): the last lit town, in the middle.
+   - **Hollowmere** (tier 1): the last lit town, in the middle. Past its south gate lies **Lower Hollowmere**: cottages along two lanes, a small market, a barn with crop fields and the Millpond.
    - **Ashen Wood** and **Elder Downs** (tier 1).
    - **Weeping Fen** and **Sunken Coast** (tier 2).
    - **Bone Fields**, **Frostfang Peaks**, **The Pale Wood** and **The Hollow Sea** (tier 3).
    - **The Wyrmspine**, **Blackspire** and **The Drowned City** (tier 4). The Drowned City is reached by ferry from the Sunken Coast lighthouse.
-2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is shown in a panel at the top left; **H** hides it.
+2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is shown in a panel at the top left; hover a faction for its notes (the note opens beside the panel), and **H** hides it.
 3. **Maps of other places.** Inside a building, a dungeon or another realm, **M** opens a map of that place instead, drawn on the same burnt parchment as the Atlas, with the place's name across the top. Buildings are shown whole; dungeons and realms are charted as you walk them, and the map remembers what you have seen. It marks you, the way out, bonfires, bosses still alive and the people there by name. Drag, the wheel or WASD move around it.
 4. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
 5. **Drop your own pin.** Right-click anywhere on the Atlas to place a pin. A gold dashed line leads to it, and the pin disappears when you arrive. Right-click the pin to remove it.
@@ -343,7 +352,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ## Part 19: Compendium
 
-**In numbers:** 268 items (49 of them legendary), 38 kinds of foe, 17 bosses, 70 quests, 33 recipes, 72 pages of lore and 10 shops.
+**In numbers:** 271 items (52 of them legendary), 38 kinds of foe, 17 bosses, 70 quests, 33 recipes, 72 pages of lore and 10 shops.
 
 ### The lands and how dangerous they are
 
@@ -351,7 +360,7 @@ Danger sets how strong foes and bosses are. It never changes with your level, so
 
 | Land | Danger | Reached | What is there |
 |---|---|---|---|
-| Hollowmere | 1 | the start | the town, shops, Reeve's Hall, the bounty board, your camp by the west gate |
+| Hollowmere | 1 | the start | the town, Lantern Square, shops, Reeve's Hall, the bounty board, your camp by the west gate, Lower Hollowmere past the south gate |
 | Ashen Wood, Elder Downs | 1 | on foot | Brisingr's shrine, Veyra, Ser Halward, barrows |
 | Weeping Fen, Sunken Coast | 2 | on foot | the Drowned Crypt and Soulthirst, Old Nettle's herbs, the lighthouse ferry |
 | Bone Fields, Frostfang Peaks, The Pale Wood, The Hollow Sea | 3 | on foot | the Bone Colossus, Rimeheart, the Hunter's Lodge and Kaela, the Pale Huntsman, the Buried Court and the Endless Crypt |
@@ -366,11 +375,11 @@ Danger sets how strong foes and bosses are. It never changes with your level, so
 |---|---|---|---|
 | **The Ash Knight** | Duskhold Cathedral | duelist | Chains slashes, leaps onto you leaving a ring of fire, sends a wave of flame and thrusts low. Carries the Sigil of the Crown. |
 | **The Bone Colossus** | Bone Fields | brute | Slow, crushing slams. Shakes the ground in widening bands and raises a fence of spikes with one gap. Carries **Misericorde**. |
-| **The Pale Huntsman** | the Ice Palace | hunter | Keeps his distance, shoots and calls hounds. Close in. |
-| **The Drowned Queen** | The Drowned Cathedral | tide | Comes in waves of attacks, then rests. Strike while she rests. |
+| **The Pale Huntsman** | the Ice Palace | hunter | Keeps his distance, shoots and calls hounds. Close in. Carries **Moonbane**. |
+| **The Drowned Queen** | The Drowned Cathedral | tide | Comes in waves of attacks, then rests. Strike while she rests. Carries **Tidewhisper**. |
 | **The Wyrm of the Blue Fire** | The Wyrmspine | frenzy | Breath and lava; wild below half health. Carries **Cinderkiss**. |
 | **The shrine guardians:** the Cinder Warden, the Rime Sentinel, the Tempest Warden, the Oathbound Champion | the trials at the blade shrines | frenzy, brute, hunter, duelist | Each tests you before a legendary blade, in the style of its element: fire, frost, storm and oath. |
-| **The Crypt Warden** | every fifth floor of the Endless Crypt | brute | Blocks the stairs. |
+| **The Crypt Warden** | every fifth floor of the Endless Crypt | brute | Blocks the stairs. The first one carries **Sunwake**. |
 | **Corrupted Isildur** | the Ashen Throne | duelist | Fast chains of cuts. The only source of **Andúril**. |
 | **The Crownless King** | the Hollow Throne (Act IV) | tide (long waves) | Four attacks in a row, then a long breath. His waves get longer as he weakens. |
 | **Maur, the Gaoler** | the Bone Orchard | brute | Hooks you in, slams his lantern, cages the ground, spills burning oil, sweeps his chain. Hit him while he stands still after a swing. Mid boss of the Underworld; his ring holds a secret. |

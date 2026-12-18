@@ -126,13 +126,13 @@ RR.takeLegendary = (scene, altar, id, color, done) => {
 };
 
 // Big centred title: the sword's name over "Legendary blade claimed".
-RR.legendaryBanner = (scene, id, color) => {
+RR.legendaryBanner = (scene, id, color, sub = 'Legendary blade claimed') => {
   const cx = RR.VIEW_W / 2, cy = 70;
   const name = (RR.ITEMS?.[id]?.name || RR.SWORD_NAMES[id] || id).toUpperCase();
   const css = '#' + color.toString(16).padStart(6, '0');
   const mk = (y, str, font, col, size) => (RR.UIKit?.text ? RR.UIKit.text(scene, cx, y, str, { font, color: col, align: 'center' })
     : scene.add.text(cx, y, str, { fontFamily: 'Georgia, serif', fontSize: size, color: col, stroke: '#07060a', strokeThickness: 3, resolution: 2 }));
-  const a = mk(cy, name, 'title', css, '22px'), b = mk(cy + 26, 'Legendary blade claimed', 'body', '#c8a040', '10px');
+  const a = mk(cy, name, 'title', css, '22px'), b = mk(cy + 26, sub, 'body', '#c8a040', '10px');
   const rule = scene.add.rectangle(cx, cy + 20, 140, 1, 0xc8a040);
   [a, b, rule].forEach((o) => { o.setOrigin?.(0.5); o.setScrollFactor(0).setDepth(1e6 + 10).setAlpha(0); });
   scene.tweens.add({ targets: [a, b, rule], alpha: 1, duration: 600, yoyo: true, hold: 2600, onComplete: () => [a, b, rule].forEach((o) => o.destroy()) });

@@ -31,6 +31,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     this.pick = null; this.panel = null; this.buttons = [];
     this.buildOverlay();
     this.buildStanding();
+    this.uiL.bringToTop(this.tip); // tooltips over the standing panel (v1.2)
 
     // start on the player (or the middle of the sheet), at 1:1
     const me = this.playerPos();
@@ -412,7 +413,9 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
     const w = Math.max(t1.width, t2 ? t2.width : 0) + 12, h = t2 ? 15 + t2.height + 4 : 16;
     this.tip.add([K.panel(this, 0, 0, w, h, { style: 'pill' }), t1]);
     if (t2) this.tip.add(t2);
-    this.tip.setPosition(Math.min(RR.VIEW_W - w - 2, Math.max(2, Math.round(sx + 8))), Math.min(RR.VIEW_H - h - 26, Math.max(2, Math.round(sy - h - 4))));
+    const S = this.standing, beside = m.kind === 'faction' && S; // a faction's tip sits beside the panel, never over it
+    this.tip.setPosition(beside ? S.x + S.box.w + 4 : Math.min(RR.VIEW_W - w - 2, Math.max(2, Math.round(sx + 8))),
+      beside ? Math.min(RR.VIEW_H - h - 26, Math.max(2, Math.round(sy - 6))) : Math.min(RR.VIEW_H - h - 26, Math.max(2, Math.round(sy - h - 4))));
     this.tip.setVisible(true);
     RR.bus.emit('ui:hover', {});
   }

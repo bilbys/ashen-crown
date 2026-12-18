@@ -15,6 +15,14 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
     this.input.keyboard.on('keydown', (e) => this.onKey(e));
     this.input.on('wheel', (p, over, dx, dy) => { if (RR.Admin.open && this.over(p)) this.move(Math.sign(dy)); });
     this.events.once('shutdown', () => { RR.Admin.open = false; });
+    // testing aids: the info line (top centre) and a middle click that moves you to the cursor
+    this.info = RR.UIKit.text(this, RR.VIEW_W / 2, 3, '', { font: 'small', color: RR.UIKit.colors.bone, fx: 'outline', align: 'center' }).setVisible(false);
+    this.input.on('pointerdown', (ptr) => {
+      const s = RR.UIKit.gameScene(), p = s?.player;
+      if (!RR.Admin.c('clickTp') || !ptr.middleButtonDown() || !p?.active || RR.UIKit.stack.length) return;
+      const w = s.cameras.main.getWorldPoint(ptr.x, ptr.y);
+      p.body.reset(w.x, w.y);
+    });
   }
 
   over(p) {
@@ -32,11 +40,18 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
       { label: 'Gold and levels', sub: () => [
         ...[100, 1000, 10000].map((n) => ({ label: `Add ${n} gold`, run: () => RR.Inventory.addGold(n) })),
         { label: 'Gain a level', run: () => act.levels(1), hint: () => `You are level ${RR.Progress.level}` },
+      { label: 'Forget every skill', run: () => act.forgetSkills(), hint: 'Free, anywhere: all points back' },
         { label: 'Gain five levels', run: () => act.levels(5), hint: () => `You are level ${RR.Progress.level}` },
         { label: 'Highest level', run: () => act.levels(999), hint: () => `You are level ${RR.Progress.level}` },
       ] },
       { label: 'Travel', sub: () => this.travelRows() },
+      { label: 'Story and lands', sub: () => this.storyRows() },
+      { label: 'Quests', sub: () => this.questRows() },
+      { label: 'Events and bounties', sub: () => this.eventRows() },
+      { label: 'Camp', sub: () => this.campRows() },
+      { label: 'Testing', sub: () => this.testRows() },
       { label: 'Spawn a foe', sub: () => Object.entries(RR.ENEMY_TYPES).filter(([, d]) => !d.boss && d.name).map(([id, d]) => ({ label: d.name, run: () => act.spawn(id) })).sort((a, b) => (a.label < b.label ? -1 : 1)) },
+      { label: 'Spawn a boss', sub: () => Object.entries(RR.ENEMY_TYPES).filter(([, d]) => d.boss && d.name).map(([id, d]) => ({ label: d.name, run: () => act.spawnBoss(id), hint: 'Next to you' })).sort((a, b) => (a.label < b.label ? -1 : 1)) },
       { label: 'World', sub: () => this.worldRows() },
       { label: 'Companions', sub: () => [
         ...Object.entries(RR.COMPANIONS || {}).map(([id, d]) => ({ label: d.name, run: () => RR.Companions.recruit(id), hint: 'Joins you now' })),
@@ -76,6 +91,7 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
     return [
       { label: 'Legendary blades', sub: list((it) => it.type === 'weapon' && it.legendary) },
       { label: 'Weapons', sub: list((it) => it.type === 'weapon' && !it.legendary) },
+      { label: 'Shields and lanterns', sub: list(of('offhand')) },
       { label: 'Helms', sub: list(of('helm')) }, { label: 'Armor', sub: list(of('chest')) },
       { label: 'Gloves', sub: list(of('gloves')) }, { label: 'Boots', sub: list(of('boots')) },
       { label: 'Rings', sub: list(of('ring')) }, { label: 'Relics', sub: list(of('relic')) },
@@ -105,6 +121,64 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
       { label: 'Reveal the map', run: () => { act.revealMap(); RR.Admin.say('The whole map is revealed'); } },
       { label: 'Light every bonfire', run: () => { act.lightFires(); RR.Admin.say('You can travel to every bonfire'); } },
       { label: 'Save the game', run: () => RR.Save.save() },
+    ];
+  }
+
+  storyRows() {
+    const act = RR.Admin.act;
+    return [
+      { label: 'Open the Underworld', run: () => act.story(1), hint: 'As if Act IV were over' },
+      { label: 'Break every soul chain', run: () => act.chains() },
+      { label: 'Open the Drowned Sky', run: () => act.story(2), hint: 'As if Vael were dead' },
+      { label: 'Light every sky beacon', run: () => act.story(3) },
+      { label: 'Underworld lands', sub: () => ['uw_shelf', 'uw_orchard', 'uw_sun'].map((id) => ({ label: RR.dungeons[id].name, run: () => act.toDungeon(id) })) },
+      { label: 'Sky lands', sub: () => ['sky_isles', 'sky_citadel', 'sky_throne'].map((id) => ({ label: RR.dungeons[id].name, run: () => act.toDungeon(id) })) },
+    ];
+  }
+
+  questRows() {
+    const Q = RR.Quests, act = RR.Admin.act, name = (id) => `${Q.def(id).main ? '★ ' : ''}${Q.def(id).title}`;
+    const sorted = (ids) => ids.sort((a, b) => (Q.def(a).act || 9) - (Q.def(b).act || 9) || (name(a) < name(b) ? -1 : 1));
+    return [
+      { label: 'Skip a step', run: () => act.skipStep(), hint: () => Q.current()?.title || 'No quest is tracked' },
+      { label: 'Finish the tracked quest', run: () => { const id = Q.current()?.id; if (id) act.finishQuest(id); }, hint: () => Q.current()?.title || 'No quest is tracked' },
+      { label: 'Finish a running quest', sub: () => sorted(Object.keys(Q.S().active)).map((id) => ({ label: name(id), run: () => act.finishQuest(id), hint: 'Every step, then the reward' })) },
+      { label: 'Start a quest', sub: () => sorted(Object.keys(RR.QUEST_DEFS).filter((id) => !Q.S().done[id] && !Q.S().active[id])).map((id) => ({ label: name(id), run: () => { Q.start(id); RR.Admin.say(`Started: ${Q.def(id).title}`); } })) },
+    ];
+  }
+
+  eventRows() {
+    const act = RR.Admin.act, ev = RR.WORLD_EVENTS || {};
+    return [
+      ...Object.entries(ev).map(([id, d]) => ({ label: `Start: ${d.name || id}`, run: () => act.event(id), hint: () => (RR.WorldEvents.is(id) ? 'Happening now' : 'Outdoors only') })),
+      { label: 'End the event', run: () => RR.WorldEvents.end() },
+      ...Object.entries(RR.WORLD_BOSSES || {}).map(([id, d]) => ({ label: `Summon: ${d.name}`, run: () => act.wbSummon(id), hint: 'A world boss, next to you' })),
+      { label: 'Post new bounties', run: () => act.bountiesNew() },
+      { label: 'Fill every bounty', run: () => act.bountiesFill(), hint: 'Claim them at the board' },
+    ];
+  }
+
+  campRows() {
+    const act = RR.Admin.act;
+    return [
+      { label: 'Go to the camp', run: () => act.toCamp(), hint: 'Outdoors only' },
+      { label: 'Build everything', run: () => act.campAll(), hint: 'Shows when you next enter' },
+      { label: 'Back to a ruin', run: () => act.campReset() },
+      { label: 'Give the trophies', run: () => act.trophies() },
+      { label: 'Herbs ready to pick', run: () => { RR.Camp.S().gardenAt = 0; RR.Admin.say('The garden is ready'); } },
+    ];
+  }
+
+  testRows() {
+    const act = RR.Admin.act;
+    return [
+      { label: 'Show hitboxes', cheat: 'hitboxes', hint: 'Bodies and the walls they hit' },
+      { label: 'Info line', cheat: 'info', hint: 'FPS, place, tile, foes (top of the screen)' },
+      { label: 'Middle click moves you', cheat: 'clickTp', hint: 'Middle mouse button: go to the cursor' },
+      { label: 'Copy my position', run: () => act.copyPos(), hint: 'For bug reports' },
+      { label: 'Reload this area', run: () => act.reload(), hint: 'Same spot, fresh map' },
+      { label: 'Error log', sub: () => (RR.Admin.errors.length ? RR.Admin.errors.map((e) => ({ label: `${e.at} ${e.text}`, color: RR.UIKit.colors.danger, hint: e.text.slice(0, 120), run: () => { try { navigator.clipboard.writeText(e.text); } catch (x) { /* blocked */ } RR.Admin.say('Copied the error'); } })) : [{ label: 'No errors so far', run: () => {} }]), hint: () => `${RR.Admin.errors.length} logged` },
+      { label: 'Clear the error log', run: () => { RR.Admin.errors.length = 0; } },
     ];
   }
 
@@ -159,8 +233,16 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
     act();
   }
 
-  update() {
+  update(time) {
     if (!RR.Admin.on) { RR.Admin.open = false; this.scene.stop(); return; }
+    const s = RR.UIKit.gameScene(), p = s?.player;
+    this.info.setVisible(!!(RR.Admin.c('info') && p));
+    if (this.info.visible && time > (this.infoAt || 0)) {
+      this.infoAt = time + 250;
+      const T = RR.TILE, where = s.scene.key === 'World' ? RR.regionAt(p.x, p.y) || 'wild' : s.dungeonId || s.interiorId || s.scene.key;
+      const foes = s.enemies?.getChildren().filter((e) => e.active && !e.dead && !e.ally).length || 0;
+      this.info.setText(`${Math.round(this.game.loop.actualFps)} FPS  ${where}  tile ${Math.floor(p.x / T)},${Math.floor(p.y / T)}  ${foes} foes  ${p.state}`);
+    }
     const show = RR.Admin.open && this.ready();
     if (RR.Admin.open && !RR.UIKit.gameScene()) this.toggle(false); // back on the title screen
     else if (this.box.visible !== show) { this.box.setVisible(show); if (show) this.draw(); }

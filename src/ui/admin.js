@@ -5,7 +5,7 @@
 RR.Admin = {
   KEY: 'rr-admin',
   HASH: '2cwpw295xw0', // of the password, so that it cannot be read here
-  DEFAULTS: { god: false, stamina: false, mana: false, rolls: false, speed: 1, ghost: false, unseen: false, oneHit: false, damage: 1, freeze: false, holdTime: false },
+  DEFAULTS: { god: false, stamina: false, mana: false, rolls: false, speed: 1, ghost: false, unseen: false, oneHit: false, damage: 1, freeze: false, holdTime: false, hitboxes: false, info: false, clickTp: false },
   on: false,
   open: false,
   cheats: {},
@@ -102,7 +102,66 @@ RR.Admin = {
       W.layout.flat().filter(Boolean).forEach((id) => { st.visited[id] = true; });
     },
     lightFires() { const lit = RR.ns('travel', { lit: {} }).lit; RR.Travel.all().forEach((f) => { lit[f.id] = true; }); },
+
+    // ---- v0.21-v0.25 features
+    spawnBoss(type) { RR.Admin.act.spawn(type); },
+    forgetSkills() { RR.Progress.s.perks = {}; RR.bus.emit('perk:respec', {}); RR.Admin.say(`Every skill forgotten: ${RR.Progress.points} points to spend`); },
+    event(id) { const s = RR.Admin.scene(); if (s?.scene.key !== 'World') { RR.Admin.say('Events happen outdoors'); return; } RR.WorldEvents.end(s); if (RR.WORLD_EVENTS[id]?.night && RR.TimeOfDay.phase !== 'night') RR.TimeOfDay.set(0.05); RR.WorldEvents.start(id, s); },
+    wbSummon(id) {
+      const A = RR.Admin, s = A.scene(), p = A.player();
+      if (!p || s.scene.key !== 'World') { A.say('World bosses walk outdoors'); return; }
+      delete RR.WorldBosses.S().dead[id];
+      s.worldBosses[id]?.destroy?.();
+      const at = RR.Respawn.openTileNear(s, p.x + 90, p.y) || { x: p.x + 90, y: p.y };
+      RR.WorldBosses.spawn(s, id, { ...at, i: 0, dir: 1 });
+    },
+    bountiesNew() { const S = RR.Bounties.S(); S.day = RR.Bounties.today(); S.list = RR.Bounties.post(); RR.Admin.say('New bounties are posted'); },
+    bountiesFill() { RR.Bounties.list().forEach((b) => { b.got = b.n; }); RR.Admin.say('Every bounty is ready to claim'); },
+    campAll() { const C = RR.Camp, S = C.S(); Object.keys(RR.CAMP_PROJECTS).forEach((id) => { S.built[id] = true; }); C.dirty = true; RR.Admin.say('The camp is fully built'); },
+    campReset() { const S = RR.Camp.S(); S.built = {}; S.trophies = {}; RR.Camp.dirty = true; RR.Admin.say('The camp is a ruin again (the stash is kept)'); },
+    trophies() { Object.keys(RR.CAMP_TROPHIES).forEach((id) => RR.Admin.act.give(id)); },
+    toCamp() {
+      const A = RR.Admin, s = A.scene(), p = A.player();
+      if (!p || s.scene.key !== 'World') { A.say('Go outside first'); return; }
+      const c = RR.Camp.site(); p.body.reset(c.tx * RR.TILE + 8, c.ty * RR.TILE + 40);
+    },
+    story(step) {
+      const f = RR.Cond.flags();
+      if (step >= 1) f.act4_done = true;
+      if (step >= 2) { f.under_done = true; RR.state.world.bossesKilled = { ...RR.state.world.bossesKilled, uw_vael: true }; }
+      if (step >= 3) { RR.Sky.S().beacons = { west: true, east: true, north: true }; f.sky_beacons = true; }
+      RR.Quests.autoStart(); RR.Quests.evaluateAll();
+      RR.Admin.say(['', 'The Underworld is open', 'The Drowned Sky is open', 'Every sky beacon burns'][step]);
+    },
+    chains() { RR.Under.S().chains = { west: true, east: true, north: true }; RR.Cond.flags().under_chains = true; RR.Quests.evaluateAll(); RR.Admin.say('Every soul chain is broken'); },
+
+    // ---- testing
+    finishQuest(id) {
+      const Q = RR.Quests;
+      if (!Q.S().active[id]) Q.start(id);
+      const was = Q.S().pinned;
+      Q.S().pinned = id;
+      for (let i = 0; i < 30 && Q.S().active[id]; i++) { RR.Admin.act.skipStep(); if (Q.S().active[id]?.ready) Q.complete(id); }
+      Q.S().pinned = Q.S().active[was] ? was : Q.S().pinned;
+    },
+    copyPos() {
+      const A = RR.Admin, s = A.scene(), p = A.player();
+      if (!p) return;
+      const T = RR.TILE, tx = Math.floor(p.x / T), ty = Math.floor(p.y / T), reg = s.scene.key === 'World' ? RR.regionAt(p.x, p.y) : null, o = reg && RR.regionOrigin(reg);
+      const text = `${s.scene.key}${s.dungeonId ? ' ' + s.dungeonId : s.interiorId ? ' ' + s.interiorId : ''} tile ${tx},${ty}${o ? ` (${reg} ${tx - o.tx},${ty - o.ty})` : ''} px ${Math.round(p.x)},${Math.round(p.y)}`;
+      try { navigator.clipboard.writeText(text); } catch (e) { /* blocked: the toast still shows it */ }
+      A.say(`Copied: ${text}`);
+    },
+    reload() {
+      const A = RR.Admin, s = A.scene(), p = A.player();
+      if (!p || RR.Interact.locked) return;
+      const at = { x: p.x, y: p.y }, k = s.scene.key;
+      if (k === 'Dungeon') s.scene.start('Dungeon', { id: s.dungeonId, returnTo: s.returnTo, spawnAt: at });
+      else if (k === 'Interior') s.scene.restart({ id: s.interiorId, returnTo: s.returnTo, spawnAt: at });
+      else s.scene.start('World', { spawnAt: at });
+    },
   },
+  errors: [], // the last page errors, newest first (kept always, shown in the menu)
 
   // ---------------------------------------------------------------- the cheats themselves
   install() {
@@ -151,6 +210,9 @@ RR.Admin = {
     }
     if (ghost) { const t = scene.solids?.getTileAtWorldXY(p.x, p.y); if (t && !t.collides) scene._adminSafe = { x: p.x, y: p.y }; } else scene._adminSafe = null;
     p.body.setMaxSpeed(this.c('speed') > 1 ? 560 : -1); // a fast roll must not jump through a wall
+    const box = this.c('hitboxes') || RR.DEBUG, w = scene.physics.world;
+    if (box && !w.debugGraphic) w.createDebugGraphic();
+    if (w.debugGraphic) { w.drawDebug = box; if (!box) w.debugGraphic.clear(); }
     if (!this.on) return;
     if (this.cheats.mana && M) { M.mana = M.maxMana; M.readyAt = {}; M.emit(); }
     if (this.cheats.holdTime) {
@@ -161,6 +223,13 @@ RR.Admin = {
 };
 RR.Admin.cheats = { ...RR.Admin.DEFAULTS };
 // Only the password turns admin mode on (v0.17-0.18 gave it for beating the game: that old key is wiped here).
+// Page errors, for the admin menu's error log (also when admin mode is off, so it is there once you switch it on).
+(() => {
+  const keep = (text) => { RR.Admin.errors.unshift({ text: String(text).slice(0, 400), at: new Date().toLocaleTimeString() }); RR.Admin.errors.length = Math.min(RR.Admin.errors.length, 40); };
+  const was = console.error.bind(console);
+  console.error = (...a) => { try { keep(a.map((x) => (x?.stack || x?.message || x)).join(' ')); } catch (e) { /* never break logging */ } was(...a); };
+  window.addEventListener('error', (e) => keep(`${e.message} (${(e.filename || '').split('/').pop()}:${e.lineno})`));
+})();
 try { localStorage.removeItem('rr-admin-earned'); RR.Admin.on = sessionStorage.getItem(RR.Admin.KEY) === RR.Admin.HASH; } catch (e) { /* storage blocked: off */ }
 
 RR.addWorldPlugin({

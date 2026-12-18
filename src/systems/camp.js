@@ -1,18 +1,20 @@
-// Your camp (v0.23): an old ruin in the wild just west of Hollowmere, rebuilt project by project at the planning desk
-// inside (screen 'Camp'). Clearing the rubble comes first; then a stash, a forge, a garden, a trophy wall and beds.
+// Your camp (v0.23; out in the open since v0.35): a ruined clearing in Hollowmere's own land, west of the town, rebuilt project by
+// project at the planning table (screen 'Camp'). Clearing the rubble comes first (it lights a real bonfire: rest, respawn,
+// fast travel); then a stash, a forge, an alembic, a garden, a trophy rack and tents.
 //   RR.Camp.built(id) / .canBuild(id) -> {ok, why} / .build(id)      RR.CAMP_PROJECTS: name, text, gold, mats {id: n}, needs
 //   Trophies (world bosses drop them) hang on the wall for small lasting bonuses (RR.CAMP_TROPHIES, folded into RR.Stats).
 //   The stash: RR.Camp.stash() is a list of slot objects (screen 'Stash'). The garden grows potions every GARDEN_MS.
-//   The camp itself: interior 'camp' (src/world/interiors/camp.js); outside, the ruin (later the camp) and its door are
-//   placed by the 'camp-site' world plugin below, on open ground near SITE.
+//   The camp itself is built in the World scene by the 'camp-site' plugin below, around site() (open ground near Hollowmere's
+//   west gate). Art: assets/camp/ (tools/make-camp-art.js, tools/make-camp-yard-art.js). The old interior 'camp' is unused.
 //   State: RR.ns('camp', {built: {}, trophies: {}, stash: [], gardenAt: 0}).  Event: camp:built {id}.
 RR.CAMP_PROJECTS = {
-  clear: { name: 'Clear the rubble', text: 'Haul the stones out and light a fire. Rest by it to heal.', gold: 80, mats: {} },
+  clear: { name: 'Clear the rubble', text: 'Haul the stones away and build a bonfire: rest at it, come back to it when you fall, travel to it.', gold: 80, mats: {} },
   stash: { name: 'Stash chest', text: 'A strongbox for what you do not want to carry. 40 slots.', gold: 120, mats: { iron_ore: 3 }, needs: 'clear' },
   forge: { name: 'Forge', text: 'An anvil and a forge of your own: craft arms and armour here.', gold: 350, mats: { iron_ore: 6, dark_ore: 2, ember_shard: 2 }, needs: 'clear' },
+  alembic: { name: 'Alembic', text: 'A still of your own: brew potions, bombs and oils here, as at Nettle\'s.', gold: 260, mats: { grimleaf: 3, fen_cap: 2, iron_ore: 2 }, needs: 'clear' },
   garden: { name: 'Garden', text: 'Herb beds. Every ten minutes they give two healing potions.', gold: 200, mats: { grimleaf: 4, fen_cap: 2 }, needs: 'clear' },
-  trophies: { name: 'Trophy wall', text: 'Hang the trophies of great foes here. Each gives a small lasting bonus.', gold: 250, mats: { driftwood: 4, beast_hide: 2 }, needs: 'clear' },
-  beds: { name: 'Beds', text: 'Beds for you and your companions. Sleep until morning and wake well rested.', gold: 300, mats: { driftwood: 4, beast_hide: 4 }, needs: 'clear' },
+  trophies: { name: 'Trophy rack', text: 'Hang the trophies of great foes here. Each gives a small lasting bonus.', gold: 250, mats: { driftwood: 4, beast_hide: 2 }, needs: 'clear' },
+  beds: { name: 'Tents', text: 'Tents for you and your companions. Sleep until morning and wake well rested.', gold: 300, mats: { driftwood: 4, beast_hide: 4 }, needs: 'clear' },
 };
 // boss: who drops it (every kill until you own or have hung it; saves where the boss is already dead get it on load)
 RR.CAMP_TROPHIES = {
@@ -60,7 +62,7 @@ RR.Camp = {
     Object.entries(p.mats).forEach(([m, n]) => inv.remove(m, n));
     this.S().built[id] = true;
     if (id === 'garden') this.S().gardenAt = Date.now();
-    this.dirty = true; // the camp interior rebuilds itself when the screen closes
+    this.dirty = true; // the camp rebuilds itself when the screen closes
     RR.bus.emit('toast', { text: `Camp: ${p.name} done`, color: 0xffd34a, icon: 'ui/icon_quest' });
     RR.bus.emit('camp:built', { id });
     RR.Save?.save?.();
@@ -142,40 +144,99 @@ RR.Camp = {
     return true;
   },
 
-  // The realm tile of the ruin: the open tile nearest SITE with open ground around it (found once).
+  // The middle of the camp: open ground in Hollowmere's land, west of the town's west gate, with room for the whole camp.
   site() {
     if (this._site) return this._site;
-    const R = RR.Realm, made = R.get(RR.USE_DRAFTS), N = R.SIZE;
-    const open = (x, y) => x >= 0 && y >= 0 && x < N && y < N && made.land[y * N + x] && !made.core[y * N + x] && !RR.LEGEND[made.rows[y][x]]?.solid && made.rows[y][x] !== '=';
-    const roomy = (x, y) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (!open(x + i, y + j)) return false; return true; };
-    const { tx, ty } = R.fromV3 ? R.fromV3(this.SITE.tx, this.SITE.ty) : this.SITE;
-    for (let r = 0; r < 20; r++) for (let y = ty - r; y <= ty + r; y++) for (let x = tx - r; x <= tx + r; x++) if (roomy(x, y)) return (this._site = { tx: x, ty: y });
-    return (this._site = { tx, ty });
+    const R = RR.Realm, made = R.get(RR.USE_DRAFTS), N = R.SIZE, T = RR.TILE, o = RR.regionOrigin('hollowmere');
+    const open = (x, y) => x >= 0 && y >= 0 && x < N && y < N && made.land[y * N + x] && !made.core[y * N + x] && !RR.LEGEND[made.rows[y][x]]?.solid && made.rows[y][x] !== '=' && !R.isSea?.(x, y);
+    const roomy = (x, y) => { if (RR.regionAt(x * T, y * T) !== 'hollowmere') return false; for (let j = -5; j <= 4; j++) for (let i = -7; i <= 7; i++) if (!open(x + i, y + j)) return false; return true; };
+    const tx = o.tx - 11, ty = o.ty + 16;
+    for (let r = 0; r < 40; r++) for (let y = ty - r; y <= ty + r; y++) for (let x = tx - r; x <= tx + r; x++) if ((Math.abs(x - tx) === r || Math.abs(y - ty) === r) && roomy(x, y)) return (this._site = { tx: x, ty: y });
+    const f = R.fromV3 ? R.fromV3(this.SITE.tx, this.SITE.ty) : this.SITE; // the old ruin's place, if nothing is roomy enough
+    return (this._site = { tx: f.tx, ty: f.ty });
   },
 };
 
-// Outside: the ruin (or the camp, once the rubble is cleared) and its door.
-RR.addWorldPlugin({
-  name: 'camp-site',
-  create(scene) {
-    if (scene.scene.key !== 'World') return;
-    const T = RR.TILE, s = RR.Camp.site(), x = s.tx * T + 8, y = s.ty * T + 16;
-    const key = RR.Camp.built('clear') ? 'camp/camp_outside' : 'camp/ruin_outside';
-    const img = scene.add.image(x, y, key).setOrigin(0.5, 1).setDepth(y - 2);
-    const wall = scene.add.zone(x, y - 10, 40, 12);
-    scene.physics.add.existing(wall, true);
-    scene.physics.add.collider(scene.player, wall);
-    const door = scene.add.zone(x, y + 2, 16, 12);
-    door.active = true;
-    if (RR.Camp.built('clear')) RR.Lights.add(scene, { x: x + 14, y: y - 14 }, { radius: 40, color: 0xffb060, intensity: 0.8, flicker: 'fire', noGlow: true });
-    RR.Interact.add(scene, door, { label: () => (RR.Camp.built('clear') ? 'Enter your camp' : 'Enter the old ruin'), range: 24, onUse: () => RR.enterInterior(scene, 'camp', { x, y: y + 14 }) });
-    scene.campSite = img;
-  },
-  update(scene) {
-    // back from building: show the camp as it is now
-    if (scene.scene.key === 'Interior' && scene.interiorId === 'camp' && RR.Camp.dirty && !RR.UIKit.stack.length && !scene.sys.isPaused()) {
-      RR.Camp.dirty = false;
-      scene.scene.restart({ id: 'camp', returnTo: scene.returnTo, spawnAt: { x: scene.player.x, y: scene.player.y } });
+// The camp in the open, built from what is done. Rebuilt in place when a project is finished.
+{
+  const X = (n) => `interior/extra/${n}`;
+  const LAYOUT = { // tile offsets from site(): [dx, dy]
+    desk: [-3, -1], fire: [0, 0], stash: [-6, 1], forge: [5, -1], anvil: [3, -1], alembic: [5, 2], garden: [-4, 3],
+    rack: [0, -4], tents: [[-4, -4], [4, -4]], banners: [[-6, -3], [6, -3]], mates: [[2, 2], [-2, 2], [1, 3]],
+    stakes: [[-7, -2], [-7, 0], [-7, 2], [7, -2], [7, 0], [7, 2]], rubble: [[-4, -2, 'rubble'], [2, -3, 'rubble_b'], [-1, 2, 'rubble'], [4, 1, 'rubble_b'], [-5, 2, 'rubble_b'], [1, -1, 'rubble']],
+  };
+  const build = (scene) => {
+    const C = RR.Camp, b = (id) => C.built(id), T = RR.TILE, s = C.site(), objs = [], walls = scene.physics.add.staticGroup();
+    const at = ([dx, dy]) => [(s.tx + dx) * T + 8, (s.ty + dy) * T + 8];
+    const put = (key, pos, o = {}) => {
+      if (!scene.textures.exists(key)) return null;
+      const [x, y] = at(pos), img = o.anim ? scene.add.sprite(x, y + (o.oy ?? 8), key, 0) : scene.add.image(x, y + (o.oy ?? 8), key);
+      img.setOrigin(0.5, 1).setDepth(o.flat ? y - 12 : y + (o.oy ?? 8) - 2);
+      if (o.anim && scene.anims.exists(key)) img.play(key);
+      objs.push(img);
+      if (o.solid) { const z = scene.add.zone(x, y + (o.oy ?? 8) - o.solid[1] / 2, o.solid[0], o.solid[1]); walls.add(z); objs.push(z); }
+      if (o.label) RR.Interact.add(scene, img, { label: o.label, range: o.range ?? 26, onUse: o.onUse });
+      if (o.light) objs.push(RR.Lights.add(scene, { x, y: y - 4 }, o.light));
+      return img;
+    };
+    put('interior/desk', LAYOUT.desk, { solid: [28, 8], label: () => (b('clear') ? 'Plan the camp' : 'Plan the clearing'), onUse: () => RR.openScreen('Camp') });
+    if (!b('clear')) {
+      LAYOUT.rubble.forEach(([dx, dy, k]) => put(`camp/${k}`, [dx, dy], { solid: [14, 6] }));
+      return { objs, walls };
     }
-  },
-});
+    LAYOUT.banners.forEach((p) => put('camp/banner', p, { solid: [6, 4] }));
+    LAYOUT.stakes.forEach((p) => put('camp/stake', p, { solid: [6, 4] }));
+    // a real bonfire: rest, respawn, fast travel
+    put('camp/fire_ring', LAYOUT.fire, { flat: true, oy: 6 });
+    const [fx, fy] = at(LAYOUT.fire);
+    const fire = RR.spawners.bonfire?.(scene, { x: fx, y: fy, tx: s.tx, ty: s.ty, type: 'bonfire', ch: 'B' });
+    if (fire) objs.push(fire);
+    if (b('stash')) put(X('strongbox'), LAYOUT.stash, { solid: [14, 6], label: 'Open the stash', onUse: () => RR.openScreen('Stash') });
+    if (b('forge')) {
+      put('interior/forge', LAYOUT.forge, { anim: true, solid: [28, 10], label: 'Use the forge', onUse: () => RR.openScreen('Crafting', { station: 'forge' }), light: { radius: 56, color: 0xff8a3a, intensity: 0.9, flicker: 'fire' } });
+      put('interior/anvil', LAYOUT.anvil, { solid: [14, 6] });
+    }
+    if (b('alembic')) put(X('alembic'), LAYOUT.alembic, { anim: true, solid: [14, 6], label: 'Use the alembic', onUse: () => RR.openScreen('Crafting', { station: 'alchemy' }), light: { radius: 34, color: 0x7ad040, intensity: 0.7, flicker: 'magic' } });
+    if (b('garden')) put('camp/garden', LAYOUT.garden, { flat: true, label: () => (C.gardenReady() ? 'Harvest the herbs' : 'The herbs are growing'), onUse: () => C.harvest() });
+    if (b('trophies')) {
+      put('camp/rack', LAYOUT.rack, { solid: [40, 6], label: 'Hang your trophies', onUse: () => { if (C.hangTrophies()) C.dirty = true; } });
+      const [rx, ry] = at(LAYOUT.rack);
+      Object.keys(RR.CAMP_TROPHIES).forEach((id, i) => { if (C.S().trophies[id] && scene.textures.exists(`items/trophies/${id}`)) objs.push(scene.add.image(rx - 10 + i * 10, ry - 11, `items/trophies/${id}`).setDepth(ry + 8)); });
+    }
+    if (b('beds')) {
+      put('camp/tent', LAYOUT.tents[0], { solid: [30, 10], label: 'Sleep until morning', onUse: () => C.sleep(scene) });
+      put('camp/tent_b', LAYOUT.tents[1], { solid: [30, 10] });
+      const CO = RR.ns('companions', {});
+      Object.entries(RR.COMPANIONS || {}).filter(([id]) => CO.recruited?.[id] && CO.active !== id).forEach(([id, d], i) => {
+        const p = LAYOUT.mates[i];
+        if (!p || !d.npc || !RR.NPCS?.[d.npc]) return;
+        const [x, y] = at(p), npc = new RR.NPC(scene, x, y, d.npc);
+        (scene.npcs = scene.npcs || []).push(npc); objs.push(npc);
+      });
+    }
+    return { objs, walls };
+  };
+  const clear = (scene) => {
+    const c = scene._camp;
+    if (!c) return;
+    c.objs.forEach((o) => { RR.Interact.remove?.(o); if (scene.npcs) scene.npcs = scene.npcs.filter((n) => n !== o); o.destroy?.(); });
+    c.walls.destroy(true);
+    scene._camp = null;
+  };
+  const make = (scene) => {
+    clear(scene);
+    scene._camp = build(scene);
+    scene._camp.col = scene.physics.add.collider(scene.player, scene._camp.walls);
+    scene.campSite = scene._camp.objs[0];
+  };
+  RR.addWorldPlugin({
+    name: 'camp-site',
+    create(scene) { if (scene.scene.key === 'World') make(scene); },
+    update(scene) {
+      if (scene.scene.key !== 'World' || !RR.Camp.dirty || RR.UIKit.stack.length || scene.sys.isPaused()) return;
+      RR.Camp.dirty = false;
+      scene._camp?.col?.destroy();
+      make(scene);
+    },
+  });
+}

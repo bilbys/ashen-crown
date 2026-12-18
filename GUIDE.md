@@ -231,15 +231,16 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 **Your camp**
 
-1. **Find the old ruin.** It stands in the wild land just west of Hollowmere, on the way to the Ashen Wood. The Atlas marks it as *Old Ruin*.
-2. **Plan at the desk.** Inside, the desk in the corner shows every project with its cost in gold and materials. Clear the rubble first; after that, build the rest in any order:
-   - **Clear the rubble:** a fire you can rest by to heal fully.
+1. **Find the clearing.** It lies in Hollowmere's own land, just outside the west gate of the town. The Atlas marks it as *Old Ruin*, and later as *Your Camp*.
+2. **Plan at the table.** The planning table in the clearing shows every project with its cost in gold and materials. Clear the rubble first; after that, build the rest in any order:
+   - **Clear the rubble:** builds a bonfire. Rest at it to heal fully; it becomes the fire you wake at when you fall, and you can fast travel to it from the Atlas.
    - **Stash chest:** 40 slots for what you do not want to carry. Click an item to move it between the stash and your satchel. Key items stay with you.
-   - **Forge:** craft arms and armour without walking to town.
+   - **Forge:** craft arms and armour without walking into town.
+   - **Alembic:** brew potions, bombs and oils, as at Nettle's.
    - **Garden:** every ten minutes, harvest two healing potions.
-   - **Trophy wall:** hang the trophies of great foes. Each gives a lasting bonus: the Ash Knight's helm +3 armor, the Bone Colossus's heart +10% critical damage, the Gaoler's shackle +12 health. If you beat one of them before this update, its trophy is already in your bag.
-   - **Beds:** sleep until morning and wake *Well Rested* (more stamina and a lighter step for 10 minutes). Companions you have recruited but are not travelling with wait here.
-3. **Watch it grow.** Each project changes the room, and once the rubble is cleared the ruin outside becomes a small house with a lamp.
+   - **Trophy rack:** hang the trophies of great foes. Each gives a lasting bonus: the Ash Knight's helm +3 armor, the Bone Colossus's heart +10% critical damage, the Gaoler's shackle +12 health.
+   - **Tents:** sleep until morning and wake *Well Rested* (more stamina and a lighter step for 10 minutes). Companions you have recruited but are not travelling with wait by the fire.
+3. **Watch it grow.** Everything is built in the open, right where you stand, as soon as you close the plans.
 
 ---
 

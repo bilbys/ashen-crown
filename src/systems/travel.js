@@ -25,7 +25,12 @@
       out.push({ id: `${region}:${lx},${ly}`, scene: 'World', region, interior: null, x: tx * T + T / 2, y: ty * T + T / 2, wx: tx, wy: ty,
         name: landmark(region, lx, ly), sub: RR.regions[region].name });
     });
+    if (RR.Camp?.built('clear')) { // your camp's bonfire (v0.35), in the open west of Hollowmere
+      const s = RR.Camp.site();
+      out.push({ id: 'camp:fire', scene: 'World', region: 'hollowmere', interior: null, x: s.tx * T + T / 2, y: s.ty * T + T / 2, wx: s.tx, wy: s.ty, name: 'Your Camp', sub: 'Hollowmere' });
+    }
     Object.entries(RR.interiors).forEach(([id, def]) => {
+      if (id === 'camp') return; // the old camp interior is not used since v0.35
       const o = def.exitTo && RR.regionOrigin(def.exitTo.region);
       if (!o) return;
       firesIn(def.map.replace(/\r/g, '').split('\n').filter((l) => l.length)).forEach(({ tx, ty }) => out.push({
@@ -134,6 +139,7 @@
   RR.bus.on('boss:start', (e = {}) => { boss = e.enemy || null; });
   RR.bus.on('boss:end', () => { boss = null; });
   RR.bus.on('world:ready', () => { boss = null; fight = null; });
+  ['camp:built', 'game:loaded', 'game:new'].forEach((e) => RR.bus.on(e, () => { catalog = null; }));
   RR.bus.on('bonfire:rest', ({ x, y, scene } = {}) => {
     const f = scene && fireAt(scene.scene.key, scene.isInterior ? scene.interiorId : null, x, y);
     if (!f || f.lit) return;

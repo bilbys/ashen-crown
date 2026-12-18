@@ -89,6 +89,9 @@ RR.addWorldPlugin({
       // ease over region borders and weather changes
       scene._dark = scene._dark == null ? alpha : scene._dark + (alpha - scene._dark) * Math.min(1, delta / 900);
       alpha = Math.min(0.84, scene._dark);
+    } else if (RR.dungeons[scene.dungeonId]?.biomeAt) { // a land of biomes: ease over their seams too
+      scene._dark = scene._dark == null ? alpha : scene._dark + (alpha - scene._dark) * Math.min(1, delta / 900);
+      alpha = scene._dark;
     }
     scene._darkA = alpha;
     const lit = time - scene._flashUntil; // a flash lifts the dark at once and lets it settle back

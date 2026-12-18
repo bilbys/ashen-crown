@@ -20,7 +20,7 @@ RR.tierAt = (scene, x, y) => {
 RR.dangerAt = (scene, x, y) => {
   let d = 0;
   try {
-    const p = scene?.dungeonId ? RR.dungeons?.[scene.dungeonId] : RR.regions?.[RR.regionAt?.(x, y)];
+    const p = scene?.dungeonId ? RR.dungeons?.[scene.regionIdAt?.(x, y) || scene.dungeonId] : RR.regions?.[RR.regionAt?.(x, y)];
     d = p ? p.danger ?? p.tier : 0;
   } catch (e) { d = 0; }
   return Math.max(1, d || 1);

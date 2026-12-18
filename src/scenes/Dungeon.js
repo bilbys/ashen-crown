@@ -11,6 +11,8 @@ RR.Dungeon = RR.registerScene(class extends RR.World {
   }
 
   create(data = {}) {
+    const al = RR.dungeons[data.id]?.alias; // a part of a bigger land (the old underworld lands): go there, at its start
+    if (al) data = { ...data, id: al, spawnAt: RR.dungeons[data.id].spawnAt?.() || data.spawnAt };
     this.dungeonId = RR.dungeons[data.id] ? data.id : Object.keys(RR.dungeons)[0];
     this.isDungeon = true;
     const def = RR.dungeons[this.dungeonId];
@@ -58,7 +60,8 @@ RR.Dungeon = RR.registerScene(class extends RR.World {
     this.safe('dungeon dressing', () => RR.Depths.dressDungeon(this, this.dungeonId, def)); // walls, floors, windows
   }
 
-  regionIdAt() { return this.dungeonId; }
+  // a land of biomes (def.biomeAt) reports the biome under you: its name, darkness, grade, ambient and danger
+  regionIdAt(x) { const d = RR.dungeons[this.dungeonId]; return d?.biomeAt ? d.biomeAt(Math.floor(x / RR.TILE)) : this.dungeonId; }
 
   leaveDungeon() {
     RR.Interact.locked = true;

@@ -220,10 +220,24 @@ const collapse = {
 };
 
 const buildVael = () => class Vael extends base() {
+  // Pim's secret (v0.38): carry Wren's name into his fire and he is only a borrowed light, a quarter weaker
+  constructor(scene, x, y, type, opts) {
+    super(scene, x, y, type, opts);
+    if (RR.Inventory?.count?.('wrens_name') > 0) { this.named = true; this.maxHp = Math.round(this.maxHp * 0.75); this.hp = this.maxHp; this.maxPoise *= 0.75; this.poise = this.maxPoise; }
+  }
+  update(time, delta) {
+    if (this.named && this.engaged && !this.saidName) {
+      this.saidName = true;
+      RR.FX.callout(this.scene, this.x, this.y - 140, 'WREN', 0xa8d0ff);
+      RR.worldMessage?.(this.scene, this.x, this.y - 120, 'You say her name. The Black Sun flinches.', '#a8d0ff');
+      RR.FX.ring(this.scene, this.x, this.y - 60, { r0: 10, r1: 120, color: 0x6ab8ff, ms: 900 });
+    }
+    return this.updateVael(time, delta);
+  }
   moveToward() { this.setVelocity(0, 0); }
   chaseMove() { this.setVelocity(0, 0); }
   knockback() {}
-  update(time, delta) { if (this.dying) { this.setVelocity(0, 0); return; } super.update(time, delta); if (this.body) this.setVelocity(0, 0); this.frameHim(); }
+  updateVael(time, delta) { if (this.dying) { this.setVelocity(0, 0); return; } super.update(time, delta); if (this.body) this.setVelocity(0, 0); this.frameHim(); }
   // The camera leans up while he fights, so that all of him is in the picture.
   frameHim(off) {
     const c = this.scene?.cameras?.main, p = this.scene?.player;

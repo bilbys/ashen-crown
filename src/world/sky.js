@@ -51,8 +51,8 @@ const K = RR.Sky = {
       const o = RR.regionOrigin(this.BEAM.region);
       if (!o) return;
       scene._skyBeam = this.beam(scene, (o.tx + this.BEAM.tx) * T + 8, (o.ty + this.BEAM.ty) * T + 8);
-    } else if (scene.dungeonId === 'uw_sun') { // where Vael fell
-      const n = RR.UnderMaps.node('uw_sun', 'sun');
+    } else if (scene.dungeonId === 'uw_deep' && RR.state.world?.bossesKilled?.uw_vael) { // where Vael fell
+      const n = RR.UnderMaps.node('uw_deep', 'sun');
       scene._skyBeam = this.beam(scene, n.tx * T + 8, (n.ty + 3) * T + 8);
     }
   },

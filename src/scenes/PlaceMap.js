@@ -119,7 +119,7 @@ RR.PlaceMapScene = RR.registerScene(class extends Phaser.Scene {
       if (!e.boss || e.dead || !e.active || !seen(Math.floor(e.x / T), Math.floor(e.y / T))) return;
       marks.push({ at: at(e.x, e.y), kind: 'boss' });
     });
-    gs.children.list.forEach((o) => { if (o.npcId && o.active && o.visible !== false) marks.push({ at: at(o.x, o.y), kind: 'npc' }); });
+    gs.children.list.forEach((o) => { if (o.npcId && o.active && o.visible !== false && seen(Math.floor(o.x / T), Math.floor(o.y / T))) marks.push({ at: at(o.x, o.y), kind: 'npc' }); });
     if (gs.player) marks.push({ at: at(gs.player.x, gs.player.y), kind: 'you' });
     this.markG = this.add.graphics();
     this.at = at;

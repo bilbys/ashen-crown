@@ -279,13 +279,20 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 ## Part 15: The Underworld
 
 1. **Finish the main story.** When it ends, a portal opens in Hollowmere and Act V begins.
-2. **Cross the three lands:**
-   1. **The Cinder Shelf:** the entrance, where the new rules are introduced. Three soul chains lock its gate. Touch a chain, beat its keepers, and it breaks.
-   2. **The Bone Orchard:** home of Maur the Gaoler.
-   3. **The Black Sun:** home of Vael, the last and largest boss of the game.
+2. **One great land, three biomes.** The Underworld is a map of its own, about as wide as the overworld, laid out west to east. Each biome is larger than an overworld region, has its own light and colour, and its foes grow stronger the further east you go. Press **M** for its map.
+   1. **The Cinder Shelf** (danger 4.25): the way in. In its middle lies **Emberwick**, the town of the dead, lit by blue soul lamps. No torment rises inside it. There you meet:
+      - **Ossery Tallow**, the Lampwarden, who sends you after the three soul chains (west, north and east of town) that hold the **Chained Gate**. Touch a chain, beat its keepers, and it breaks.
+      - **Mother Cinder**, who sells soul draughts, runes and lanterns, and **Gharr** the bone-smith, who sells heavy arms.
+      - **The Mourner** at the soul well, who sings the names of the dead and knows there is one missing.
+   2. **The Bone Orchard** (danger 4.5), past the Chained Gate: grey groves, mills and cells. At its far end Maur the Gaoler holds his yard, a mid boss and a stat check: if he is too hard, you are not ready for what lies beyond. His death opens the **Gaoler's Gate**.
+   3. **The Black Sun** (danger 4.75): a long stair down to Vael, the last and largest boss of the game.
+   - Bonfires: at the way in, in Emberwick, at the start of the Orchard, at the start of the Black Sun, and on the brink before Vael.
+   - The gates are walls of fire. You cannot pass one until it opens.
 3. **Keep your torment down.** A torment meter rises the whole time you are below, and faster when you are hit. Kills, blue ward fires and the bonfire calm it. If it reaches the top, the Pit sends hunters after you.
 4. **Mind the vents.** Glowing cracks in the ground blow a pillar of fire a second later. The fire burns foes too, so lure them over the cracks.
 5. **Beat Vael.** He drops the Crown of the Black Sun, and the story goes on above.
+
+> **A secret (spoilers):** not every wall in Emberwick is a wall. Somewhere in the west of town a lost child waits who cannot remember her name. Her questline, *The Name Under the Ash* and *Wren*, has no marker until you find her. Finish it and Vael is a quarter weaker for it, and the child gives you **Wren's Lantern**, a legendary off-hand lantern.
 
 ---
 

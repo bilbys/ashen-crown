@@ -45,8 +45,8 @@ RR.Depths = (() => {
     return tex;
   };
   // Small pieces packed left to right into one texture. add(w, h, draw(ctx, x, y)) -> frame name.
-  const atlas = (scene) => {
-    const tex = canvas(scene, 'atlas', 512, 512), ctx = tex.getContext();
+  const atlas = (scene, part = 'atlas') => {
+    const tex = canvas(scene, part, 512, 512), ctx = tex.getContext();
     let x = 0, y = 0, rowH = 0, n = 0;
     return { key: tex.key, done: () => tex.refresh(), add(w, h, draw) {
       if (x + w > 512) { x = 0; y += rowH + 1; rowH = 0; }
@@ -66,12 +66,12 @@ RR.Depths = (() => {
   // An image that turns see-through while the player stands behind it. base: the y where it meets the ground.
   const fading = (scene, i, base) => { scene._depths.fade.push({ i, x0: i.x - i.displayOriginX, y0: i.y - i.displayOriginY, w: i.width, h: i.height, base }); return i; };
   // Wall lips: runs of up to 4 cells that share one image. has(x, y) -> draw this cell's lip; alone(x, y) -> its own image.
-  const lips = (scene, A, has, alone, draw, h) => {
-    const { width, height } = scene.world, found = [];
-    for (let y = 1; y < height; y++) for (let x = 0; x < width; x++) {
+  const lips = (scene, A, has, alone, draw, h, X0 = 0, Y0 = 0, X1 = scene.world.width, Y1 = scene.world.height) => {
+    const found = [];
+    for (let y = Math.max(1, Y0); y < Y1; y++) for (let x = X0; x < X1; x++) {
       if (!has(x, y)) continue;
       let n = 1;
-      if (!alone(x, y)) while (n < 4 && x + n < width && has(x + n, y) && !alone(x + n, y)) n++;
+      if (!alone(x, y)) while (n < 4 && x + n < X1 && has(x + n, y) && !alone(x + n, y)) n++;
       const frame = A.add(n * T, h, (ctx, ax, ay) => { for (let k = 0; k < n; k++) draw(ctx, x + k, y, ax + k * T, ay); });
       const i = fading(scene, place(scene, x * T, y * T - h, A.key, frame, y * T + 300), y * T);
       found.push({ x, y, i });
@@ -82,8 +82,12 @@ RR.Depths = (() => {
 
   // ================================================================ dungeons
   const dressDungeon = (scene, id, def) => {
-    const W = img(scene, `dungeon/${id}/walls`), F = img(scene, `dungeon/${id}/floor`), C = THEMES[id] || THEMES.duskhold_cathedral;
-    if (!W || !F) return;
+    // sheets: one pair for the dungeon, or (def.sheetAt(x, y) -> land id) one pair per biome of a big land (v0.38)
+    const sheet = (k) => ({ W: img(scene, `dungeon/${k}/walls`), F: img(scene, `dungeon/${k}/floor`) });
+    const base = sheet(id), kinds = {}, C = THEMES[id] || THEMES[def.theme] || THEMES.duskhold_cathedral;
+    const S = def.sheetAt ? (x, y) => { const k = def.sheetAt(x, y); if (!kinds[k]) { const q = sheet(k); kinds[k] = q.W && q.F ? q : base; } return kinds[k]; } : () => base;
+    if (!def.sheetAt && (!base.W || !base.F)) return;
+    const big = !!def.chunked;
     const st = start(scene), { rows, width, height } = scene.world, low = RR.lowFx();
     const at = (x, y) => (rows[y] || '')[x];
     const isWall = (x, y) => { const ch = at(x, y); return ch === undefined || '&tGQ'.includes(ch); };
@@ -101,7 +105,7 @@ RR.Depths = (() => {
 
     // ---- the wall art of one cell, drawn at (px, py)
     const wallCell = (ctx, x, y, px, py) => {
-      const p = part(x, y);
+      const p = part(x, y), W = S(x, y).W;
       if (p === 'top') {
         stamp(ctx, W, hash(x, y, 1) < 0.16 ? 4 + Math.floor(hash(x, y, 2) * 4) : Math.floor(hash(x, y, 2) * 4), 0, px, py);
         const same = (dx, dy) => part(x + dx, y + dy) === 'top';
@@ -122,14 +126,13 @@ RR.Depths = (() => {
     };
 
     // ---- floors
-    const gTex = canvas(scene, 'ground', width * T, height * T), g = gTex.getContext();
     const channel = new Set();
     (C.channels || []).forEach(([x0, y0, x1, y1]) => {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!isWall(x, y) && kind(x, y) === '@' && at(x, y) !== '?') channel.add(x + ',' + y);
     });
-    const worn = wornPath(rows, isWall);
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      const ch = at(x, y), secret = ch === 'G' || ch === 'Q';
+    const worn = big ? new Set() : wornPath(rows, isWall);
+    const paintGround = (g, X0, Y0, X1, Y1) => { for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
+      const ch = at(x, y), secret = ch === 'G' || ch === 'Q', F = S(x, y).F;
       if ((isWall(x, y) && !secret) || ch === '<' || ch === 'ѵ' || ch === 'ѫ') continue; // open sky and bridges: src/world/sky.js
       const px = x * T, py = y * T, k = secret ? '@' : kind(x, y), h = hash(x, y, 4), h2 = hash(x, y, 5);
       const floor = () => {
@@ -160,22 +163,26 @@ RR.Depths = (() => {
       if (isWall(x, y - 1)) stamp(g, F, 4, 4, px, py);
       if (isWall(x - 1, y)) stamp(g, F, 5, 4, px, py);
       if (isWall(x + 1, y)) stamp(g, F, 6, 4, px, py);
-    }
+    } };
+    const gTex = big ? null : canvas(scene, 'ground', width * T, height * T), g = gTex?.getContext();
+    if (!big) paintGround(g, 0, 0, width, height);
 
     // ---- walls
-    const wTex = canvas(scene, 'walls', width * T, height * T), w = wTex.getContext();
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const wTex = big ? null : canvas(scene, 'walls', width * T, height * T), w = wTex?.getContext();
+    const paintWallCells = (w, X0, Y0, X1, Y1) => { for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
       if (isWall(x, y) && at(x, y) !== 'G' && at(x, y) !== 'Q') wallCell(w, x, y, x * T, y * T);
-    }
+    } };
+    if (!big) paintWallCells(w, 0, 0, width, height);
 
     // ---- what hangs on the walls. Columns used by the dungeon's own decor, torches and secrets stay free.
     const taken = new Set();
-    const beam = (k, x, y) => { // light from a window, on the floor in front of it
+    const beam = (k, x, y, gc = g) => { // light from a window, on the floor in front of it
       const s = img(scene, `dungeon/light/${k}`);
       if (!s) return;
-      g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6;
-      g.drawImage(s, Math.round(x - s.width / 2), y);
-      g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      if (!gc) return;
+      gc.globalCompositeOperation = 'lighter'; gc.globalAlpha = 0.6;
+      gc.drawImage(s, Math.round(x - s.width / 2), y);
+      gc.globalCompositeOperation = 'source-over'; gc.globalAlpha = 1;
     };
     (def.decor || []).forEach((d) => {
       const s = img(scene, d.key);
@@ -185,7 +192,7 @@ RR.Depths = (() => {
       if (d.key.endsWith('rose_window')) beam('rose', (d.tx + 0.5) * T, (d.ty + 1) * T);
     });
     let sconces = 0;
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const paintHangings = (w, g, X0, Y0, X1, Y1) => { for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) {
       if (part(x, y) !== 'lo' || at(x, y) !== '&' || taken.has(`${x},${y}`)) continue;
       const tall = isWall(x, y - 1) && at(x, y - 1) === '&', cx = x * T + 8;
       const below = RR.LEGEND[at(x, y + 1)];
@@ -193,7 +200,7 @@ RR.Depths = (() => {
         const s = img(scene, `dungeon/props/${C.glass}`);
         if (!s) continue;
         if (tall) w.drawImage(s, x * T, (y - 1) * T); else w.drawImage(s, 0, 3, T, 13, x * T, y * T + 2, T, 13);
-        beam(C.light, cx, (y + 1) * T);
+        beam(C.light, cx, (y + 1) * T, g);
         if (!low || x % 8 === 1) RR.Lights.add(scene, { x: cx, y: y * T + 26 }, { radius: 32, color: C.glass === 'window' ? 0x7a8aff : 0xb02828, intensity: 0.6, flicker: 'magic' });
         continue;
       }
@@ -204,32 +211,37 @@ RR.Depths = (() => {
       const name = C.pool[Math.floor(hash(x, y, 9) * C.pool.length)], s = img(scene, `dungeon/props/${name}`);
       if (!s || (name === 'sconce' && sconces >= MAX_SCONCES)) continue;
       w.drawImage(s, x * T, (y - 1) * T);
-      if (name === 'sconce') { sconces++; if (!low) RR.Lights.add(scene, { x: cx, y: y * T }, { radius: 34, color: C.sconce, intensity: 0.7, flicker: 'fire' }); }
+      if (name === 'sconce') { sconces++; if (!low && !big) RR.Lights.add(scene, { x: cx, y: y * T }, { radius: 34, color: C.sconce, intensity: 0.7, flicker: 'fire' }); }
+    } };
+    if (!big) {
+      paintHangings(w, g, 0, 0, width, height);
+      gTex.refresh(); wTex.refresh();
+      place(scene, 0, 0, gTex.key, undefined, 0.55);
+      place(scene, 0, 0, wTex.key, undefined, 0.95);
     }
-    gTex.refresh(); wTex.refresh();
-    place(scene, 0, 0, gTex.key, undefined, 0.55);
-    place(scene, 0, 0, wTex.key, undefined, 0.95);
 
     // ---- lips: a wall is taller than its footprint, so its top edge covers the feet of whoever stands behind it
     const A = atlas(scene);
-    const found = lips(scene, A, (x, y) => isWall(x, y) && !isWall(x, y - 1) && at(x, y - 1) !== '<', (x, y) => at(x, y) === 'Q', (ctx, x, y, ax, ay) => {
-      const draw = (n) => ctx.drawImage(W, n * T, 4 * T + 8, T, 8, ax, ay, T, 8);
+    const lipHas = (x, y) => isWall(x, y) && !isWall(x, y - 1) && at(x, y - 1) !== '<', lipAlone = (x, y) => at(x, y) === 'Q';
+    const lipDraw = (ctx, x, y, ax, ay) => {
+      const draw = (n) => ctx.drawImage(S(x, y).W, n * T, 4 * T + 8, T, 8, ax, ay, T, 8);
       draw(Math.floor(hash(x, y, 10) * 4));
       if (!isWall(x - 1, y)) draw(4);
       if (!isWall(x + 1, y)) draw(5);
-    }, 8);
+    };
+    const found = big ? [] : lips(scene, A, lipHas, lipAlone, lipDraw, 8);
 
     // ---- secrets: a fake wall is the very same wall art; a cracked one adds its cracks, and leaves a ragged gap
     const cellFrame = (s) => A.add(T, T, (ctx, ax, ay) => wallCell(ctx, s.tx, s.ty, ax, ay));
     (scene._fakeWalls || []).forEach((f) => f.img.setTexture(A.key, cellFrame(f.s)));
     scene.world.spawns.filter((s) => s.ch === 'Q').forEach((s) => {
       const c = (scene._crackedWalls || []).find((q) => q.s === s && !q.broken), through = !isWall(s.tx, s.ty + 1); // through: the gap runs north-south
-      const gap = A.add(T, T, (ctx, ax, ay) => (through ? [[6, 4], [7, 4]] : [[2, 5], [3, 5]]).forEach(([cx, cy]) => stamp(ctx, W, cx, cy, ax, ay)));
+      const gap = A.add(T, T, (ctx, ax, ay) => (through ? [[6, 4], [7, 4]] : [[2, 5], [3, 5]]).forEach(([cx, cy]) => stamp(ctx, S(s.tx, s.ty).W, cx, cy, ax, ay)));
       const lip = found.find((q) => q.x === s.tx && q.y === s.ty)?.i;
       const open = () => { lip?.setVisible(false); st.fade = st.fade.filter((q) => q.i !== lip); place(scene, s.tx * T, s.ty * T, A.key, gap, 2.9); };
       if (!c) { open(); return; }
       const wall = place(scene, s.tx * T, s.ty * T, A.key, cellFrame(s), 0.96);
-      c.cracks.setTexture(A.key, A.add(T, T, (ctx, ax, ay) => stamp(ctx, W, part(s.tx, s.ty) === 'top' ? 1 : 0, 5, ax, ay)));
+      c.cracks.setTexture(A.key, A.add(T, T, (ctx, ax, ay) => stamp(ctx, S(s.tx, s.ty).W, part(s.tx, s.ty) === 'top' ? 1 : 0, 5, ax, ay)));
       st.cracked.push({ x: s.x, y: s.y, open: () => { wall.setVisible(false); open(); } });
     });
     A.done();
@@ -248,8 +260,51 @@ RR.Depths = (() => {
       } else if (ch === '>' && pews) {
         const l = at(x - 1, y) === '>', r = at(x + 1, y) === '>';
         place(scene, x * T, bottom - 24, bk, `c${l && r ? 1 : l ? 2 : r ? 0 : 3}`, bottom - 2);
-      } else if (ch === '>' && tile) g.drawImage(tile, x * T, y * T);
+      } else if (ch === '>' && tile && g) g.drawImage(tile, x * T, y * T);
     }));
+
+    // ---- a big land (def.chunked): painted in chunks round the player as they walk, far chunks let go
+    if (big) {
+      const CH = 32, loaded = new Map(), M = 96;
+      const make = (cx, cy) => {
+        const X0 = cx * CH, Y0 = cy * CH, X1 = Math.min(width, X0 + CH), Y1 = Math.min(height, Y0 + CH), tag = `${cx}_${cy}`;
+        const gT = canvas(scene, `g_${tag}`, (X1 - X0) * T, (Y1 - Y0) * T), gc = gT.getContext();
+        gc.save(); gc.translate(-X0 * T, -Y0 * T); paintGround(gc, X0, Y0, X1, Y1); gc.restore();
+        const wT = canvas(scene, `w_${tag}`, (X1 - X0) * T, (Y1 - Y0) * T), wc = wT.getContext();
+        wc.save(); wc.translate(-X0 * T, -Y0 * T); paintWallCells(wc, X0, Y0, X1, Y1); paintHangings(wc, null, X0, Y0, X1, Y1); wc.restore();
+        gT.refresh(); wT.refresh();
+        const LA = atlas(scene, `a_${tag}`), lf = lips(scene, LA, lipHas, lipAlone, lipDraw, 8, X0, Y0, X1, Y1);
+        LA.done();
+        loaded.set(tag, { keys: [gT.key, wT.key, LA.key], imgs: [place(scene, X0 * T, Y0 * T, gT.key, undefined, 0.55), place(scene, X0 * T, Y0 * T, wT.key, undefined, 0.95), ...lf.map((q) => q.i)] });
+      };
+      const drop = (tag) => {
+        const c = loaded.get(tag), gone = new Set(c.imgs);
+        c.imgs.forEach((i) => i.destroy());
+        st.images = st.images.filter((i) => !gone.has(i)); st.fade = st.fade.filter((q) => !gone.has(q.i));
+        c.keys.forEach((k) => { if (scene.textures.exists(k)) scene.textures.remove(k); });
+        st.keys = st.keys.filter((k) => !c.keys.includes(k));
+        loaded.delete(tag);
+      };
+      // all = paint every missing chunk now (the first frame); else one a frame
+      st.stream = (all) => {
+        const p = scene.player;
+        if (!p) return;
+        const hw = RR.VIEW_W / 2 + M, hh = RR.VIEW_H / 2 + M, span = CH * T;
+        const cx0 = Math.max(0, Math.floor((p.x - hw) / span)), cx1 = Math.floor(Math.min(width * T - 1, p.x + hw) / span);
+        const cy0 = Math.max(0, Math.floor((p.y - hh) / span)), cy1 = Math.floor(Math.min(height * T - 1, p.y + hh) / span);
+        const want = new Set(), here = `${Math.floor(p.x / span)}_${Math.floor(p.y / span)}`;
+        if (!loaded.has(here)) all = true; // a jump (a fire, a fall): paint the view at once
+        for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) want.add(`${cx}_${cy}`);
+        let made = 0;
+        for (const tag of want) if (!loaded.has(tag) && (all || made < 1)) { const [cx, cy] = tag.split('_').map(Number); make(cx, cy); made++; }
+        loaded.forEach((c, tag) => { // let go of chunks well out of sight
+          const [cx, cy] = tag.split('_').map(Number);
+          if (cx < cx0 - 1 || cx > cx1 + 1 || cy < cy0 - 1 || cy > cy1 + 1) drop(tag);
+        });
+      };
+      st.chunks = loaded;
+      st.stream(true);
+    }
   };
 
   // Cells along the shortest walk from the stairs to each boss and altar: the floor there is polished by feet.
@@ -381,6 +436,7 @@ RR.Depths = (() => {
     update(scene) {
       const st = scene._depths, p = scene.player;
       if (!st || !p) return;
+      st.stream?.();
       const cam = scene.cameras.main, vx = cam.scrollX, vy = cam.scrollY;
       for (const f of st.fade) {
         const seen = f.x0 < vx + RR.VIEW_W && f.x0 + f.w > vx && f.y0 < vy + RR.VIEW_H && f.y0 + f.h > vy;

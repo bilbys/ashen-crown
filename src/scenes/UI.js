@@ -71,7 +71,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.featQueue = []; this.featBox = null;
     this.listen('feat:earned', (e) => { if (e?.feat) { this.featQueue.push(e.feat); this.nextFeat(); } });
     // every save shows a small quiet mark in the bottom right corner
-    this.savedMark = K.text(this, RR.VIEW_W - 6, RR.VIEW_H - 27, 'Saved', { font: 'small', color: K.colors.boneDim, align: 'right', fx: 'outline' }).setAlpha(0).setDepth(50);
+    this.savedMark = K.text(this, RR.VIEW_W - 6, RR.VIEW_H - 12, 'Saved', { font: 'small', color: K.colors.boneDim, align: 'right', fx: 'outline' }).setAlpha(0).setDepth(50);
     this.listen('save:done', () => {
       this.tweens.killTweensOf(this.savedMark);
       this.tweens.chain({ targets: this.savedMark, tweens: [{ alpha: 0.9, duration: 200 }, { alpha: 0, duration: 600, delay: 1400 }] });
@@ -135,17 +135,19 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
   // ------------------------------------------------------------ vitals (top-left)
   buildVitals() {
     const K = RR.UIKit, C = K.colors;
+    // Health lives in the orb of the bottom dock (buildDock); this bar stays as the data holder, hidden.
     this.hpBar = K.bar(this, 26, 6, 116, 12, { frame: 'ui/bar_frame', color: C.hp, ghostColor: C.hpGhost });
-    this.staBar = K.bar(this, 26, 17, 86, 9, { frame: 'ui/bar_frame_small', color: C.stamina, ghostColor: 0xe8e0a8 });
+    this.hpBar.setVisible?.(false); this.hpBar.container?.setVisible(false);
+    this.staBar = K.bar(this, 26, 8, 100, 9, { frame: 'ui/bar_frame_small', color: C.stamina, ghostColor: 0xe8e0a8 });
     this.rollPips = this.add.graphics();
     this.portrait = this.add.image(17, 17, 'characters/player_idle', 0);
     this.portraitKey = 'characters/player_idle';
     this.framePortrait();
-    this.hpText = K.text(this, 145, 9, '', { font: 'small', color: C.muted, fx: 'outline' });
-    this.manaBar = K.bar(this, 26, 25, 72, 9, { frame: 'ui/bar_frame_small', color: C.mana, ghostColor: 0xa8c8f0 });
+    this.hpText = K.text(this, 145, 9, '', { font: 'small', color: C.muted, fx: 'outline' }).setVisible(false);
+    this.manaBar = K.bar(this, 26, 18, 80, 9, { frame: 'ui/bar_frame_small', color: C.mana, ghostColor: 0xa8c8f0 });
     this.manaBar.setVisible(false);
-    this.coin = this.add.image(31, 29, 'ui/icon_coin').setOrigin(0);
-    this.goldText = K.text(this, 41, 29, '0', { color: C.goldHi, fx: 'outline' });
+    this.coin = this.add.image(31, 20, 'ui/icon_coin').setOrigin(0);
+    this.goldText = K.text(this, 41, 20, '0', { color: C.goldHi, fx: 'outline' });
     this.add.image(2, 2, 'ui/medallion').setOrigin(0);
     this.portrait.setDepth(1);
   }
@@ -165,11 +167,10 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.levelText = K.text(this, 17, 32, '1', { font: 'small', color: C.goldHi, align: 'center', fx: 'none' }).setDepth(3);
     this.pointMark = K.text(this, 17, 41, 'K ▲', { font: 'small', color: C.goldHi, align: 'center', fx: 'outline' }).setDepth(3).setVisible(false);
     this.tweens.add({ targets: this.pointMark, alpha: 0.35, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.xpG = this.add.graphics();
     this.xpShown = -1; this.xpFlash = 0;
-    this.xpText = K.text(this, Math.round(RR.VIEW_W / 2) - 52, RR.VIEW_H - 35, '', { font: 'small', color: C.goldHi, align: 'right', fx: 'outline' }).setAlpha(0);
+    this.xpText = K.text(this, Math.round(RR.VIEW_W / 2) - 26, RR.VIEW_H - 44, '', { font: 'small', color: C.goldHi, align: 'right', fx: 'outline' }).setAlpha(0);
     this.xpSum = 0;
-    this.levelBanner = this.add.container(RR.VIEW_W / 2, 222).setAlpha(0).setDepth(45);
+    this.levelBanner = this.add.container(RR.VIEW_W / 2, RR.VIEW_H - 58).setAlpha(0).setDepth(45);
   }
 
   refreshLevel() {
@@ -190,18 +191,19 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.tweens.add({ targets: this.xpText, alpha: 0, delay: 1300, duration: 500, onComplete: () => { this.xpSum = 0; } });
   }
 
+  // XP: a thin gold ring around the health orb, filling clockwise from the top.
   drawXp(delta) {
     const P = RR.Progress;
-    if (!P) return;
-    const W = 97, x = Math.round((RR.VIEW_W - W) / 2), y = RR.VIEW_H - 33, want = P.need ? P.xp / P.need : 1;
+    if (!P || !this.orb) return;
+    const want = P.need ? P.xp / P.need : 1;
     if (this.xpShown < 0 || want < this.xpShown) this.xpShown = want; // fresh HUD, or a new level began
     if (this.xpShown === want && this.xpFlash <= 0 && this._xpDrawn) return;
     this.xpShown = Math.min(want, this.xpShown + delta / 1600);
     this.xpFlash = Math.max(0, this.xpFlash - delta / 600);
     this._xpDrawn = true;
-    const g = this.xpG.clear(), w = Math.round((W - 2) * this.xpShown);
-    g.fillStyle(0x0d0a10, 0.9).fillRect(x, y, W, 4).fillStyle(0x2a2630, 1).fillRect(x + 1, y + 1, W - 2, 2);
-    g.fillStyle(0xc8a040, 1).fillRect(x + 1, y + 1, w, 2).fillStyle(0xfff4c8, 0.35 + 0.65 * this.xpFlash).fillRect(x + 1, y + 1, w, 1);
+    const D = this.dockGeom(), g = this.xpG.clear(), a0 = -Math.PI / 2;
+    g.lineStyle(2, 0x1a1620, 0.9).beginPath().arc(D.cx + 0.5, D.oy + 0.5, 21.5, 0, Math.PI * 2).strokePath();
+    if (this.xpShown > 0) g.lineStyle(2, this.xpFlash > 0 ? 0xfff4c8 : 0xe0b84a, 1).beginPath().arc(D.cx + 0.5, D.oy + 0.5, 21.5, a0, a0 + Math.PI * 2 * this.xpShown).strokePath();
   }
 
   showLevelUp(e) {
@@ -236,7 +238,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     if (on === this.hasMana) return;
     this.hasMana = on;
     this.manaBar.setVisible(on);
-    const y = on ? 37 : 29;
+    const y = on ? 30 : 20;
     this.coin.y = y; this.goldText.y = y;
     this.refreshSets();
   }
@@ -248,14 +250,55 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     if (show && this.goldText.text !== String(g)) this.goldText.setText(String(g));
   }
 
-  // ------------------------------------------------------------ hotbar (bottom-centre)
+  // ------------------------------------------------------------ the dock (bottom-centre): hotbar sockets | health orb | spell sockets
+  // Art: assets/ui/dock/*.png (tools/make-dock-art.js). Keys sit on small tabs under each socket and follow RR.Keys.
+  dockGeom() {
+    const cx = Math.round(RR.VIEW_W / 2), H = RR.VIEW_H, SW = 24, gap = 2;
+    return { cx, H, SW, gap, oy: H - 22, sy: H - 31, left: cx - 25 - (4 * SW + 3 * gap), right: cx + 25 };
+  }
+  keyTab(x, y, label) { // a small plate with the key, centred on x
+    const K = RR.UIKit, t = K.text(this, 0, 0, label, { font: 'small', color: K.colors.goldHi, align: 'center', fx: 'none' });
+    const w = Math.max(9, t.width + 5), c = this.add.container(Math.round(x - w / 2), y);
+    t.setPosition(Math.floor(w / 2), 1);
+    c.add([K.nine(this, 0, 0, w, 9, 'ui/dock/key_tab'), t]);
+    c.label = t;
+    return c;
+  }
   buildHotbar() {
-    const K = RR.UIKit;
-    const n = 4, S = 20, gap = 3, w = n * S + (n - 1) * gap + 8;
-    const x = Math.round((RR.VIEW_W - w) / 2), y = RR.VIEW_H - 29;
-    K.panel(this, x, y, w, 28, { style: 'pill' });
-    this.hot = [...Array(n)].map((_, i) => K.slot(this, x + 4 + i * (S + gap), y + 4).setKey(RR.Keys.label(`hot${i + 1}`)));
-    this.listen('keys:changed', () => { this.hot.forEach((s, i) => s.setKey(RR.Keys.label(`hot${i + 1}`))); this.spells?.forEach((o, i) => o.slot.setKey(RR.Keys.label(`spell${i + 1}`))); });
+    const K = RR.UIKit, D = this.dockGeom();
+    K.nine(this, D.left - 7, D.H - 34, D.right + 2 * D.SW + D.gap + 7 - (D.left - 7), 33, 'ui/dock/plate');
+    this.hotTabs = [];
+    this.hot = [0, 1, 2, 3].map((i) => {
+      const x = D.left + i * (D.SW + D.gap);
+      this.add.image(x, D.sy, 'ui/dock/socket').setOrigin(0);
+      const s = K.slot(this, x + 2, D.sy + 2);
+      this.hotTabs.push(this.keyTab(x + D.SW / 2, D.sy + 21, RR.Keys.label(`hot${i + 1}`)));
+      return s;
+    });
+    // the health orb
+    const o = this.orb = { x: D.cx - 16, y: D.oy - 16 };
+    this.add.image(o.x, o.y, 'ui/dock/orb_back').setOrigin(0);
+    this.orbFill = this.add.image(o.x, o.y, 'ui/dock/orb_fill').setOrigin(0);
+    this.add.image(o.x, o.y, 'ui/dock/orb_shine').setOrigin(0);
+    this.add.image(D.cx - 21, D.oy - 21, 'ui/dock/orb_frame').setOrigin(0);
+    this.xpG = this.add.graphics(); // the XP ring, just outside the frame
+    this.orbText = K.text(this, D.cx, D.oy - 3, '', { font: 'small', color: K.colors.bone, align: 'center', fx: 'outline' });
+    this.orbShown = -1;
+    this.listen('keys:changed', () => {
+      this.hotTabs.forEach((t, i) => t.destroy());
+      this.hotTabs = this.hot.map((s, i) => this.keyTab(s.x - 2 + D.SW / 2, D.sy + 21, RR.Keys.label(`hot${i + 1}`)));
+      this.spellTabs?.forEach((t) => t.destroy());
+      this.spellTabs = this.spells?.map((o, i) => { const t = this.keyTab(o.slot.x - 2 + D.SW / 2, D.sy + 21, RR.Keys.label(`spell${i + 1}`)); this.spellBox.add(t); return t; });
+    });
+  }
+
+  // Health in the orb: the liquid drains from the top; it throbs when low.
+  drawOrb(time, low) {
+    const f = this.maxHp > 0 ? Math.max(0, Math.min(1, this.hp / this.maxHp)) : 0, h = Math.round(32 * f);
+    if (h !== this.orbShown) { this.orbShown = h; this.orbFill.setCrop(0, 32 - h, 32, h); }
+    this.orbFill.setAlpha(low ? 0.75 + 0.25 * Math.sin(time / 130) : 1);
+    const str = String(Math.max(0, Math.ceil(this.hp)));
+    if (this.orbText.text !== str) this.orbText.setText(str);
   }
 
   refreshHotbar() {
@@ -280,15 +323,18 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
 
   // ------------------------------------------------------------ spell slots Q / R (right of the hotbar)
   buildSpells() {
-    const K = RR.UIKit, S = 20, gap = 3, w = 2 * S + gap + 8;
-    const x = Math.round((RR.VIEW_W - 97) / 2) + 97 + 4, y = RR.VIEW_H - 29;
+    const K = RR.UIKit, D = this.dockGeom();
     this.spellBox = this.add.container(0, 0).setVisible(false);
-    this.spellBox.add(K.panel(this, x, y, w, 28, { style: 'pill' }));
+    this.spellTabs = [];
     this.spells = ['spell1', 'spell2'].map((act, i) => {
-      const slot = K.slot(this, x + 4 + i * (S + gap), y + 4).setKey(RR.Keys.label(act));
+      const x = D.right + i * (D.SW + D.gap);
+      const sock = this.add.image(x, D.sy, 'ui/dock/socket').setOrigin(0);
+      const slot = K.slot(this, x + 2, D.sy + 2);
       const sweep = this.add.graphics().setPosition(slot.x, slot.y);
       const flash = this.add.graphics().setPosition(slot.x, slot.y);
-      this.spellBox.add([slot, sweep, flash]);
+      const tab = this.keyTab(x + D.SW / 2, D.sy + 21, RR.Keys.label(act));
+      this.spellTabs.push(tab);
+      this.spellBox.add([sock, slot, sweep, flash, tab]);
       return { slot, sweep, flash, cd: -1, def: null, dim: null };
     });
   }
@@ -365,7 +411,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this._rollKey = key;
     const C = RR.UIKit.colors, g = this.rollPips.clear();
     for (let i = 0; i < max; i++) {
-      const x = 116 + i * 6, y = 19;
+      const x = 130 + i * 6, y = 10;
       g.fillStyle(C.ink, 1).fillRect(x - 1, y - 1, 6, 7);
       g.fillStyle(0x3a3440, 1).fillRect(x, y, 4, 5);
       if (i < left) g.fillStyle(C.stamina, 1).fillRect(x, y, 4, 5).fillStyle(0xe8e0a8, 1).fillRect(x, y, 4, 1);
@@ -381,7 +427,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     let act = null;
     try { act = RR.Sets?.active?.() || null; } catch (e) { act = null; }
     act = act || this.setCounts || {};
-    let y = Math.max((this.hasMana ? 37 : 29) + 12, RR.Progress?.points > 0 ? 51 : 0); // clear of the skill point mark
+    let y = Math.max((this.hasMana ? 30 : 20) + 12, RR.Progress?.points > 0 ? 51 : 0); // clear of the skill point mark
     Object.entries(act).filter(([id, n]) => n > 0 && RR.SETS?.[id]).slice(0, 3).forEach(([id, n]) => {
       const set = RR.SETS[id], total = set.pieces?.length || 4;
       const steps = Object.keys(set.bonuses || {}).map(Number).filter((k) => k > 0);
@@ -413,17 +459,15 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
     this.tweens.chain({ targets: this.discovery, tweens: [{ alpha: 1, y: 86, duration: 500, ease: 'Quad.easeOut' }, { alpha: 0, duration: 900, delay: 2400 }] });
   }
 
-  // ------------------------------------------------------------ key hints (bottom-left, fade after a while)
+  // ------------------------------------------------------------ key hints (a column at the left, under the vitals; fade after a while)
   buildHints() {
     const K = RR.UIKit;
-    const c = this.add.container(5, RR.VIEW_H - 16);
-    let x = 0;
+    const c = this.add.container(5, 64);
+    let y = 0;
     [[RR.Keys.label('inventory'), 'Satchel'], [RR.Keys.label('atlas'), 'Atlas'], [RR.Keys.label('quests'), 'Quests'], [RR.Keys.label('skills'), 'Skills'], ['Esc', 'Menu']].forEach(([k, label]) => {
-      const cap = K.keycap(this, x, 0, k);
-      const t = K.text(this, x + cap.w + 3, 3, label, { font: 'small', color: K.colors.muted, fx: 'outline' });
-      c.add([cap, t]);
-      if (k === 'Esc') { const dx = RR.VIEW_W - 10 - (cap.w + 3 + t.width) - x; cap.x += dx; t.x += dx; return; } // bottom right: the hotbar starts where a fifth hint would go
-      x += cap.w + t.width + 9;
+      const cap = K.keycap(this, 0, y, k);
+      c.add([cap, K.text(this, cap.w + 3, y + 3, label, { font: 'small', color: K.colors.muted, fx: 'outline' })]);
+      y += 14;
     });
     this.tweens.add({ targets: c, alpha: 0, delay: 30000, duration: 2000 });
   }
@@ -527,7 +571,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
   }
 
   layoutToasts() {
-    let y = RR.VIEW_H - 20;
+    let y = RR.VIEW_H - 37; // above the dock
     for (let i = this.toasts.length - 1; i >= 0; i--) { y -= this.toasts[i].h + 1; this.toasts[i].y = y; }
   }
 
@@ -535,7 +579,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
   buildBoss() {
     const K = RR.UIKit;
     this.boss = this.add.container(0, 0).setDepth(120).setVisible(false);
-    const W = 232, x = Math.round((RR.VIEW_W - W) / 2), y = RR.VIEW_H - 48;
+    const W = 232, x = Math.round((RR.VIEW_W - W) / 2), y = RR.VIEW_H - 62;
     this.bossBar = K.bar(this, x, y, W, 15, { frame: 'ui/boss_frame', color: 0x9a1c18, ghostColor: K.colors.hpGhost });
     this.bossName = K.text(this, RR.VIEW_W / 2 + 6, y - 9, '', { color: K.colors.bone, align: 'center', fx: 'outline' });
     this.bossSkull = this.add.image(0, y - 5, 'ui/icon_skull');
@@ -633,6 +677,7 @@ RR.UI = RR.registerScene(class extends Phaser.Scene {
 
     const low = !this.dead && this.maxHp > 0 && this.hp / this.maxHp < 0.25;
     this.hpBar.setPulse(low);
+    this.drawOrb(time, low);
     this.vignette.setAlpha(low ? 0.45 + 0.35 * Math.sin(time / 260) : Math.max(0, this.vignette.alpha - 0.05));
 
     if (this.bossEnemy) {

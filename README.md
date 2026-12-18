@@ -2,7 +2,7 @@
 
 A pixel-art dark fantasy open-world action RPG that runs from **one HTML file**, with no install and no internet.
 
-Download it from the [latest release](https://github.com/bilbys/ashen-crown/releases/latest).
+Download it from the [latest release](https://github.com/bilbys/ashen-crown/releases/latest). New to the game? Read the **[full guide](GUIDE.md)**: every feature, step by step.
 
 ## What's in it
 - One large round land of 12 regions that run into each other, from the town of Hollowmere to the Pale Wood, the Hollow Sea, the Wyrmspine and the Drowned City out in the bay
@@ -24,6 +24,7 @@ Open the HTML file in Chrome or Edge (double-click it). To play on another compu
 - Gold flies to you from a few steps away; items wait to be picked up. The game saves often, and a small "Saved" mark shows it.
 - **Admin menu:** the small seal at the bottom left of the title screen asks for a password. Once it is on, **F8** or **`** opens the menu in the game (arrow keys, Enter and Backspace, or the mouse). It stays on until you close the tab.
 - **In the Underworld:** your torment rises while you are down there, and at the top the Pit sends hunters. Blue ward fires, the bonfire and kills calm it. Glowing cracks blow fire a second later, and they burn foes too.
+- **The dock** at the bottom holds your hotbar (left), your health orb with the XP ring around it (middle) and your spells (right); each key is on the tab under its slot.
 - If it stutters, turn on **Low effects** in the settings.
 - `?editor` opens the map editor: `AshenCrown.html?editor` (see below)
 - `?drafts` plays the world with your unsaved editor changes

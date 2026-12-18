@@ -160,23 +160,21 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
 
   buildOverlay() {
     const K = RR.UIKit, C = K.colors, W = RR.VIEW_W, H = RR.VIEW_H;
-    // hint plate (bottom right)
-    const hints = this.add.container(0, 0);
+    // hints (bottom right): one small, quiet line of keys and what they do
+    const hints = this.add.container(0, 0).setAlpha(0.8);
     let x = 0;
-    [['Drag', 'Pan'], ['Wheel', 'Zoom'], ['RMB', 'Pin'], ['T', 'Travel'], ['H', 'Standing'], [RR.Keys.label('atlas'), 'Close']].forEach(([k, label]) => {
-      const cap = K.keycap(this, x, 0, k);
-      const t = K.text(this, x + cap.w + 3, 3, label, { font: 'small', color: C.boneDim, fx: 'outline' });
-      hints.add([cap, t]);
-      x += cap.w + t.width + 9;
+    [['Drag', 'pan'], ['Wheel', 'zoom'], ['RMB', 'pin'], ['T', 'travel'], ['H', 'standing'], [RR.Keys.label('atlas'), 'close']].forEach(([k, label]) => {
+      const kt = K.text(this, x, 0, k, { font: 'small', color: C.goldHi, fx: 'outline' });
+      const t = K.text(this, x + kt.width + 2, 0, label, { font: 'small', color: C.boneDim, fx: 'outline' });
+      hints.add([kt, t]);
+      x += kt.width + t.width + 7;
     });
-    const plateW = x + 4;
-    const plate = K.panel(this, W - plateW - 10, H - 22, plateW + 6, 18, { style: 'pill' });
-    hints.setPosition(W - plateW - 6, H - 19);
+    hints.setPosition(W - x - 2, H - 10);
     // region readout (bottom left) + zoom (top right)
     this.readout = this.add.container(6, H - 22); this.readStr = null;
     this.zoomText = K.text(this, W - 8, 6, '', { font: 'small', color: C.boneDim, fx: 'outline', align: 'right' });
     this.tip = this.add.container(0, 0).setVisible(false);
-    this.uiL.add([plate, hints, this.readout, this.zoomText, this.tip]);
+    this.uiL.add([hints, this.readout, this.zoomText, this.tip]);
     this.setReadout('');
   }
 

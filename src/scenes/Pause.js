@@ -36,7 +36,7 @@ RR.Pause = RR.registerScene(class extends Phaser.Scene {
     this.menu = K.menu(this, 0, -H / 2 + 48, items, { spacing: 16 });
     c.add(this.menu.container);
     const P = RR.Progress;
-    if (P) c.add(K.text(this, 0, H / 2 - 19, `Level ${P.level}${P.ngPlus ? `  New Game+${P.ngPlus > 1 ? ` ${P.ngPlus}` : ''}` : ''}`, { font: 'small', color: K.colors.muted, align: 'center' }));
+    if (P) c.add(K.text(this, 0, H / 2 - 19, `${RR.Difficulty ? `${RR.Difficulty.def.name}  ` : ''}Level ${P.level}${P.ngPlus ? `  New Game+${P.ngPlus > 1 ? ` ${P.ngPlus}` : ''}` : ''}`, { font: 'small', color: K.colors.muted, align: 'center' }));
     this.main = c;
     K.popIn(this, c);
   }

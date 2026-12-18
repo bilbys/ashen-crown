@@ -10,11 +10,11 @@ Download it from the [latest release](https://github.com/bilbys/ashen-crown/rele
 - A four-act story, side quests built around named foes and small stories (and one occult errand for Old Nettle that ends in another realm), and legendary blades to earn (swords, and three legendary daggers carried by bosses)
 - Part two, the Underworld: a portal opens in Hollowmere when the story ends and leads down through the Cinder Shelf, the Bone Orchard and the Black Sun, to Vael, the Black Sun
 - Part three, the Empyrean: after Vael a column of light climbs to the Hanging Isles, the Storm Citadel and the Sun Throne, with wind, open edges, lightning and the last boss of the game
-- A character creator with five races and six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent and wretch
+- A character creator with five races and six worn-out sets of clothes, and four difficulties: Pilgrim, Ashen, Hollowed and Crownless
 - Your own camp in Hollowmere: clear a ruined glade outside the west gate and build a bonfire, stash, forge, alembic, garden, trophy rack and tents
 - A living world: ash storms, blood moons, a wandering merchant, and a bounty board in Reeve's Hall
 - Swords, spears, warhammers and daggers, each with its own combo, and an off hand for a shield (block), a lantern (light) or a second dagger (dual wielding)
-- Levels and skills (with a Weapon Mastery page), crafting, companions, reputation, fishing, a bestiary and New Game+
+- Levels and skills (with a Weapon Mastery page), crafting, companions, reputation, fishing, a bestiary and New Game+. Foes are as strong as the land they live in, never as your level
 
 ## Play
 Open the HTML file in Chrome or Edge (double-click it). To play on another computer, copy only that file.

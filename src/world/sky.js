@@ -262,9 +262,9 @@ const K = RR.Sky = {
 const land = (id, o) => {
   RR.dungeons[id] = { tier: 4, exit: { region: K.BEAM.region, x: K.BEAM.tx, y: K.BEAM.ty + 1 }, get map() { return MAPS.get(id).map; }, ...o };
 };
-land('sky_isles', { name: 'The Hanging Isles', ambient: 'snow', darkness: 0.02, grade: { gain: [1.04, 1.03, 1], sat: 1.05 } });
-land('sky_citadel', { name: 'The Storm Citadel', ambient: 'snow', darkness: 0.1, grade: { gain: [1, 1, 1.04], sat: 1 } });
-land('sky_throne', { name: 'The Sun Throne', ambient: 'snow', darkness: 0.03, grade: { gain: [1.06, 1.03, 0.97], sat: 1.05 } });
+land('sky_isles', { name: 'The Hanging Isles', danger: 5, ambient: 'snow', darkness: 0.02, grade: { gain: [1.04, 1.03, 1], sat: 1.05 } });
+land('sky_citadel', { name: 'The Storm Citadel', danger: 5.5, ambient: 'snow', darkness: 0.1, grade: { gain: [1, 1, 1.04], sat: 1 } });
+land('sky_throne', { name: 'The Sun Throne', danger: 6, ambient: 'snow', darkness: 0.03, grade: { gain: [1.06, 1.03, 0.97], sat: 1.05 } });
 // the daylight sheets stand in for the old ones
 (() => {
   const A = RR.ASSETS || {}, use = (to, from) => { if (A[from]) A[to] = A[from]; };

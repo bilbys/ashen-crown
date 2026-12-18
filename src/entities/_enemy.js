@@ -15,13 +15,25 @@ RR.tierAt = (scene, x, y) => {
   } catch (e) { t = 0; }
   return Phaser.Math.Clamp(Math.round(t || 1), 1, 4);
 };
+// Danger at a world position: how strong foes are there. The place's `danger` (may pass 4 and be fractional: the
+// underworld, the Empyrean, the Green Pit), else its tier. Foes never scale with the player's level.
+RR.dangerAt = (scene, x, y) => {
+  let d = 0;
+  try {
+    const p = scene?.dungeonId ? RR.dungeons?.[scene.dungeonId] : RR.regions?.[RR.regionAt?.(x, y)];
+    d = p ? p.danger ?? p.tier : 0;
+  } catch (e) { d = 0; }
+  return Math.max(1, d || 1);
+};
 
 // RR.TIER_SCALE, continued past tier 4 for New Game+.
 RR.tierScale = (kind, t) => {
   const list = RR.TIER_SCALE?.[kind];
   if (!list) return 1;
-  const last = list.length - 1;
-  return list[Math.min(t, last)] * Math.pow(kind === 'hp' ? 1.35 : 1.2, Math.max(0, t - last));
+  const last = list.length - 1, g = kind === 'hp' ? 1.25 : 1.15;
+  const at = (i) => (i <= last ? list[i] : list[last] * Math.pow(g, i - last));
+  const f = Math.floor(t);
+  return at(f) + (at(f + 1) - at(f)) * (t - f); // fractional dangers blend between steps
 };
 
 // Telegraph shapes drawn on the floor during windups (blood-red, low alpha). Each has an inner fill that grows
@@ -288,7 +300,7 @@ RR.Attacks = {
     },
     start(e) {
       (e.summonAt || []).forEach((p) => {
-        const s = RR.spawnEnemy(e.scene, o.type ?? 'skeleton', p.x, p.y, { noLoot: true, summoned: true, tier: e.tier, small: o.small });
+        const s = RR.spawnEnemy(e.scene, o.type ?? 'skeleton', p.x, p.y, { noLoot: true, summoned: true, tier: e.tier, danger: e.danger, small: o.small });
         if (!s) return;
         s.target = e.target; s.setState('chase'); s.home = { x: e.home.x, y: e.home.y };
         RR.FX.burst(e.scene, p.x, p.y - 4, 'fx/spark', { count: 8, speed: 30, tint: o.portalTint ?? 0x6a2aa0, blend: Phaser.BlendModes.ADD });
@@ -334,8 +346,11 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
     this.home = { x, y };
     this.tier = opts.tier ?? RR.tierAt(scene, x, y);
     this.ngPlus = RR.Progress?.ngPlus || 0;
-    this.power = this.tier + this.ngPlus;
-    const hpMul = RR.tierScale('hp', this.power), dmgMul = RR.tierScale('dmg', this.power);
+    this.danger = opts.danger ?? (opts.tier != null ? opts.tier : RR.dangerAt(scene, x, y));
+    this.power = this.danger + this.ngPlus;
+    const D = RR.Difficulty?.def || { hp: 1, dmg: 1, boss: 1, cd: 1 };
+    this.cdMul = D.cd;
+    const hpMul = RR.tierScale('hp', this.power) * D.hp * (this.boss ? D.boss : 1), dmgMul = RR.tierScale('dmg', this.power) * D.dmg;
     const em = this.elite ? def.eliteMul ?? 1 : 1;
     this.maxHp = Math.round(def.hp * (this.elite && !def.alwaysElite ? 2.2 : 1) * (this.small ? 0.35 : 1) * em * hpMul);
     this.hp = this.maxHp;
@@ -622,7 +637,7 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
         const a = this.curAttack;
         if (a.update(this, this.stateT, delta)) {
           this.setVelocity(0, 0);
-          a.readyAt = now + (a.cooldown ?? 0);
+          a.readyAt = now + (a.cooldown ?? 0) * (this.cdMul || 1);
           this.setState('recover');
         }
         break;

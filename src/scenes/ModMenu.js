@@ -50,6 +50,7 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
       { label: 'Events and bounties', sub: () => this.eventRows() },
       { label: 'Camp', sub: () => this.campRows() },
       { label: 'Testing', sub: () => this.testRows() },
+      { label: 'Difficulty', sub: () => Object.entries(RR.DIFFICULTIES).map(([id, d]) => ({ label: `${d.name} (${d.tag})`, run: () => { RR.Difficulty.set(id); A.say(`Difficulty: ${d.name}. Foes made from now on use it`); }, hint: () => (RR.Difficulty.id === id ? 'Now' : '') })) },
       { label: 'Spawn a foe', sub: () => Object.entries(RR.ENEMY_TYPES).filter(([, d]) => !d.boss && d.name).map(([id, d]) => ({ label: d.name, run: () => act.spawn(id) })).sort((a, b) => (a.label < b.label ? -1 : 1)) },
       { label: 'Spawn a boss', sub: () => Object.entries(RR.ENEMY_TYPES).filter(([, d]) => d.boss && d.name).map(([id, d]) => ({ label: d.name, run: () => act.spawnBoss(id), hint: 'Next to you' })).sort((a, b) => (a.label < b.label ? -1 : 1)) },
       { label: 'World', sub: () => this.worldRows() },

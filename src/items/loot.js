@@ -154,7 +154,7 @@ RR.Loot = {
     }
     ids.forEach((id, i) => { const pk = this.spawn(scene, x, y, id, { tier, delay: i * 90 }); if (pk) out.push(pk); });
     if (table.gold && table.gold[1] > 0 && Math.random() < (table.goldChance ?? 1)) {
-      const amt = Math.round(Phaser.Math.Between(table.gold[0], table.gold[1]) * (1 + 0.5 * (tier - 1)));
+      const amt = Math.round(Phaser.Math.Between(table.gold[0], table.gold[1]) * (1 + 0.5 * (tier - 1)) * (RR.Difficulty?.def.reward || 1));
       if (amt > 0) out.push(...this.dropGold(scene, x, y, amt, { delay: ids.length * 90 }));
     }
     return out;

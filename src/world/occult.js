@@ -40,7 +40,7 @@ const FOES = [
   ...[[24, 16], [24, 20]].map(([tx, ty]) => ({ type: 'occ_imp', tx, ty })),
 ];
 RR.dungeons.occ_pit = {
-  name: 'The Green Pit', tier: 4, ambient: 'ember', darkness: 0.5, grade: { gain: [0.92, 1.08, 0.92], sat: 0.9 },
+  name: 'The Green Pit', tier: 4, danger: 5, ambient: 'ember', darkness: 0.5, grade: { gain: [0.92, 1.08, 0.92], sat: 0.9 },
   exit: { region: 'hollowmere', x: 4, y: 27 }, // Nettle's door
   get map() { return MAP || (MAP = build()); },
 };

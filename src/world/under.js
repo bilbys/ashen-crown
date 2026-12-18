@@ -207,9 +207,9 @@ const U = RR.Under = {
 const land = (id, o) => {
   RR.dungeons[id] = { tier: 4, exit: { region: U.PORTAL.region, x: U.PORTAL.tx, y: U.PORTAL.ty + 1 }, lava: true, get map() { return MAPS.get(id).map; }, ...o };
 };
-land('uw_shelf', { name: 'The Cinder Shelf', ambient: 'ember', darkness: 0.62, grade: { gain: [1.16, 0.9, 0.84], sat: 1 } });
-land('uw_orchard', { name: 'The Bone Orchard', ambient: 'ash', darkness: 0.66, grade: { gain: [1.08, 0.92, 0.96], sat: 0.8 } });
-land('uw_sun', { name: 'The Black Sun', ambient: 'ember', darkness: 0.6, grade: { gain: [1.2, 0.84, 0.86], sat: 1.05 } });
+land('uw_shelf', { name: 'The Cinder Shelf', danger: 4.25, ambient: 'ember', darkness: 0.62, grade: { gain: [1.16, 0.9, 0.84], sat: 1 } });
+land('uw_orchard', { name: 'The Bone Orchard', danger: 4.5, ambient: 'ash', darkness: 0.66, grade: { gain: [1.08, 0.92, 0.96], sat: 0.8 } });
+land('uw_sun', { name: 'The Black Sun', danger: 4.75, ambient: 'ember', darkness: 0.6, grade: { gain: [1.2, 0.84, 0.86], sat: 1.05 } });
 Object.assign(RR.ANIM_FPS, { 'under/portal': 8, 'under/vent_fire': 6 });
 Object.assign(RR.STRIPS, { 'under/portal': 6, 'under/chain': 2, 'under/vent': 2, 'under/vent_fire': 5 });
 

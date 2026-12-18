@@ -120,7 +120,7 @@ RR.Inventory = {
       lines.push({ text: `${info.label} ${signed}${d ? (d > 0 ? ' ▲' : ' ▼') : ''}`, color: d > 0 ? '#7fbf6a' : d < 0 ? '#c05a4a' : '#c8c0b4', kind: 'stat', stat: k, delta: d || 0 });
     });
     const u = it.use || {};
-    if (u.heal) lines.push({ text: `Restores ${u.heal} health`, color: '#c8c0b4', kind: 'use' });
+    if (u.heal) lines.push({ text: `Restores ${RR.Difficulty ? RR.Difficulty.heal(u.heal) : u.heal} health`, color: '#c8c0b4', kind: 'use' });
     if (u.stamina) lines.push({ text: `Restores ${u.stamina} stamina`, color: '#c8c0b4', kind: 'use' });
     if (u.buff?.regen) lines.push({ text: `+${u.buff.regen} health/s for ${u.buff.duration / 1000}s`, color: '#c8c0b4', kind: 'use' });
     if (u.buff?.stats) Object.entries(u.buff.stats).forEach(([k, v]) => lines.push({ text: `+${RR.STAT_INFO[k].fmt(v)} ${RR.STAT_INFO[k].label} for ${u.buff.duration / 1000}s`, color: '#c8c0b4', kind: 'use' }));
@@ -462,8 +462,9 @@ RR.Inventory = {
     const st = RR.Stats.get();
     if (u.heal && !u.buff && !u.stamina && !u.mana && p.hp != null && p.hp >= (p.maxHp || st.maxHp)) { RR.bus.emit('toast', { text: 'Already at full health' }); return false; }
     if (u.heal) {
-      if (typeof p.heal === 'function') p.heal(u.heal);
-      else if (p.hp != null) p.hp = Math.min(p.maxHp || st.maxHp, p.hp + u.heal);
+      const h = RR.Difficulty ? RR.Difficulty.heal(u.heal) : u.heal;
+      if (typeof p.heal === 'function') p.heal(h);
+      else if (p.hp != null) p.hp = Math.min(p.maxHp || st.maxHp, p.hp + h);
     }
     if (u.stamina && p.stamina != null) {
       const max = p.maxStamina || st.maxStamina;

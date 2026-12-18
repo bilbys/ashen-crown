@@ -13,11 +13,11 @@ RR.PROGRESS_TUNING = {
   quest: [0, 80, 200, 360, 700], mainQuest: 1.4,
   secret: [0, 35, 80, 150, 260], place: [0, 12, 25, 45, 70], region: [0, 30, 60, 110, 180],
   levelOfTier: [0, 4, 11, 18, 25],                               // the level each tier is meant for
-  perLevel: { maxHp: 1, damagePct: 0.0025, spellPower: 0.25 },
+  perLevel: { maxHp: 2, damagePct: 0.01, spellPower: 0.3 },        // v0.36: levels are felt (+1% damage, +2 health each)
   respec: (L) => 50 + 15 * L,
 };
 // Namespaces that New Game+ carries over; everything else starts fresh. Other teams may push their own.
-RR.NG_KEEP = ['inv', 'progress', 'magic', 'appearance', 'lore', 'craft', 'crafting', 'bestiary', 'fishing', 'fish'];
+RR.NG_KEEP = ['inv', 'progress', 'magic', 'appearance', 'lore', 'craft', 'crafting', 'bestiary', 'fishing', 'fish', 'run'];
 
 RR.Progress = {
   get s() { return RR.ns('progress', { init: false, level: 1, xp: 0, perks: {}, ngPlus: 0, won: false, reclaimed: {}, seen: {} }); },
@@ -54,7 +54,7 @@ RR.Progress = {
     const base = T.kill[k] * (1 + 0.25 * (t - k));
     const mul = enemy.type === 'boss_isildur' ? T.isildur : enemy.boss ? T.boss : enemy.elite ? T.elite : enemy.small ? 0.4 : 1;
     const over = this.level - (T.levelOfTier[k] + 4 * (t - k)) - 5;
-    return Math.max(1, base * mul * (enemy.xpMul || 1) * (over > 0 ? Math.max(0.1, 1 - 0.15 * over) : 1)); // xpMul: the blood moon
+    return Math.max(1, base * mul * (enemy.xpMul || 1) * (RR.Difficulty?.def.reward || 1) * (over > 0 ? Math.max(0.1, 1 - 0.15 * over) : 1)); // xpMul: the blood moon
   },
   tierOf(regionId) { return Phaser.Math.Clamp(RR.regions[regionId]?.tier || RR.dungeons[regionId]?.tier || 1, 1, 4); },
   questXp(id) {

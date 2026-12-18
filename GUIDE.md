@@ -32,6 +32,16 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 2. **Open it in Chrome or Edge.** Double-click the file. To play on another computer, copy just that file across.
 3. **Choose New Game.** The title screen also has Continue (your last save), Settings, Feats (achievements) and New Game+ (once you have won).
 4. **Make your character.** Pick a name, a race (human, elf, dwarf, orc or ashborn) and one of six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent or wretch. Your choice changes how you look, not how strong you are.
+   - **Pick a difficulty** on the last row. It is kept for the whole save, New Game+ included:
+
+     | Difficulty | Foes | Healing | Rewards |
+     |---|---|---|---|
+     | **Pilgrim** (easy) | as in older versions | full | normal |
+     | **Ashen** (normal) | +30% health, +35% damage, attack a little sooner | 85% | +10% XP and gold |
+     | **Hollowed** (hard) | +65% health, +70% damage, attack sooner | 70% | +25% |
+     | **Crownless** (extreme) | +110% health, +120% damage, attack much sooner | 55% | +40% |
+
+     Bosses have a little more health again on the harder three. Saves from before v0.36 play as Pilgrim.
 5. **Wake in the Last Lantern.** You start in the tavern of Hollowmere. Maren the barkeep speaks first, and her errand teaches the basics: talk, rest at the hearth, take a sword and clear the road.
 
 > **Tip:** The game saves by itself when you rest, change area, finish a quest, level up, and every two minutes. A small "Saved" mark shows in the bottom right corner.
@@ -133,6 +143,8 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 ---
 
 ## Part 7: Levelling Up and Skills
+
+> **How strong foes are:** foes never grow with your level. Their strength comes from the land: the starting lands are gentle, the far regions and their dungeons hard, and the underworld, the Green Pit and the Empyrean harder still. Bosses guard each step, so a boss that will not fall is telling you to come back with better gear, more levels or a new skill. Each level gives +1% damage and +2 health on top of its skill point.
 
 1. **Earn experience.** Kills and quests give XP; the gold line on top of the dock fills toward the next level. Small motes fly from each kill to show it.
 2. **Spend skill points with K.** Each level gives a point. The skill tree has three branches, and a second page:

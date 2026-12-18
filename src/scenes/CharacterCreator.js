@@ -11,7 +11,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     if (RR.Interact) RR.Interact.locked = false;
     this.lowFx = RR.LOW_FX || RR.Settings?.get().lowFx;
     this.leaving = false;
-    this.app = { ...A.DEFAULT, name: '' };
+    this.app = { ...A.DEFAULT, name: '', difficulty: RR.Difficulty.DEFAULT };
     this.focus = 1;   // row index; 0 = name, ROWS.length + 1 = the button row
     this.btnFocus = 2; // Back, Randomize, Begin
     this.walking = false;
@@ -41,6 +41,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
       { key: 'hairColor', label: 'Hair Colour', opts: names(A.HAIR), swatch: true },
       { key: 'beard', label: 'Beard', opts: names(A.BEARDS) },
       { key: 'eyeColor', label: 'Eyes', opts: names(A.EYES), swatch: true },
+      { key: 'difficulty', label: 'Difficulty', opts: Object.entries(RR.DIFFICULTIES).map(([id, d]) => ({ id, name: `${d.name} (${d.tag})` })) },
     ];
   }
 
@@ -117,7 +118,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     this.valueCx = Math.round((vx0 + vx1) / 2);
     this.hl = this.add.graphics().setDepth(11);
     this.rowObjs = [];
-    const rowY = (i) => P.y + 10 + i * 14;
+    const rowY = (i) => P.y + 8 + i * 13;
     this.rowY = rowY;
     this.rowX = { ix, iw, vx0, vx1 };
 
@@ -173,7 +174,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
   // invisible hit area over a whole row: hover focuses, click / wheel changes it
   hitRow(i, onClick) {
     const { ix, iw } = this.rowX;
-    const z = this.add.zone(ix, this.rowY(i) - 1, iw, 14).setOrigin(0).setInteractive().setDepth(11.5);
+    const z = this.add.zone(ix, this.rowY(i) - 1, iw, 13).setOrigin(0).setInteractive().setDepth(11.5);
     z.on('pointerover', () => this.setFocus(i));
     z.on('pointerup', onClick);
     z.on('wheel', (p, dx, dy) => { if (i > 0) this.step(this.ROWS[i - 1], dy > 0 ? 1 : -1); });
@@ -229,6 +230,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     if (this.focus === i) return;
     this.focus = i;
     RR.bus.emit('ui:hover', {});
+    this.describe();
     this.paintFocus();
     this.setCaption();
   }
@@ -249,7 +251,7 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
   }
 
   randomize() {
-    this.app = RR.Appearance.random(this.app.name);
+    this.app = { ...RR.Appearance.random(this.app.name), difficulty: this.app.difficulty };
     RR.bus.emit('ui:click', {});
     // a little flourish: the figure dips into the glow and returns
     this.tweens.add({ targets: this.figure, alpha: 0.2, duration: 90, yoyo: true });
@@ -272,10 +274,16 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
       if (o.value) o.value.setText(o.row.opts.find((x) => x.id === id)?.name || id);
       if (o.sw) this.drawSwatches(o, id);
     });
-    this.raceTitle.setText(R.name);
-    this.raceBonus.setText(R.bonus);
-    this.raceText.setText(R.text);
+    this.describe();
     this.paintFocus();
+  }
+
+  // the text under the rows: the race, or the difficulty while that row has the focus
+  describe() {
+    const R = RR.Appearance.RACES[this.app.race], D = this.ROWS[this.focus - 1]?.key === 'difficulty' && RR.DIFFICULTIES[this.app.difficulty];
+    this.raceTitle.setText(D ? `${D.name}: ${D.tag}` : R.name);
+    this.raceBonus.setText(D ? (D.hp === 1 ? 'Foes as they always were' : `Foes +${Math.round((D.hp - 1) * 100)}% health, +${Math.round((D.dmg - 1) * 100)}% damage`) : R.bonus);
+    this.raceText.setText(D ? D.text : R.text);
   }
 
   drawSwatches(o, sel) {
@@ -302,8 +310,8 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     this.hl.clear();
     if (this.focus < last) {
       const y = this.rowY(this.focus) - 1;
-      this.hl.fillStyle(C.goldDark, 0.28).fillRect(ix, y, iw, 14);
-      this.hl.fillStyle(C.gold, 0.8).fillRect(ix, y, 1, 14);
+      this.hl.fillStyle(C.goldDark, 0.28).fillRect(ix, y, iw, 13);
+      this.hl.fillStyle(C.gold, 0.8).fillRect(ix, y, 1, 13);
     }
     this.rowObjs.forEach((o, i) => o.label.setTextColor(i === this.focus ? C.goldHi : C.boneDim));
     this.buttons?.forEach((b, i) => b.setFocus(this.focus === last && i === this.btnFocus));
@@ -339,7 +347,9 @@ RR.CharacterCreator = RR.registerScene(class extends Phaser.Scene {
     this.cameras.main.fadeOut(700, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => {
       try { RR.Save?.newGame?.(); } catch (e) { console.warn('[CharacterCreator] new game failed', e); }
-      RR.Appearance.set(this.app);
+      const { difficulty, ...look } = this.app;
+      RR.Difficulty.set(difficulty);
+      RR.Appearance.set(look);
       try { RR.Save?.save?.(); } catch (e) { console.warn('[CharacterCreator] save failed', e); }
       const start = RR.NEW_GAME_START;
       if (start && start.scene && this.scene.get(start.scene)) this.scene.start(start.scene, start.data);

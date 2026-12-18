@@ -130,7 +130,7 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
     return [
       { label: 'Open the Underworld', run: () => act.story(1), hint: 'As if Act IV were over' },
       { label: 'Break every soul chain', run: () => act.chains() },
-      { label: 'Open the Drowned Sky', run: () => act.story(2), hint: 'As if Vael were dead' },
+      { label: 'Open the Empyrean', run: () => act.story(2), hint: 'As if Vael were dead' },
       { label: 'Light every sky beacon', run: () => act.story(3) },
       { label: 'Underworld lands', sub: () => ['uw_shelf', 'uw_orchard', 'uw_sun'].map((id) => ({ label: RR.dungeons[id].name, run: () => act.toDungeon(id) })) },
       { label: 'Sky lands', sub: () => ['sky_isles', 'sky_citadel', 'sky_throne'].map((id) => ({ label: RR.dungeons[id].name, run: () => act.toDungeon(id) })) },

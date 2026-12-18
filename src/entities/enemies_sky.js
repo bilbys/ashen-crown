@@ -1,4 +1,4 @@
-// Foes of the Drowned Sky (part three). Each has idle, walk and attack strips in assets/sky/ (attack: 0 raise, 1 hold, 2 strike, 3 follow through).
+// Foes of the Empyrean (part three). Each has idle, walk and attack strips in assets/sky/ (attack: 0 raise, 1 hold, 2 strike, 3 follow through).
 //   sky_warden  a sentinel with a glaive: long thrusts, a sweep        sky_harpy  hovers, throws feathers of lightning, dives
 //   sky_golem   slate held by lightning: slow, heavy, a shocking slam   (lightning rods hurt them as well: src/world/sky.js)
 // Placed by the maps in src/world/_sky_maps.js, so they have no map characters.
@@ -31,7 +31,7 @@ Object.assign(RR.ENEMY_TYPES, {
       A.lunge({ name: 'glaive_thrust', range: 40, minRange: 12, windup: 560, recover: 750, speed: 230, time: 180, weight: 3 }),
       A.sweep({ name: 'glaive_sweep', range: 30, windup: 640, recover: 800, reach: 40, arc: 200, weight: 2, tint: 0xd8e4ff, fxScale: 1.5 }),
     ],
-    bestiary: { group: 'Drowned Sky', lore: 'They were told to keep the king safe. Nobody ever came back to tell them they could stop.', weak: ['After a thrust it stands open for a breath.'], counters: { glaive_thrust: 'One straight line. Step aside.' } },
+    bestiary: { group: 'The Empyrean', lore: 'They were told to keep the king safe. Nobody ever came back to tell them they could stop.', weak: ['After a thrust it stands open for a breath.'], counters: { glaive_thrust: 'One straight line. Step aside.' } },
   }),
   sky_harpy: foe('harpy', {
     name: 'Storm Harpy', hp: 30, speed: 78, dmg: 11, armor: 0, poise: 14, body: [10, 8, 12, 12], hitRadius: 7, aggro: 175, hitFx: 'blood', deathFx: 'smoke', eye: [2, -18], originY: 0.8,
@@ -39,7 +39,7 @@ Object.assign(RR.ENEMY_TYPES, {
       A.cast({ name: 'feathers', range: 140, minRange: 40, windup: 560, recover: 850, cooldown: 2200, weight: 3, count: 3, spread: 0.35, ...FEATHER }),
       A.leap({ name: 'dive', range: 100, minRange: 30, windup: 520, hitR: 13, maxDist: 96, time: 320, recover: 800, cooldown: 2400, weight: 2, status: SHOCK }),
     ],
-    bestiary: { group: 'Drowned Sky', lore: 'She sings to the wind, and the wind does what she says. Mostly it pushes people off things.', weak: ['Fragile. One good hit staggers her.'], counters: { dive: 'The ring shows where she lands. Leave it late.', feathers: 'Three in a fan. The gaps are wide.' } },
+    bestiary: { group: 'The Empyrean', lore: 'She sings to the wind, and the wind does what she says. Mostly it pushes people off things.', weak: ['Fragile. One good hit staggers her.'], counters: { dive: 'The ring shows where she lands. Leave it late.', feathers: 'Three in a fan. The gaps are wide.' } },
   }),
   sky_golem: foe('golem', {
     name: 'Storm Golem', big: true, hp: 110, speed: 30, dmg: 20, armor: 10, poise: 90, body: [22, 10, 15, 39], hitRadius: 12, aggro: 130, knockMul: 0.15, hitFx: 'spark', deathFx: 'smoke', eye: [0, -34], immune: ['freeze', 'bleed', 'poison'],
@@ -47,7 +47,7 @@ Object.assign(RR.ENEMY_TYPES, {
       A.slam({ name: 'storm_slam', range: 38, windup: 900, recover: 1150, r: 36, offset: 18, weight: 3, mult: 1.2, status: SHOCK, shards: 6, shardKey: 'fx/spark', shardTint: 0xa8c8ff }),
       A.nova({ name: 'discharge', range: 44, windup: 820, recover: 950, r: 50, cooldown: 5200, weight: 2, tint: 0xa8c8ff, status: SHOCK, mult: 0.9 }),
     ],
-    bestiary: { group: 'Drowned Sky', lore: 'The citadel builders ran out of mortar. They used weather.', weak: ['Slow to turn. Strike from behind.', 'Lightning from the rods cracks it badly.'], counters: { discharge: 'A full ring: out, then back in.' } },
+    bestiary: { group: 'The Empyrean', lore: 'The citadel builders ran out of mortar. They used weather.', weak: ['Slow to turn. Strike from behind.', 'Lightning from the rods cracks it badly.'], counters: { discharge: 'A full ring: out, then back in.' } },
   }),
 });
 

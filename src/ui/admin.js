@@ -123,7 +123,7 @@ RR.Admin = {
       if (step >= 2) { f.under_done = true; RR.state.world.bossesKilled = { ...RR.state.world.bossesKilled, uw_vael: true }; }
       if (step >= 3) { RR.Sky.S().beacons = { west: true, east: true, north: true }; f.sky_beacons = true; }
       RR.Quests.autoStart(); RR.Quests.evaluateAll();
-      RR.Admin.say(['', 'The Underworld is open', 'The Drowned Sky is open', 'Every sky beacon burns'][step]);
+      RR.Admin.say(['', 'The Underworld is open', 'The Empyrean is open', 'Every sky beacon burns'][step]);
     },
     chains() { RR.Under.S().chains = { west: true, east: true, north: true }; RR.Cond.flags().under_chains = true; RR.Quests.evaluateAll(); RR.Admin.say('Every soul chain is broken'); },
 

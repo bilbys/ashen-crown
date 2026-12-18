@@ -1,13 +1,13 @@
-// The two bosses of the Drowned Sky (part three, Act VI). Loads before bosses.js, so the classes are built on first use.
-//   sky_tempest  Ister, the Tempest Warden (Storm Citadel): the spear, lightning called down round you, and (from 60%)
+// The two bosses of the Empyrean (part three, Act VI). Loads before bosses.js, so the classes are built on first use.
+//   sky_tempest  Caelis, the Gale Warden (Storm Citadel): the spear, lightning called down round you, and (from 60%)
 //                gales that push you toward the edge. Brace with a shield or keep your back to stone. The citadel's
 //                rods strike faster while he fights.
-//   sky_king     Aurel, the Drowned King (First Throne): the last boss of the game. The sword, rain that pools and
-//                slows, a tide along a lane; from 66% he calls harpies, from 33% the flood rings close in.
-// Beating Aurel sets flags.sky_done and plays the last ending cards (RR.Act4.pages('sky')).
+//   sky_king     Solenne, the Sun-Crowned King (Sun Throne): the last boss of the game. The sword, sunspots that pools and
+//                burns, a lance of sunlight along a lane; from 66% he calls harpies, from 33% noon falls in rings round you.
+// Beating Solenne sets flags.sky_done and plays the last ending cards (RR.Act4.pages('sky')).
 { // block scope
-const TG = RR.Telegraph, STORM = 0x8ab0ff, TIDE = 0x6ac0e8;
-const SHOCK = { kind: 'shock', dps: 3, duration: 1800 }, CHILL = { kind: 'chill' };
+const TG = RR.Telegraph, STORM = 0x8ab0ff, TIDE = 0xffd060; // TIDE: the king's sunlight (v0.33; the name stays for the code)
+const SHOCK = { kind: 'shock', dps: 3, duration: 1800 }, CHILL = { kind: 'burn', dps: 4, duration: 2200 }; // CHILL: sunburn now
 const prey = (e) => e.target || e.scene.player || e;
 const angTo = (e, t) => Phaser.Math.Angle.Between(e.x, e.y, t.x, t.y);
 // Runs fn later, unless the boss has died, reeled, changed phase or reset since (each of those bumps e.tok).
@@ -76,7 +76,7 @@ const base = () => class SkyBoss extends RR.Boss {
 };
 
 
-// ================================================================ Ister, the Tempest Warden
+// ================================================================ Caelis, the Gale Warden
 const callBolts = {
   name: 'call_lightning', range: 260, windup: 650, recover: 800, cooldown: 4200, weight: 2.4, lock: true,
   tell(e) { RR.FX.callout(e.scene, e.x, e.y - 60, 'STORM', 0x8ab0ff); },
@@ -105,9 +105,9 @@ const gale = {
   },
 };
 
-// ================================================================ Aurel, the Drowned King
+// ================================================================ Solenne, the Sun-Crowned King
 const tide = {
-  name: 'tide', range: 190, minRange: 40, windup: 760, recover: 900, cooldown: 3600, weight: 2.2, lock: true,
+  name: 'sunlance', range: 190, minRange: 40, windup: 760, recover: 900, cooldown: 3600, weight: 2.2, lock: true,
   tell(e) { e.tele('line', e.x, e.y, e.atkAngle, 190, 26); },
   start(e) {
     const x = e.x, y = e.y, a = e.atkAngle;
@@ -117,8 +117,8 @@ const tide = {
   update: (e, t) => t > 320,
 };
 const flood = {
-  name: 'flood', range: 260, windup: 800, recover: 1000, cooldown: 8000, weight: 1.8, lock: true, can: (e) => e.phase >= 3,
-  tell(e) { RR.FX.callout(e.scene, e.x, e.y - 70, 'DROWN', TIDE); },
+  name: 'noonfall', range: 260, windup: 800, recover: 1000, cooldown: 8000, weight: 1.8, lock: true, can: (e) => e.phase >= 3,
+  tell(e) { RR.FX.callout(e.scene, e.x, e.y - 70, 'NOON', TIDE); },
   start(e) {
     for (let i = 0; i < 4; i++) later(e, i * 400, () => { const t = prey(e), x = t.x, y = t.y; mark(e, TG.circle(e.scene, x, y, 34, 800)); later(e, 800, () => strike(e, x, y, 34, 0.95, CHILL, TIDE)); });
   },
@@ -128,7 +128,7 @@ const flood = {
 let Tempest = null, King = null;
 Object.assign(RR.ENEMY_TYPES, {
   sky_tempest: {
-    name: 'Ister, the Tempest Warden', boss: true, phases: [0.6, 0.3], opens: { 2: 'gale', 3: 'call_lightning' }, cls: () => (Tempest = Tempest || base()), art: 'sky/tempest', tex: 'sky/tempest_idle',
+    name: 'Caelis, the Gale Warden', boss: true, phases: [0.6, 0.3], opens: { 2: 'gale', 3: 'call_lightning' }, cls: () => (Tempest = Tempest || base()), art: 'sky/tempest', tex: 'sky/tempest_idle',
     hp: 820, speed: 46, dmg: 21, armor: 10, poise: 170, staggerMs: 1500, body: [24, 12, 36, 72], originY: 0.95, hitRadius: 15, knockMul: 0.04, aggro: 260, leash: 400, engage: 130, shadow: true,
     hitFx: 'spark', deathFx: 'smoke', immune: ['freeze', 'shock'], glow: [0, -30, 100, STORM], eye: [0, -50], phaseColor: STORM,
     attacks: [
@@ -136,19 +136,19 @@ Object.assign(RR.ENEMY_TYPES, {
       RR.Attacks.charge({ name: 'storm_charge', range: 180, minRange: 50, windup: 760, recover: 1100, cooldown: 4600, speed: 250, time: 520, width: 22, weight: 2 }),
       callBolts, gale,
     ],
-    bestiary: { group: 'Drowned Sky', lore: 'The king set him at the door and told him to let nothing up. He has let nothing up for a thousand years, including the morning.', weak: ['After a charge he must turn round.'], counters: { gale: 'Hold a shield up, or keep stone behind you.', call_lightning: 'Keep walking. Each bolt falls where you stood.' } },
+    bestiary: { group: 'The Empyrean', lore: 'The king set him at the door and told him to let nothing up. He has let nothing up for a thousand years, including the morning.', weak: ['After a charge he must turn round.'], counters: { gale: 'Hold a shield up, or keep stone behind you.', call_lightning: 'Keep walking. Each bolt falls where you stood.' } },
   },
   sky_king: {
-    name: 'Aurel, the Drowned King', boss: true, phases: [0.66, 0.33], opens: { 2: 'heralds', 3: 'flood' }, cls: () => (King = King || base()), art: 'sky/king', tex: 'sky/king_idle',
+    name: 'Solenne, the Sun-Crowned King', boss: true, phases: [0.66, 0.33], opens: { 2: 'heralds', 3: 'noonfall' }, cls: () => (King = King || base()), art: 'sky/king', tex: 'sky/king_idle',
     hp: 1700, speed: 40, dmg: 24, armor: 11, poise: 260, staggerMs: 1800, body: [26, 12, 36, 76], originY: 0.95, hitRadius: 16, knockMul: 0.03, aggro: 300, leash: 440, engage: 150, shadow: true,
     hitFx: 'spark', deathFx: 'smoke', immune: ['freeze', 'chill', 'burn'], glow: [0, -36, 110, TIDE], eye: [0, -60], phaseColor: TIDE, drops: ['crown_of_the_first_king'],
     attacks: [
-      RR.Attacks.sweep({ name: 'old_sword', range: 50, windup: 700, recover: 760, reach: 60, arc: 210, weight: 3, tint: 0xa8d8e8, fxScale: 2.2, cooldown: 1100 }),
-      RR.Attacks.zone({ name: 'downpour', range: 220, windup: 800, recover: 800, count: 5, r: 15, life: 5000, cooldown: 6500, weight: 1.8, key: 'fx/floor_fire_blue', status: CHILL }),
+      RR.Attacks.sweep({ name: 'sun_blade', range: 50, windup: 700, recover: 760, reach: 60, arc: 210, weight: 3, tint: 0xffe8a0, fxScale: 2.2, cooldown: 1100 }),
+      RR.Attacks.zone({ name: 'sunspots', range: 220, windup: 800, recover: 800, count: 5, r: 15, life: 5000, cooldown: 6500, weight: 1.8, key: 'fx/floor_fire', status: CHILL }),
       RR.Attacks.summon({ name: 'heralds', type: 'sky_harpy', count: 2, max: 2, windup: 900, cooldown: 14000, weight: 1.5, portalTint: STORM }),
       tide, flood,
     ],
-    bestiary: { group: 'Drowned Sky', lore: 'The first king asked the dark for a light that would never go out. When he saw what it cost, he climbed as high as he could and called down every storm there was to hide it. He has been standing in the rain ever since.', weak: ['After the tide he is slow to lift the sword.'], counters: { tide: 'A long lane. Step off it.', flood: 'Each ring falls where you stood. Keep moving.' } },
+    bestiary: { group: 'The Empyrean', lore: 'The first king asked the dark for a light that would never go out. He got it, and carried it up here where nobody could take it from him. Up here it is always noon, and he has not closed his eyes in a thousand years.', weak: ['After the sunlance he is slow to lift the sword.'], counters: { sunlance: 'A long lane of light. Step off it.', noonfall: 'Each ring falls where you stood. Keep moving.' } },
   },
 });
 RR.ENEMY_TYPES.sky_king.attacks.find((a) => a.name === 'heralds').can = (e) => e.phase >= 2 && e.liveSummons().length < 2;

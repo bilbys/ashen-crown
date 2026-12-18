@@ -16,7 +16,7 @@
     W('iron_dagger', 'Iron Dagger', 'dagger', 'common', { damage: 6, speed: 1.4, reach: 17 }, 35, 'A plain knife with ideas above its station. It likes company: carry two.'),
     W('bone_shiv', 'Bone Shiv', 'dagger', 'uncommon', { damage: 9, speed: 1.4, reach: 17, crit: 0.05 }, 110, 'Filed from a rib in a cell under Hollowmere. The owner did not need it any more.'),
     W('ashen_stiletto', 'Ashen Stiletto', 'dagger', 'rare', { damage: 13, speed: 1.45, reach: 18, crit: 0.08 }, 300, 'Thin as a rumour. It finds the gap in any armor and asks no questions.'),
-    W('nightglass_kris', 'Nightglass Kris', 'dagger', 'epic', { damage: 18, speed: 1.45, reach: 18, critMult: 0.3 }, 720, 'A wavy blade of black glass from the Drowned Sky. Its edge is sharper than light.'),
+    W('nightglass_kris', 'Nightglass Kris', 'dagger', 'epic', { damage: 18, speed: 1.45, reach: 18, critMult: 0.3 }, 720, 'A wavy blade of black glass from the Empyrean. Its edge is sharper than light.'),
     O('round_shield', 'Round Shield', 'shield', 'common', { armor: 2 }, 40, 'Planks and an iron rim. Hold it up and let the world knock.', { block: 0.5 }),
     O('kite_shield', 'Kite Shield', 'shield', 'uncommon', { armor: 3 }, 120, 'Painted with a red field. The emblem was scraped off long ago.', { block: 0.6 }),
     O('tower_shield', 'Tower Shield', 'shield', 'rare', { armor: 5, moveSpeed: -0.05 }, 320, 'A wall you carry. Heavy, slow and very hard to argue with.', { block: 0.75 }),

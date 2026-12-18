@@ -9,7 +9,7 @@ Download it from the [latest release](https://github.com/bilbys/ashen-crown/rele
 - 8 dungeons, including the Endless Crypt, plus three lands below and three above
 - A four-act story, side quests built around named foes and small stories (and one occult errand for Old Nettle that ends in another realm), and legendary blades to earn
 - Part two, the Underworld: a portal opens in Hollowmere when the story ends and leads down through the Cinder Shelf, the Bone Orchard and the Black Sun, to Vael, the Black Sun
-- Part three, the Drowned Sky: after Vael a column of light climbs to the Hanging Isles, the Storm Citadel and the First Throne, with wind, open edges, lightning and the last boss of the game
+- Part three, the Empyrean: after Vael a column of light climbs to the Hanging Isles, the Storm Citadel and the Sun Throne, with wind, open edges, lightning and the last boss of the game
 - A character creator with five races and six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent and wretch
 - Your own camp: rebuild a ruin outside Hollowmere with a stash, forge, garden, trophy wall and beds
 - A living world: ash storms, blood moons, a wandering merchant, and a bounty board in Reeve's Hall
@@ -28,7 +28,7 @@ Open the HTML file in Chrome or Edge (double-click it). To play on another compu
 - Gold flies to you from a few steps away; items wait to be picked up. The game saves often, and a small "Saved" mark shows it.
 - **Admin menu:** the small seal at the bottom left of the title screen asks for a password. Once it is on, **F8** or **`** opens the menu in the game (arrow keys, Enter and Backspace, or the mouse). It stays on until you close the tab. Besides cheats, items and travel it has pages for the story and both new lands, quests (start, skip or finish any), events, bounties and world bosses, the camp, and testing aids: hitboxes, an info line (FPS, place, tile), middle-click to move, copy your position, reload the area and an error log.
 - **In the Underworld:** your torment rises while you are down there, and at the top the Pit sends hunters. Blue ward fires, the bonfire and kills calm it. Glowing cracks blow fire a second later, and they burn foes too.
-- **In the Drowned Sky:** you can step off the edge of an isle (a fall costs health and puts you back on firm stone); a roll carries you over small gaps. Gusts of wind push you; hold block with a shield to stand firm. In the citadel, lightning strikes the brass rods.
+- **In the Empyrean:** you can step off the edge of an isle (a fall costs health and puts you back on firm stone); a roll carries you over small gaps. Gusts of wind push you; hold block with a shield to stand firm. In the citadel, lightning strikes the brass rods.
 - **Health, stamina and roll marks** sit at the top left. **The dock** at the bottom holds your hotbar and spells, with the XP line along its top; each key is on the tab under its slot.
 - If it stutters, turn on **Low effects** in the settings.
 - `?editor` opens the map editor: `AshenCrown.html?editor` (see below)

@@ -1,4 +1,6 @@
-// The Drowned Sky at work (part three, Act VI): the way up, the gates between the three lands, and what is new up there.
+// The Empyrean at work (part three, Act VI): the way up, the gates between the three lands, and what is new up there.
+// v0.33: the lands are in daylight. Their sheets come from assets/empyrean/ (tools/make-empyrean-art.js); the old dark
+// sheets in assets/dungeon/sky_* and sky/backdrop, sky/underside are left on disk but no longer used.
 //   the way up   after Vael a column of light stands in Lantern Square (and where he fell): "Climb the light"
 //   open sky     foes cannot cross it; you can, and you fall: health lost, and you wake on the last firm stone
 //                you stood on. A dodge roll carries you over a gap of one or two tiles.
@@ -7,7 +9,7 @@
 //   lightning    in the citadel it goes to tall metal: a ring marks the rod, then the bolt falls. It burns foes as well.
 //   beacons      three on the isles hold the citadel gate shut. Light one and the storm sends its keepers.
 // Saved in RR.ns('sky') = {beacons: {west, east, north}}. Maps: src/world/_sky_maps.js. Foes: src/entities/*_sky.js.
-// Flags: sky_seen_<land>, sky_beacon_<id>, sky_beacons, sky_done (Aurel is dead). Events: sky:beacon {id, left}, sky:fall {}
+// Flags: sky_seen_<land>, sky_beacon_<id>, sky_beacons, sky_done (Solenne is dead). Events: sky:beacon {id, left}, sky:fall {}
 (() => {
 const T = RR.TILE, MAPS = RR.SkyMaps, flags = () => RR.Cond.flags();
 const GOLD = 0xffe08a, STORM = 0x8ab0ff, PALE = '#e8ecf2', RED = '#d04030';
@@ -84,7 +86,7 @@ const K = RR.Sky = {
   // The sky under everything, the rock under the isles' edges, and the bridges.
   paintSky(scene, rows) {
     const cam = scene.cameras.main, W = rows[0].length, H = rows.length;
-    cam.setBackgroundColor(0x10243a);
+    cam.setBackgroundColor(0x86c4f2);
     const back = scene.add.tileSprite(0, 0, RR.VIEW_W + 2, RR.VIEW_H + 2, 'sky/backdrop').setOrigin(0).setScrollFactor(0).setDepth(-5);
     scene.events.on('update', (time) => back.setTilePosition(cam.scrollX * 0.35 + time * 0.004, cam.scrollY * 0.35));
     const layer = scene.world.layer;
@@ -260,9 +262,15 @@ const K = RR.Sky = {
 const land = (id, o) => {
   RR.dungeons[id] = { tier: 4, exit: { region: K.BEAM.region, x: K.BEAM.tx, y: K.BEAM.ty + 1 }, get map() { return MAPS.get(id).map; }, ...o };
 };
-land('sky_isles', { name: 'The Hanging Isles', ambient: 'snow', darkness: 0.3, grade: { gain: [0.96, 1, 1.08], sat: 0.85 } });
-land('sky_citadel', { name: 'The Storm Citadel', ambient: 'ash', darkness: 0.42, grade: { gain: [0.9, 0.96, 1.12], sat: 0.8 } });
-land('sky_throne', { name: 'The First Throne', ambient: 'snow', darkness: 0.36, grade: { gain: [0.94, 1, 1.1], sat: 0.8 } });
+land('sky_isles', { name: 'The Hanging Isles', ambient: 'snow', darkness: 0.02, grade: { gain: [1.04, 1.03, 1], sat: 1.05 } });
+land('sky_citadel', { name: 'The Storm Citadel', ambient: 'snow', darkness: 0.1, grade: { gain: [1, 1, 1.04], sat: 1 } });
+land('sky_throne', { name: 'The Sun Throne', ambient: 'snow', darkness: 0.03, grade: { gain: [1.06, 1.03, 0.97], sat: 1.05 } });
+// the daylight sheets stand in for the old ones
+(() => {
+  const A = RR.ASSETS || {}, use = (to, from) => { if (A[from]) A[to] = A[from]; };
+  [['isles', 'sky_isles'], ['citadel', 'sky_citadel'], ['throne', 'sky_throne']].forEach(([a, d]) => ['walls', 'floor', 'pillar'].forEach((n) => use(`dungeon/${d}/${n}`, `empyrean/${a}/${n}`)));
+  use('sky/backdrop', 'empyrean/backdrop'); use('sky/underside', 'empyrean/underside');
+})();
 Object.assign(RR.ANIM_FPS, { 'sky/beam': 6, 'sky/bolt': 14 });
 Object.assign(RR.STRIPS, { 'sky/beam': 4, 'sky/rod': 2, 'sky/beacon': 2, 'sky/bolt': 4 });
 

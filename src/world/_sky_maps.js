@@ -1,7 +1,7 @@
-// The Drowned Sky: the three lands of part three. Each is a Dungeon scene, grown from a short plan like the Underworld:
+// The Empyrean: the three lands of part three. Each is a Dungeon scene, grown from a short plan like the Underworld:
 //   sky_isles    the Hanging Isles     floating isles joined by narrow bridges, wind, three beacons (src/world/sky.js)
-//   sky_citadel  the Storm Citadel     lightning rods; Ister, the Tempest Warden
-//   sky_throne   the First Throne      Aurel, the Drowned King, the last boss of the game
+//   sky_citadel  the Storm Citadel     lightning rods; Caelis, the Gale Warden
+//   sky_throne   the Sun Throne        Solenne, the Sun-Crowned King, the last boss of the game
 // A plan lists isles (nodes: [x, y, r]) and the bridges between them (ways). Everything else is open sky ('ѵ'):
 // foes cannot cross it, you can, and you fall. Bridges ('ѫ') are two tiles wide. Same plan, same map.
 RR.LEGEND['ѵ'] = { tile: 'crypt_floor', solid: true, skyVoid: true };

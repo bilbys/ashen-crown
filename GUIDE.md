@@ -50,7 +50,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 6. **Hold up a shield.** With a shield in your off hand, holding the right mouse button raises it instead of a heavy attack. A blow from the front then costs stamina instead of health, and the shield stops part of it (the better the shield, the more). Blows from behind still land, and when your stamina runs out your guard breaks.
 7. **Carry a lantern for dark places.** A lantern in the off hand makes the light around you much wider, in caves, crypts and at night. The Soul Lantern also hurts the dead more.
 8. **Press Space (or Shift) to roll.** A roll makes you untouchable for a moment. Rolling just as a blow lands is a *perfect dodge*, and some skills reward it.
-9. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks on the dock, to the right of the spells and above the roll key, show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row.
+9. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks just right of the stamina bar show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row.
 10. **Read your foes.** Most enemies flash or wind up before a big attack. A red ring on the ground marks where something is about to land.
 
 > **Tip:** Burning, frost, poison and bleeding all work on foes, and on you. Fire slowly burns, frost slows or freezes, poison wears you down, and bleeding hurts more when you move.
@@ -61,10 +61,10 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ## Part 3: Reading the Screen
 
-1. **Top left:** your portrait and level, the stamina bar and the mana bar (once you have a spell), and your gold. A small **K ▲** under your level means you have a skill point to spend.
-2. **The health orb (bottom centre):** the red orb is your health. It drains from the top as you are hurt and throbs when you are low. The thin gold ring around it is your experience toward the next level.
-3. **Left of the orb:** your four hotbar sockets. The key for each one is on the small tab under it.
-4. **Right of the orb:** your two spell sockets, which appear once a relic gives you a spell. A dark sweep shows the cooldown.
+1. **Top left:** your portrait and level, the red health bar (it throbs when you are low), the stamina bar with your roll marks beside it, the mana bar (once you have a spell), and your gold. A small **K ▲** under your level means you have a skill point to spend.
+2. **The dock (bottom centre):** a thin gold line along its top is your experience toward the next level.
+3. **Left side of the dock:** your four hotbar sockets. The key for each one is on the small tab under it.
+4. **Right side of the dock:** your two spell sockets, which appear once a relic gives you a spell. A dark sweep shows the cooldown.
 5. **Top right:** the region you are in and the quest you are tracking, with its next step. Press **T** to hide or show it.
 6. **Floating prompts:** when you can do something, a small plate shows the key and the action (*E: Talk to Maren*, *E: Open chest*).
 7. **Bottom left:** short notes such as loot, standing changes and quest updates. Repeats are counted (*Inventory full x3*) instead of piling up.
@@ -130,7 +130,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ## Part 7: Levelling Up and Skills
 
-1. **Earn experience.** Kills and quests give XP; the gold ring around the health orb fills toward the next level. Small motes fly from each kill to show it.
+1. **Earn experience.** Kills and quests give XP; the gold line on top of the dock fills toward the next level. Small motes fly from each kill to show it.
 2. **Spend skill points with K.** Each level gives a point. The skill tree has three branches, and a second page:
    - **Blade:** reach, combo hits, crits, heavy attacks that throw waves of light, and executions.
    - **Arcane:** more mana, spell power, sparks that jump between foes, and every third spell for free.
@@ -150,7 +150,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Weeping Fen** and **Sunken Coast** (tier 2).
    - **Bone Fields**, **Frostfang Peaks**, **The Pale Wood** and **The Hollow Sea** (tier 3).
    - **The Wyrmspine**, **Blackspire** and **The Drowned City** (tier 4). The Drowned City is reached by ferry from the Sunken Coast lighthouse.
-2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is printed on the map itself, in an inset at the bottom left of the sheet, sharp at every zoom; **H** hides it.
+2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is shown in a panel at the top left; **H** hides it.
 3. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
 4. **Drop your own pin.** Right-click anywhere on the Atlas to place a pin. A gold dashed line leads to it, and the pin disappears when you arrive. Right-click the pin to remove it.
 5. **Look for secrets.** Some walls are fake, some paths hide in the trees, and cracked walls break under a heavy attack. Lysa the bard's songs and old notes hint at where they are.

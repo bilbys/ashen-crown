@@ -29,7 +29,7 @@ Open the HTML file in Chrome or Edge (double-click it). To play on another compu
 - **Admin menu:** the small seal at the bottom left of the title screen asks for a password. Once it is on, **F8** or **`** opens the menu in the game (arrow keys, Enter and Backspace, or the mouse). It stays on until you close the tab. Besides cheats, items and travel it has pages for the story and both new lands, quests (start, skip or finish any), events, bounties and world bosses, the camp, and testing aids: hitboxes, an info line (FPS, place, tile), middle-click to move, copy your position, reload the area and an error log.
 - **In the Underworld:** your torment rises while you are down there, and at the top the Pit sends hunters. Blue ward fires, the bonfire and kills calm it. Glowing cracks blow fire a second later, and they burn foes too.
 - **In the Drowned Sky:** you can step off the edge of an isle (a fall costs health and puts you back on firm stone); a roll carries you over small gaps. Gusts of wind push you; hold block with a shield to stand firm. In the citadel, lightning strikes the brass rods.
-- **The dock** at the bottom holds your hotbar (left), your health orb with the XP ring around it (middle) and your spells (right); each key is on the tab under its slot.
+- **Health, stamina and roll marks** sit at the top left. **The dock** at the bottom holds your hotbar and spells, with the XP line along its top; each key is on the tab under its slot.
 - If it stutters, turn on **Low effects** in the settings.
 - `?editor` opens the map editor: `AshenCrown.html?editor` (see below)
 - `?drafts` plays the world with your unsaved editor changes

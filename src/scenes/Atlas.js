@@ -349,31 +349,19 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
   }
   handleEsc() { if (!this.pick) return false; this.select(null); return true; }
 
-  // ------------------------------------------------------------ faction standing: ink on the parchment (no panel), fixed in the bottom
-  // right corner of the screen on the overlay camera, so it stays crisp and in view at every zoom. H hides it.
+  // ------------------------------------------------------------ faction standing (top left)
   buildStanding() {
-    const K = RR.UIKit, C = K.colors, A = RR.AtlasMap, ids = Object.keys(RR.Rep ? RR.FACTIONS : {}), INK = C.parchmentInk, RUBRIC = 0x8a2a18;
-    const w = 124, h = ids.length * 25 + 16;
-    // An inset printed on the sheet, like the legend of a real map: a lighter panel of the same paper with an inked
-    // double rule, in the bottom left corner inside the border. It stays put and sharp while the map moves and zooms.
-    this.standing = this.add.container(20, RR.VIEW_H - h - 20);
+    const K = RR.UIKit, C = K.colors, ids = Object.keys(RR.Rep ? RR.FACTIONS : {}), w = 122, h = ids.length * 22 + 14;
+    this.standing = this.add.container(6, 6);
     this.uiL.add(this.standing);
     this.standing.box = { w, h };
-    const g = this.add.graphics(), bx = -7, by = -6, bw = w + 10, bh = h + 9;
-    g.fillStyle(0x000000, 0.12).fillRect(bx + 2, by + 2, bw, bh); // it sits a hair above the sheet
-    g.fillStyle(0xe6d6ae, 1).fillRect(bx, by, bw, bh);
-    g.lineStyle(1, INK, 0.9).strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-    g.lineStyle(1, INK, 0.45).strokeRect(bx + 2.5, by + 2.5, bw - 5, bh - 5);
-    [[bx + 2, by + 2], [bx + bw - 5, by + 2], [bx + 2, by + bh - 5], [bx + bw - 5, by + bh - 5]].forEach(([x, y]) => g.fillStyle(RUBRIC, 1).fillRect(x, y, 3, 3)); // red corner stops
-    this.standing.add(g);
-    this.standing.add(K.text(this, 0, 0, 'STANDING', { font: 'script', color: RUBRIC, fx: 'halo', letterSpacing: 1 }));
+    this.standing.add(K.panel(this, 0, 0, w, h));
     ids.forEach((id, i) => {
-      const f = RR.FACTIONS[id], t = RR.Rep.tierInfo(id), v = RR.Rep.get(id), y = 14 + i * 25, x0 = 20, bw = 100;
+      const f = RR.FACTIONS[id], t = RR.Rep.tierInfo(id), v = RR.Rep.get(id), y = 8 + i * 22, x0 = 29, bw = 84;
       const bar = this.add.graphics(), mid = x0 + bw / 2, len = Math.round(Math.abs(v) / 100 * (bw / 2));
-      bar.fillStyle(INK, 0.35).fillRect(x0, y + 20, bw, 1).fillStyle(INK, 1).fillRect(mid, y + 18, 1, 4); // a ruled line and its middle
-      bar.fillStyle(t.color, 1).fillRect(v < 0 ? mid - len : mid, y + 19, len, 2);
-      this.standing.add([this.add.image(8, y + 9, f.crest).setAlpha(0.9), K.text(this, x0, y, f.name, { font: 'script', color: INK, fx: 'halo' }),
-        K.text(this, x0, y + 11, t.name, { font: 'small', color: INK }), bar]);
+      bar.fillStyle(C.ink, 1).fillRect(x0 - 1, y + 15, bw + 2, 4).fillStyle(C.ironMid, 1).fillRect(x0, y + 16, bw, 2);
+      bar.fillStyle(t.color, 1).fillRect(v < 0 ? mid - len : mid, y + 16, len, 2).fillStyle(C.boneDim, 1).fillRect(mid, y + 15, 1, 4);
+      this.standing.add([this.add.image(17, y + 10, f.crest), K.text(this, x0, y + 1, f.name.toUpperCase(), { font: 'small', color: C.bone }), K.text(this, x0, y + 8, t.name.toUpperCase(), { font: 'small', color: t.color }), bar]);
     });
     this.standing.setVisible(ids.length > 0 && !RR.AtlasScene.hideStanding);
   }
@@ -385,8 +373,8 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
   }
   // The faction row under the cursor, shaped like a map mark so showTip can draw it.
   standingAt(sx, sy) {
-    const S = this.standing, ids = Object.keys(RR.FACTIONS || {}), mx = sx, my = sy, i = Math.floor((my - S.y - 14) / 25);
-    if (!S.visible || mx < S.x || mx >= S.x + S.box.w || my < S.y + 12 || my >= S.y + S.box.h) return null;
+    const S = this.standing, ids = Object.keys(RR.FACTIONS || {}), i = Math.floor((sy - S.y - 7) / 22);
+    if (!S.visible || sx < S.x || sx >= S.x + S.box.w || sy < S.y || sy >= S.y + S.box.h) return null;
     const id = ids[Math.max(0, Math.min(ids.length - 1, i))], pct = Math.round((RR.Rep.tierInfo(id).price - 1) * 100);
     this.repTips = this.repTips || {};
     return this.repTips[id] = this.repTips[id] || { kind: 'faction', tip: [`${RR.FACTIONS[id].name}: ${RR.Rep.get(id)}`, `${RR.FACTIONS[id].about} ${pct ? `Their prices: ${pct > 0 ? '+' : ''}${pct}%.` : ''}`.trim()] };

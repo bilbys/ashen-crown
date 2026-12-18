@@ -58,13 +58,14 @@ RR.Telegraph = {
     g.fill.fillStyle(col, 0.26).slice(0, 0, r, -half, half, false).fillPath();
     return this._life(scene, g, ms);
   },
+  // v1.0: lanes are faint (only foes that shoot draw them, see tele()); the edge is a hint, not a red bar.
   line(scene, x, y, angle, len, w, ms, o = {}) {
     const col = o.color ?? this.COLOR;
     const g = scene.add.graphics({ x, y }).setDepth(4).setRotation(angle);
-    g.fillStyle(col, 0.16).fillRect(0, -w / 2, len, w);
-    g.lineStyle(1, o.edge ?? this.EDGE, 0.6).strokeRect(0, -w / 2, len, w);
+    g.fillStyle(col, 0.07).fillRect(0, -w / 2, len, w);
+    g.lineStyle(1, o.edge ?? this.EDGE, 0.25).strokeRect(0, -w / 2, len, w);
     g.fill = scene.add.graphics({ x, y }).setDepth(4).setRotation(angle).setScale(0.02, 1);
-    g.fill.fillStyle(col, 0.26).fillRect(0, -w / 2, len, w);
+    g.fill.fillStyle(col, 0.12).fillRect(0, -w / 2, len, w);
     return this._life(scene, g, ms);
   },
 };
@@ -485,10 +486,18 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
+  // Does this kind of foe have a ranged attack (something that fires projectiles)? Worked out once per type.
+  shoots() {
+    const c = RR.Enemy._shoots = RR.Enemy._shoots || {};
+    if (!(this.type in c)) c[this.type] = (this.attacks || []).some((a) => ['tell', 'start', 'update', 'fire'].some((k) => typeof a[k] === 'function' && /\.shoot\(|Projectile|bolt/i.test(String(a[k]))));
+    return c[this.type];
+  }
+
   liveSummons() { this.summons = (this.summons || []).filter((s) => s.active && !s.dead); return this.summons; }
 
   // A telegraph tied to this enemy's windup: arcs/lines turn with the aim, all vanish when the windup ends or is interrupted.
   tele(kind, ...args) {
+    if (kind === 'line' && !this.shoots()) return null; // aim lanes only for foes with projectiles
     const msAt = kind === 'circle' ? 3 : 5; // ms defaults to the windup length
     if (args[msAt] == null) args[msAt] = this.curAttack?.windupMs ?? 500;
     const g = RR.Telegraph[kind](this.scene, ...args);

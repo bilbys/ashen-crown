@@ -23,7 +23,7 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     this.logo = add(this.add.image(RR.VIEW_W / 2, 22, 'ui/logo').setOrigin(0.5, 0));
     this.press = add(K.text(this, RR.VIEW_W / 2, 186, 'PRESS ANY KEY', { color: C.bone, align: 'center', fx: 'outline', letterSpacing: 1 }));
     this.tweens.add({ targets: this.press, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.29.0', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
+    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v0.30.0', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
     this.buildSeal(add);
     this.menuBox = null;
     this.settings = null;
@@ -113,7 +113,7 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     if (RR.Save?.canNewGamePlus?.()) items.push({ label: 'New Game+', onSelect: () => this.confirmNewPlus() });
     items.push({ label: 'New Game', onSelect: () => (hasSave ? this.confirmNew() : this.createCharacter()) });
     items.push({ label: 'Settings', onSelect: () => this.openSettings() });
-    if (RR.Feats) items.push({ label: `Feats  ${RR.Feats.count().have}/${RR.Feats.count().need}`, onSelect: () => this.openFeats() });
+    if (RR.Feats) items.push({ label: 'Feats', onSelect: () => this.openFeats() });
     if (RR.Save?.hasBackup?.()) items.push({ label: 'Earlier Journey', onSelect: () => this.confirmRestore() });
     if (RR.Save?.exportFile) items.push({ label: 'Export Save', disabled: !hasSave, onSelect: () => { RR.Save.exportFile(); this.flash('Save exported'); } });
     if (RR.Save?.importFile) items.push({ label: 'Import Save', onSelect: () => RR.Save.importFile() });
@@ -173,7 +173,6 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     this.tweens.add({ targets: [this.menuBox, this.logo, this.glow], alpha: 0, duration: 120 });
     const c = this.page = this.add.container(RR.VIEW_W / 2, RR.VIEW_H / 2), rows = Math.ceil(list.length / 3);
     c.add([K.panel(this, -W / 2, -H / 2, W, H), ...K.header(this, 0, -H / 2 + 8, 'FEATS')]);
-    c.add(K.text(this, W / 2 - 14, -H / 2 + 12, `${n.have} / ${n.need}`, { color: C.goldHi, align: 'right' }));
     list.forEach((f, i) => {
       const x = -W / 2 + 12 + Math.floor(i / rows) * 146, y = -H / 2 + 33 + (i % rows) * 21;
       c.add(this.add.image(x + 8, y + 8, f.earned ? 'growth/feat_medal' : 'growth/feat_locked'));

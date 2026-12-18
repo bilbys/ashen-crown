@@ -7,7 +7,7 @@ Download it from the [latest release](https://github.com/bilbys/ashen-crown/rele
 ## What's in it
 - One large round land of 12 regions that run into each other, from the town of Hollowmere to the Pale Wood, the Hollow Sea, the Wyrmspine and the Drowned City out in the bay
 - 8 dungeons, including the Endless Crypt, plus three lands below and three above
-- A four-act story, side quests built around named foes and small stories (and one occult errand for Old Nettle that ends in another realm), and legendary blades to earn
+- A four-act story, side quests built around named foes and small stories (and one occult errand for Old Nettle that ends in another realm), and legendary blades to earn (swords, and three legendary daggers carried by bosses)
 - Part two, the Underworld: a portal opens in Hollowmere when the story ends and leads down through the Cinder Shelf, the Bone Orchard and the Black Sun, to Vael, the Black Sun
 - Part three, the Empyrean: after Vael a column of light climbs to the Hanging Isles, the Storm Citadel and the Sun Throne, with wind, open edges, lightning and the last boss of the game
 - A character creator with five races and six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent and wretch

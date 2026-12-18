@@ -107,6 +107,10 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Duskreaver** (Duskhold Cathedral): every third hit throws a crescent that cuts through a line of foes.
    - **Ninthbell**: every third hit tolls a ring of sound. A heavy blow makes every ringing foe burst.
    - **Wyrmglass**: light hits leave glass splinters, and a heavy blow tears them all out. The temper you choose with Hesk decides whether they hit harder or heal you.
+   - **Three legendary daggers** (fast, and they pair with a second dagger in the off hand). Each is carried by a boss and is yours the first time it falls:
+     - **Misericorde** (the Bone Colossus): finishes off any foe under 20% health and gives back a little life. Bosses under 20% take half again as much.
+     - **Cinderkiss** (the Wyrm): hits plant cinders, up to five on a foe. A heavy blow, or the fifth cinder, sets them all alight.
+     - **Gloamstep** (Caelis, the Gale Warden): a roll leaves your shade behind, and it bursts a moment later. The first hit after a roll is a deep critical.
    - **Andúril, Flame of the West**: dropped only by Corrupted Isildur. It marks foes, bursts on the third hit, and is deadly against the undead.
 
 > **Tip:** Story rewards never appear as random loot, so you can never get a duplicate.

@@ -336,13 +336,13 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
   }
   handleEsc() { if (!this.pick) return false; this.select(null); return true; }
 
-  // ------------------------------------------------------------ faction standing: inked on the map sheet itself (the bottom right sea
-  // corner; the other corners hold the title, the compass and the scale), so it pans and zooms with the map. H hides it.
+  // ------------------------------------------------------------ faction standing: ink on the parchment (no panel), fixed in the bottom
+  // right corner of the screen on the overlay camera, so it stays crisp and in view at every zoom. H hides it.
   buildStanding() {
     const K = RR.UIKit, C = K.colors, A = RR.AtlasMap, ids = Object.keys(RR.Rep ? RR.FACTIONS : {}), INK = C.parchmentInk, RUBRIC = 0x8a2a18;
     const w = 124, h = ids.length * 25 + 16;
-    this.standing = this.add.container(this.map.W - A.M - w - 10, this.map.H - A.M - h - 8);
-    this.mapL.add(this.standing);
+    this.standing = this.add.container(RR.VIEW_W - w - 6, RR.VIEW_H - h - 14);
+    this.uiL.add(this.standing);
     this.standing.box = { w, h };
     this.standing.add(K.text(this, 0, 0, 'STANDING', { font: 'script', color: RUBRIC, fx: 'halo', letterSpacing: 1 }));
     ids.forEach((id, i) => {
@@ -363,8 +363,7 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
   }
   // The faction row under the cursor, shaped like a map mark so showTip can draw it.
   standingAt(sx, sy) {
-    const S = this.standing, ids = Object.keys(RR.FACTIONS || {}), z = this.ZOOMS[this.zi];
-    const mx = this.vx + (sx - RR.VIEW_W / 2) / z, my = this.vy + (sy - RR.VIEW_H / 2) / z, i = Math.floor((my - S.y - 14) / 25);
+    const S = this.standing, ids = Object.keys(RR.FACTIONS || {}), mx = sx, my = sy, i = Math.floor((my - S.y - 14) / 25);
     if (!S.visible || mx < S.x || mx >= S.x + S.box.w || my < S.y + 12 || my >= S.y + S.box.h) return null;
     const id = ids[Math.max(0, Math.min(ids.length - 1, i))], pct = Math.round((RR.Rep.tierInfo(id).price - 1) * 100);
     this.repTips = this.repTips || {};

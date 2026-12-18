@@ -9,7 +9,7 @@ RR.SKILL_BRANCHES = {
   survival: { name: 'Survival', x: 398, color: 0x8ad07a, dim: 0x244a34 },
   mastery:  { name: 'Weapon Mastery', x: 240, color: 0xc8d4e8, dim: 0x343a4a, page: 1 },
 };
-RR.SKILL_PAGES = [{ name: 'Constellations', sky: 'growth/sky' }, { name: 'Weapon Mastery', sky: 'growth/sky_mastery' }];
+RR.SKILL_PAGES = [{ name: 'Constellations', tab: 'Skills', sky: 'growth/sky' }, { name: 'Weapon Mastery', tab: 'Mastery', sky: 'growth/sky_mastery' }];
 RR.CAPSTONE_POINTS = 10; // points in the branch before its capstone opens
 
 RR.SKILLS = {
@@ -55,8 +55,8 @@ RR.SKILLS = {
   last_stand: { name: 'Last Stand', branch: 'survival', x: 430, y: 68, req: ['ash_double'], text: 'A blow that would kill you leaves you with 1 health and a moment of safety. Ready again after you rest, or in 3 minutes.' },
   lantern_unquenched: { name: 'Lantern Unquenched', branch: 'survival', x: 398, y: 34, capstone: true, req: ['grave_robber', 'last_stand'], text: 'Below a third of your health, you take 20% less damage and every kill heals you.' },
 
-  // ------------------------------------------------------------------ WEAPON MASTERY (a spear and a hammer; second page)
-  arms_drill: { name: 'Arms Drill', branch: 'mastery', x: 240, y: 186, ranks: 3, text: (r) => `Spears and hammers deal ${r * 3}% more damage, and blocking costs ${r * 5}% less stamina.` },
+  // ------------------------------------------------------------------ WEAPON MASTERY (spear, hammer, daggers; second page)
+  arms_drill: { name: 'Arms Drill', branch: 'mastery', x: 240, y: 186, ranks: 3, text: (r) => `Spears, hammers and daggers deal ${r * 3}% more damage, and blocking costs ${r * 5}% less stamina.` },
   long_haft: { name: 'Long Haft', branch: 'mastery', x: 192, y: 158, ranks: 2, req: ['arms_drill'], text: (r) => `Your spear reaches ${r * 3} further.` },
   shield_wall: { name: 'Shield Wall', branch: 'mastery', x: 240, y: 150, ranks: 2, req: ['arms_drill'], text: (r) => `Your shield stops ${r * 10}% more of each blow.` },
   heavy_hands: { name: 'Heavy Hands', branch: 'mastery', x: 288, y: 158, ranks: 2, req: ['arms_drill'], text: (r) => `Hammer swings are ${r * 8}% faster.` },
@@ -64,6 +64,8 @@ RR.SKILLS = {
   clean_parry: { name: 'Clean Parry', branch: 'mastery', x: 240, y: 110, req: ['shield_wall'], text: 'Raise your shield just as a blow lands to turn it aside: no damage, the foe reels, and your next swing is a critical blow.' },
   aftershock: { name: 'Aftershock', branch: 'mastery', x: 300, y: 116, req: ['heavy_hands'], text: 'Half a second after a hammer slam, a wider second shockwave follows for half the damage.' },
   keeper_light: { name: 'Keeper\'s Light', branch: 'mastery', x: 240, y: 74, req: ['skewer', 'clean_parry', 'aftershock'], text: 'Your lantern burns 40% wider, and foes inside its light take 10% more damage.' },
-  master_at_arms: { name: 'Master at Arms', branch: 'mastery', x: 240, y: 34, capstone: true, req: ['keeper_light'], text: 'The last hit of a spear or hammer combo strikes a second time, and every blow you block gives back 10 stamina.' },
+  twin_fangs: { name: 'Twin Fangs', branch: 'mastery', x: 150, y: 176, ranks: 2, req: ['arms_drill'], text: (r) => `Two daggers swing ${r * 6}% faster, and your off hand strikes ${r * 10}% harder.` },
+  flurry: { name: 'Flurry', branch: 'mastery', x: 128, y: 136, req: ['twin_fangs'], text: 'Your charged twin stab strikes a third time and makes foes bleed.' },
+  master_at_arms: { name: 'Master at Arms', branch: 'mastery', x: 240, y: 34, capstone: true, req: ['keeper_light'], text: 'The last hit of a spear, hammer or dagger combo strikes a second time, and every blow you block gives back 10 stamina.' },
 };
 Object.entries(RR.SKILLS).forEach(([id, p]) => { p.id = id; p.ranks = p.ranks || 1; p.req = p.req || []; p.icon = `growth/perks/${id}`; });

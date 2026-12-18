@@ -46,11 +46,11 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 2. **Aim with the mouse.** You swing toward the cursor.
 3. **Press the left mouse button for light attacks.** Light attacks chain into a combo of three hits (four with the *Fourth Cut* skill).
 4. **Hold the right mouse button for a heavy attack.** It is slow, but it hits hard and breaks a foe's balance. A foe that loses its balance staggers and is open to more hits.
-5. **Pick a weapon that suits you.** Swords and axes sweep in an arc. **Spears** thrust straight ahead with long reach, and their heavy attack is a dash that runs through foes. **Warhammers** are slow and wide, break balance fast, and their heavy attack slams the ground around you and staggers everything near.
+5. **Pick a weapon that suits you.** Swords and axes sweep in an arc. **Spears** thrust straight ahead with long reach, and their heavy attack is a dash that runs through foes. **Warhammers** are slow and wide, break balance fast, and their heavy attack slams the ground around you and staggers everything near. **Daggers** are quick and short. Put a second dagger in your off hand to **dual wield**: the combo then alternates hands, each hit with that hand's blade, and the heavy attack becomes a twin stab that dashes in and strikes with both.
 6. **Hold up a shield.** With a shield in your off hand, holding the right mouse button raises it instead of a heavy attack. A blow from the front then costs stamina instead of health, and the shield stops part of it (the better the shield, the more). Blows from behind still land, and when your stamina runs out your guard breaks.
 7. **Carry a lantern for dark places.** A lantern in the off hand makes the light around you much wider, in caves, crypts and at night. The Soul Lantern also hurts the dead more.
 8. **Press Space (or Shift) to roll.** A roll makes you untouchable for a moment. Rolling just as a blow lands is a *perfect dodge*, and some skills reward it.
-9. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks at the right end of the dock show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row.
+9. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks on the dock, to the right of the spells and above the roll key, show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row.
 10. **Read your foes.** Most enemies flash or wind up before a big attack. A red ring on the ground marks where something is about to land.
 
 > **Tip:** Burning, frost, poison and bleeding all work on foes, and on you. Fire slowly burns, frost slows or freezes, poison wears you down, and bleeding hurts more when you move.
@@ -91,7 +91,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ## Part 5: Gear, Sets and Legendary Blades
 
-1. **Fill your ten equipment slots.** They are main hand (weapon), off hand (shield or lantern), helm, chest, gloves, boots, two rings and two relics. Brann sells spears, mauls and shields; Pell sells a lantern. Better ones drop from foes and chests.
+1. **Fill your ten equipment slots.** They are main hand (weapon), off hand (shield, lantern or a second dagger), helm, chest, gloves, boots, two rings and two relics. Brann sells spears, mauls, daggers and shields; Pell sells a lantern. Better ones drop from foes and chests.
 2. **Know the rarities.** From weakest to strongest: common (grey), uncommon (green), rare (blue), epic (purple) and legendary (gold). Each region has a tier from 1 to 4, and stronger regions drop better loot.
 3. **Collect armour sets.** Wearing 2 or 4 pieces of one set adds a bonus. Lesser sets include Ashguard, Saltworn, Bonewright, Frostborne and Wyrmscale. Legendary sets are stronger:
    - **Speedster's Regalia:** speed, and with all four pieces a lightning trail that hurts foes you run through.
@@ -135,7 +135,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Blade:** reach, combo hits, crits, heavy attacks that throw waves of light, and executions.
    - **Arcane:** more mana, spell power, sparks that jump between foes, and every third spell for free.
    - **Survival:** health, armour, faster stamina, safer dodges, healing after rest, and *Last Stand*, which saves you from one killing blow.
-   - **Weapon Mastery** (press **Tab** in the skill tree to turn the page): longer spear reach and bleeding thrusts, faster hammers and a second shockwave, stronger blocks, *Clean Parry* (raise the shield just as a blow lands to turn it aside), a wider lantern, and *Master at Arms*, where combo finishers strike twice.
+   - **Weapon Mastery** (press **Tab**, or click the *Skills* and *Mastery* tabs in the panel at the bottom; a small gold dot on a tab means it has a star you can learn): faster twin daggers and a third stab with *Flurry*, longer spear reach and bleeding thrusts, faster hammers and a second shockwave, stronger blocks, *Clean Parry* (raise the shield just as a blow lands to turn it aside), a wider lantern, and *Master at Arms*, where combo finishers strike twice.
 3. **Start over if you want.** Press R in the skill tree to take your points back and spend them again.
 
 > **Tip:** Feats are achievements, such as *First Blood* or *A Thousand Graves*. There are 27 of them. They are kept outside your save, so they survive a new game. See them from the title screen.
@@ -150,7 +150,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Weeping Fen** and **Sunken Coast** (tier 2).
    - **Bone Fields**, **Frostfang Peaks**, **The Pale Wood** and **The Hollow Sea** (tier 3).
    - **The Wyrmspine**, **Blackspire** and **The Drowned City** (tier 4). The Drowned City is reached by ferry from the Sunken Coast lighthouse.
-2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is written in ink in the bottom right corner of the Atlas, at every zoom; **H** hides it.
+2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is printed on the map itself, in an inset at the bottom left of the sheet, sharp at every zoom; **H** hides it.
 3. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
 4. **Drop your own pin.** Right-click anywhere on the Atlas to place a pin. A gold dashed line leads to it, and the pin disappears when you arrive. Right-click the pin to remove it.
 5. **Look for secrets.** Some walls are fake, some paths hide in the trees, and cracked walls break under a heavy attack. Lysa the bard's songs and old notes hint at where they are.
@@ -159,11 +159,6 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Ash Storm:** heavy ash for three minutes. Foes see only half as far, so you can slip past them, and glowing heaps of ash appear near you. Search them (E) for gold and an item.
    - **Blood Moon:** only at night, until dawn. The sky turns red, and foes have more health and hit harder, but they give more experience and better loot.
    - **Wandering Merchant:** Vesk stops on a road near you for five minutes with rare gear. The Atlas marks him with a small sack.
-8. **Beware the world bosses.** Three great foes walk set routes through the wild land, back and forth, and never enter a town:
-   - **The Blight Marshal**, between Hollowmere, the Bone Fields and the Wyrmspine.
-   - **The Cinder Colossus**, from the Elder Downs past Frostfang to Blackspire.
-   - **The Penitent in Chains**, between the Sunken Coast and the Weeping Fen.
-   When one walks near you, the Atlas shows it with a red skull. Each fights like a boss, drops gold, good gear and a trophy, and returns after half an hour.
 
 > **Tip:** Time passes outdoors. Nights are darker, and lit windows and lamps matter more.
 
@@ -199,7 +194,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 1. **Visit the vendors.** Brann the smith sells arms and armour, Old Nettle sells potions, and Pell Marrow sells goods. More traders wait in the later regions.
 2. **Buy and sell.** Left-click buys or sells one item. Hold Shift to buy five or sell a whole stack.
-3. **Take bounties.** The bounty board in Reeve's Hall posts three bounties each day: two kinds of foe to thin out, and one world boss. Kills count once a bounty is posted, so read the board first. Come back to claim gold and Hollowmere standing.
+3. **Take bounties.** The bounty board in Reeve's Hall posts three bounties each day: two kinds of foe to thin out, and one elite hunt (an elite of a tough kind: bigger, stronger, marked in gold). Kills count once a bounty is posted, so read the board first. Come back to claim gold and Hollowmere standing.
 4. **Watch your standing.** There are three factions: **Hollowmere**, **The Hunters** and **The Ashen Cult**. Your deeds move each one from *Hated* through *Distrusted*, *Neutral* and *Friendly* to *Honoured*. Good standing lowers prices and unlocks extra stock. It is written in the bottom right corner of the Atlas.
 
 ---
@@ -236,7 +231,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Stash chest:** 40 slots for what you do not want to carry. Click an item to move it between the stash and your satchel. Key items stay with you.
    - **Forge:** craft arms and armour without walking to town.
    - **Garden:** every ten minutes, harvest two healing potions.
-   - **Trophy wall:** hang the trophies that world bosses drop. Each gives a lasting bonus: the Marshal's helm +3 armor, the Colossus's heart +10% critical damage, the Penitent's shackle +12 health.
+   - **Trophy wall:** hang the trophies of great foes. Each gives a lasting bonus: the Ash Knight's helm +3 armor, the Bone Colossus's heart +10% critical damage, the Gaoler's shackle +12 health. If you beat one of them before this update, its trophy is already in your bag.
    - **Beds:** sleep until morning and wake *Well Rested* (more stamina and a lighter step for 10 minutes). Companions you have recruited but are not travelling with wait here.
 3. **Watch it grow.** Each project changes the room, and once the rubble is cleared the ruin outside becomes a small house with a lamp.
 

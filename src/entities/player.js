@@ -32,8 +32,15 @@ RR.WEAPON_CLASSES = {
     light: { arc: 150, time: 380, active: 120, activeEnd: 200, mult: 1.25, knock: 210, lunge: 45 },
     finisher: { time: 500, active: 190, activeEnd: 270, mult: 1.9, knock: 300 },
     heavy: { arc: 360, time: 600, active: 250, activeEnd: 320, mult: 2.6, stamina: 38, charge: 480, knock: 320, lunge: 0, quake: 44 } },
+  // Daggers: quick short cuts. A second dagger in the off hand (any `dual` class may go there) makes the combo alternate
+  // hands, each hit with that hand's blade, and turns the charged blow into a twin stab: a short dash and both blades at once.
+  dagger: { name: 'Dagger', dual: true, poise: 0.7,
+    light: { arc: 90, time: 200, active: 40, activeEnd: 105, lunge: 65, knock: 70, mult: 0.9 },
+    finisher: { arc: 100, time: 300, active: 70, activeEnd: 150, mult: 1.35, knock: 150, lunge: 95 },
+    heavy: { arc: 70, time: 360, active: 50, activeEnd: 210, mult: 1.7, stamina: 24, charge: 260, knock: 160, lunge: 240, dash: true, twin: true } },
 };
 RR.weaponClass = (it) => RR.WEAPON_CLASSES[it?.class] || null;
+RR.isOffWeapon = (it) => !!(it && it.type === 'weapon' && RR.weaponClass(it)?.dual);
 // Shield block: a blow from the front costs stamina (BLOCK.stamina per point of damage) instead of health, and the shield's
 // `block` share of it is stopped. With the perk Clean Parry, a blow in the first `parry` ms of raising it is turned aside.
 RR.BLOCK = { stamina: 1.1, arc: 100, parry: 220, speed: 0.45 };
@@ -132,11 +139,11 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
 
   // The off hand: a small shield on the arm (raised while blocking) or a lantern at the hip, and the lantern's light.
   updateOffhand() {
-    const off = this.stats.offhand, kind = off?.offhand || null;
-    if (kind !== this.offKind) {
-      this.offKind = kind;
+    const off = this.stats.offhand, kind = off?.offhand || (RR.isOffWeapon(off) ? 'dagger' : null), tex = kind === 'dagger' ? off.icon : `characters/held_${kind}`;
+    if (kind !== this.offKind || tex !== this.offTex) {
+      this.offKind = kind; this.offTex = tex;
       this.offImg?.destroy(); this.offImg = null;
-      if (kind && this.scene.textures.exists(`characters/held_${kind}`)) this.offImg = this.scene.add.image(this.x, this.y, `characters/held_${kind}`);
+      if (kind && this.scene.textures.exists(tex)) this.offImg = this.scene.add.image(this.x, this.y, tex);
     }
     const light = this.scene.playerLight;
     if (light) {
@@ -148,6 +155,8 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
   lanternRadius() { return this.scene.playerLight?.radius || 70; }
 
   wclass() { return RR.weaponClass(this.stats.weapon); }
+  // Two daggers (or any two `dual` blades): the combo alternates hands. offhandHit: this swing is the left hand's.
+  dualWield() { return !!(this.wclass()?.dual && RR.isOffWeapon(this.stats.offhand)); }
   heavyCfg() { return { ...RR.PLAYER_TUNING.heavy, ...this.wclass()?.heavy }; }
 
   updateWeaponSprite() {
@@ -542,7 +551,10 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const cfg = heavy ? this.heavyCfg() : this.lightCfg();
     this.swingCfg = cfg;
     this.swingClass = C;
-    const handy = C === RR.WEAPON_CLASSES.hammer ? 1 + 0.08 * (perks?.r('heavy_hands') || 0) : 1; // Heavy Hands
+    this.dual = this.dualWield();
+    this.offhandHit = this.dual && !heavy && this.combo % 2 === 0 && this.combo < 4;
+    let handy = C === RR.WEAPON_CLASSES.hammer ? 1 + 0.08 * (perks?.r('heavy_hands') || 0) : 1; // Heavy Hands
+    if (this.dual) handy *= 1.1 + 0.06 * (perks?.r('twin_fangs') || 0); // two blades are quicker than one; Twin Fangs
     const spd = Math.max(0.4, this.stats.speed || 1) * (perks?.swingSpeed(scene) ?? 1) * handy;
     this.swingTime = cfg.time / spd;
     this.swingActive = [cfg.active / spd, cfg.activeEnd / spd];
@@ -608,6 +620,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
       if (this.hitSet.has(t)) continue;
       this.hitSet.add(t);
       let dmg = this.stats.damage * (cfg.mult ?? 1) * (C ? 1 + 0.03 * (perks?.r('arms_drill') || 0) : 1);
+      if (this.offhandHit) dmg *= this.offRatio(); // the left hand's blade
       dmg *= Phaser.Math.FloatBetween(0.9, 1.1);
       // Riposte after a perfect dodge: the first hit lands as a boosted crit.
       let crit;
@@ -616,13 +629,25 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
       const last = finisher && this.combo >= this.comboMax;
       const status = heavy && C?.thrust && perks?.r('skewer') ? 'bleed' : last ? perks?.finisherStatus(this) : undefined;
       RR.Combat.hit(this, t, { dmg, crit, knock: cfg.knock, heavy, weapon: this.stats.weapon, finisher, combo: this.combo, status, poiseMul: C?.poise });
-      // Master at Arms: the last hit of a spear or hammer combo strikes again a moment later.
+      // Twin stab: the off hand's blade lands a beat later (and a third time with Flurry, which also makes them bleed).
+      if (heavy && cfg.twin && this.dual) [1, ...(perks?.r('flurry') ? [2] : [])].forEach((k) => this.scene.time.delayedCall(90 * k, () => {
+        if (!this.active || !t.active || t.dead) return;
+        RR.FX.sparks(this.scene, t.x, t.y - 4, this.swingAngle, { count: 3 });
+        RR.Combat.hit(this, t, { dmg: dmg * (k === 1 ? this.offRatio() : 0.6), knock: 40, weapon: this.stats.offhand, combo: this.combo, poiseMul: C.poise, status: perks?.r('flurry') ? 'bleed' : undefined });
+      }));
+      // Master at Arms: the last hit of a spear, hammer or dagger combo strikes again a moment later.
       if (last && C && perks?.r('master_at_arms')) this.scene.time.delayedCall(140, () => {
         if (!this.active || !t.active || t.dead) return;
         RR.FX.sparks(this.scene, t.x, t.y - 4, this.swingAngle, { count: 4 });
         RR.Combat.hit(this, t, { dmg: dmg * 0.6, knock: 60, weapon: this.stats.weapon, combo: this.combo, poiseMul: C.poise });
       });
     }
+  }
+
+  // How hard the off hand hits next to the main hand: its blade's damage over the main blade's (Twin Fangs adds to it).
+  offRatio() {
+    const m = this.stats.weapon?.stats?.damage || 1, o = this.stats.offhand?.stats?.damage || m;
+    return (o / m) * (1 + 0.1 * (this.perks()?.r('twin_fangs') || 0));
   }
 
   // A spear thrust: a straight streak of light along the aim, longer for the finisher and the charged dash.
@@ -725,6 +750,11 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
       dist = 6;
     }
     const cx = this.x, cy = this.y - 6;
+    let offAng = null, offDist = 5;
+    if (this.offhandHit && this.state === 'swing') { // the left hand swings this time; the right blade rests
+      offAng = ang; offDist = dist;
+      ang = this.aimAngle + (Math.cos(this.aimAngle) < 0 ? -0.9 : 0.9); dist = 6;
+    }
     w.setPosition(Math.round(cx + Math.cos(ang) * dist), Math.round(cy + Math.sin(ang) * dist));
     w.setRotation(ang + Math.PI / 4);
     w.setDepth(Math.sin(ang) < -0.2 ? this.y - 1 : this.y + 1);
@@ -738,7 +768,19 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     this.setDepth(this.y);
     this.chargeFx?.setDepth(this.y + 30);
     const o = this.offImg;
-    if (o) {
+    if (o && this.offKind === 'dagger') {
+      // the second dagger: held low on the other side, and out in front when its hand strikes (or for the twin stab)
+      const twin = this.state === 'heavy' && this.swingCfg?.twin;
+      const a = offAng ?? (twin ? this.swingAngle + 0.35 : this.aimAngle + (Math.cos(this.aimAngle) < 0 ? 0.9 : -0.9) + Math.PI * 0.15 * (Math.cos(this.aimAngle) < 0 ? 1 : -1));
+      const d = offAng != null ? offDist : twin ? 7 : 5;
+      o.setPosition(Math.round(cx + Math.cos(a) * d), Math.round(cy + 1 + Math.sin(a) * d)).setRotation(a + Math.PI / 4);
+      o.setDepth(Math.sin(a) < -0.2 ? this.y - 1 : this.y + 1);
+      o.setAlpha(this.alpha).setVisible(this.visible && w.visible);
+      if (offAng != null && this.stateT <= this.swingActive[1] && Math.floor(this.stateT / 30) !== this._lastOffImg) {
+        this._lastOffImg = Math.floor(this.stateT / 30);
+        RR.FX.afterimage(o, { tint: this.weaponTint, alpha: 0.35, life: 140, blend: Phaser.BlendModes.ADD });
+      }
+    } else if (o) {
       // the shield rides on the far arm and comes up in front while blocking; the lantern hangs at the hip
       const up = this.state === 'block', a = up ? this.aimAngle : this.aimAngle + Math.PI * (Math.cos(this.aimAngle) < 0 ? -0.6 : 0.6);
       const d = up ? 7 : 4, ox = this.offKind === 'lantern' ? -this.facing * 5 : Math.cos(a) * d, oy = this.offKind === 'lantern' ? -2 : -5 + Math.sin(a) * d;

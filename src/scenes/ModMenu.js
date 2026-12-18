@@ -92,6 +92,7 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
       { label: 'Legendary blades', sub: list((it) => it.type === 'weapon' && it.legendary) },
       { label: 'Weapons', sub: list((it) => it.type === 'weapon' && !it.legendary) },
       { label: 'Shields and lanterns', sub: list(of('offhand')) },
+      { label: 'Daggers (two for dual wielding)', sub: list((it) => it.class === 'dagger') },
       { label: 'Helms', sub: list(of('helm')) }, { label: 'Armor', sub: list(of('chest')) },
       { label: 'Gloves', sub: list(of('gloves')) }, { label: 'Boots', sub: list(of('boots')) },
       { label: 'Rings', sub: list(of('ring')) }, { label: 'Relics', sub: list(of('relic')) },
@@ -152,7 +153,6 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
     return [
       ...Object.entries(ev).map(([id, d]) => ({ label: `Start: ${d.name || id}`, run: () => act.event(id), hint: () => (RR.WorldEvents.is(id) ? 'Happening now' : 'Outdoors only') })),
       { label: 'End the event', run: () => RR.WorldEvents.end() },
-      ...Object.entries(RR.WORLD_BOSSES || {}).map(([id, d]) => ({ label: `Summon: ${d.name}`, run: () => act.wbSummon(id), hint: 'A world boss, next to you' })),
       { label: 'Post new bounties', run: () => act.bountiesNew() },
       { label: 'Fill every bounty', run: () => act.bountiesFill(), hint: 'Claim them at the board' },
     ];

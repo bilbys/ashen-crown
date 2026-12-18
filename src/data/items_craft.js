@@ -54,5 +54,6 @@
   const oil = (kind, desc) => ({ buff: { id: 'weapon_oil', oil: kind, duration: 45000 }, oil: kind, desc });
   C('oil_fire', 'Emberpitch Oil', 'uncommon', oil('burn', 'Strikes burn for 45s'), 45, 'For 45 seconds your strikes burn. Coat the blade, then mind your sleeves.');
   C('oil_frost', 'Rimefrost Oil', 'uncommon', oil('freeze', 'Strikes chill and may freeze for 45s'), 50, 'For 45 seconds your strikes chill, and now and then freeze a foe solid.');
+  if (RR.ITEMS.serpent_fang) RR.ITEMS.serpent_fang.class = 'dagger'; // a dagger: it can be held in the off hand
   C('oil_bleed', 'Barbed Oil', 'uncommon', oil('bleed', 'Strikes cause bleeding for 45s'), 45, 'For 45 seconds your strikes leave wounds that will not close. Bones do not bleed.');
 })();

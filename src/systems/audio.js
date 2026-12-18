@@ -859,6 +859,13 @@
     v.burst('lowpass', 700, 1, 0.35, 0.003, 0.07, 0.12, 'brown');
     return 0.35;
   };
+  R.quest_note = (v, p) => { // a new quest: a page turned and two soft notes, A then D (v0.27; the horn was too much)
+    for (let i = 0; i < 3; i++) v.burst('bandpass', (2400 - i * 500) * p, 1.4, 0.12, 0.012, 0.05, i * 0.035, 'pink');
+    v.ping(440 * p, 0.13, 0.9, 0.06, 'triangle'); v.ping(587.3 * p, 0.11, 1.3, 0.24, 'triangle');
+    v.ping(880 * p, 0.025, 0.6, 0.24, 'sine');
+    v.wet = 0.35;
+    return 1.4;
+  };
   R.quest_horn = (v, p) => { // a soft, distant horn call: D3, then up to A3
     [[146.8, 0, 0.35], [220, 0.38, 0.9]].forEach(([f, st, h]) => {
       const lp = v.filt('lowpass', 700 * p, 1); v.c(lp, v.env(0.22, 0.12, 0.5, st, h), v.out);
@@ -894,7 +901,7 @@
     spell_holy: 0.55, dawn_sting: 0.7, main_flourish: 0.75, charge_ready: 0.75, spell_fire_nova: 0.8, spell_dragonfire: 0.75,
     zap: 0.6, spell_storm: 0.75, spell_nature: 0.7, anduril_sweep: 1.4, spell_fire: 2, spell_frost: 1.8, spell_blink: 1.6,
     spell_shadow: 1.8, spell_fail: 1.6, set_chime: 0.75, secret_chime: 1, discover_chime: 1.2, shop_bell: 2, mug_clink: 1.5,
-    dig_rustle: 3, paper_rustle: 2, perfect_dodge: 1.2, door_creak: 1.5, quest_horn: 1.5, stone_crumble: 0.75,
+    dig_rustle: 3, paper_rustle: 2, perfect_dodge: 1.2, door_creak: 1.5, quest_horn: 1.5, quest_note: 0.7, stone_crumble: 0.75,
     impact_frost: 0.8, impact_storm: 0.8 };
 
   // ---------- Context and buses ----------
@@ -1364,7 +1371,7 @@
   // Isildur has his own intro (boss:intro, then boss:roar), so boss:start stays quiet for him.
   on('boss:start', (d) => { A.boss = true; combat(); if (!isIsildur(d.enemy)) A.play('boss_roar', at(d.enemy)); });
   on('boss:end', (d) => { A.boss = false; if (d.killed) { A.play('soul_whoosh', { pitch: 0.6 }); A.play('bell', { delay: 0.6, vol: 0.5, pitch: 0.7 }); } });
-  on('quest:started', () => A.play('quest_horn', { vol: 0.8, throttle: 0.5 }));
+  on('quest:started', () => A.play('quest_note', { vol: 0.7, throttle: 0.5 }));
   on('quest:progress', () => A.play('page_turn', { vol: 0.5 }));
   on('quest:completed', (d) => {
     A.play('quest_complete', { throttle: 0.3 });

@@ -1,4 +1,4 @@
-// v0.21 arms: spears and warhammers (weapon `class`, tuned in RR.WEAPON_CLASSES in src/entities/player.js),
+// v0.21 arms: spears, warhammers and (v0.27) daggers, which can be held two at once (weapon `class`, tuned in RR.WEAPON_CLASSES in src/entities/player.js),
 // and offhand gear: shields (`block`: share of a blow stopped while raised) and lanterns (`light`: a bigger light around you).
 // Art: assets/items/weapons/*, assets/items/offhand/* (tools/make-arms-art.js).
 (() => {
@@ -13,6 +13,10 @@
     W('stone_maul', 'Stone Maul', 'hammer', 'uncommon', { damage: 18, speed: 0.74, reach: 21, maxHp: 8 }, 140, 'The head was a gravestone. Nobody asks whose.'),
     W('ember_maul', 'Ember Maul', 'hammer', 'rare', { damage: 25, speed: 0.72, reach: 22, armor: 1 }, 350, 'Forged in the Lava Forge and never quite cooled. Your blows leave a smell of hot stone.'),
     W('oathbreaker', 'Oathbreaker', 'hammer', 'epic', { damage: 33, speed: 0.7, reach: 23, critMult: 0.3 }, 780, 'It broke the oath of a knight, then the knight, then the keep he swore it in.'),
+    W('iron_dagger', 'Iron Dagger', 'dagger', 'common', { damage: 6, speed: 1.4, reach: 17 }, 35, 'A plain knife with ideas above its station. It likes company: carry two.'),
+    W('bone_shiv', 'Bone Shiv', 'dagger', 'uncommon', { damage: 9, speed: 1.4, reach: 17, crit: 0.05 }, 110, 'Filed from a rib in a cell under Hollowmere. The owner did not need it any more.'),
+    W('ashen_stiletto', 'Ashen Stiletto', 'dagger', 'rare', { damage: 13, speed: 1.45, reach: 18, crit: 0.08 }, 300, 'Thin as a rumour. It finds the gap in any armor and asks no questions.'),
+    W('nightglass_kris', 'Nightglass Kris', 'dagger', 'epic', { damage: 18, speed: 1.45, reach: 18, critMult: 0.3 }, 720, 'A wavy blade of black glass from the Drowned Sky. Its edge is sharper than light.'),
     O('round_shield', 'Round Shield', 'shield', 'common', { armor: 2 }, 40, 'Planks and an iron rim. Hold it up and let the world knock.', { block: 0.5 }),
     O('kite_shield', 'Kite Shield', 'shield', 'uncommon', { armor: 3 }, 120, 'Painted with a red field. The emblem was scraped off long ago.', { block: 0.6 }),
     O('tower_shield', 'Tower Shield', 'shield', 'rare', { armor: 5, moveSpeed: -0.05 }, 320, 'A wall you carry. Heavy, slow and very hard to argue with.', { block: 0.75 }),

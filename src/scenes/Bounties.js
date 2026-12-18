@@ -43,7 +43,7 @@ RR.BountiesScreen = RR.registerScene(class Bounties extends Phaser.Scene {
     const C = RR.UIKit.colors;
     this.rows.forEach((r) => {
       const b = r.b, done = b.got >= b.n;
-      r.prog.setText(b.claimed ? 'Paid. Thank you, hunter.' : done ? 'Done. Claim your pay.' : `${b.got} / ${b.n}${b.boss ? '   It walks the roads' : ''}`)
+      r.prog.setText(b.claimed ? 'Paid. Thank you, hunter.' : done ? 'Done. Claim your pay.' : `${b.got} / ${b.n}${b.elite ? '   Elites are bigger and tougher' : ''}`)
         .setTextColor(b.claimed ? C.muted : done ? C.up : C.muted);
       r.btn.setEnabled(done && !b.claimed).setLabel(b.claimed ? 'Paid' : 'Claim');
       r.btn.setVisible(done || b.claimed);

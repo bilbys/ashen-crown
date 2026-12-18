@@ -107,14 +107,6 @@ RR.Admin = {
     spawnBoss(type) { RR.Admin.act.spawn(type); },
     forgetSkills() { RR.Progress.s.perks = {}; RR.bus.emit('perk:respec', {}); RR.Admin.say(`Every skill forgotten: ${RR.Progress.points} points to spend`); },
     event(id) { const s = RR.Admin.scene(); if (s?.scene.key !== 'World') { RR.Admin.say('Events happen outdoors'); return; } RR.WorldEvents.end(s); if (RR.WORLD_EVENTS[id]?.night && RR.TimeOfDay.phase !== 'night') RR.TimeOfDay.set(0.05); RR.WorldEvents.start(id, s); },
-    wbSummon(id) {
-      const A = RR.Admin, s = A.scene(), p = A.player();
-      if (!p || s.scene.key !== 'World') { A.say('World bosses walk outdoors'); return; }
-      delete RR.WorldBosses.S().dead[id];
-      s.worldBosses[id]?.destroy?.();
-      const at = RR.Respawn.openTileNear(s, p.x + 90, p.y) || { x: p.x + 90, y: p.y };
-      RR.WorldBosses.spawn(s, id, { ...at, i: 0, dir: 1 });
-    },
     bountiesNew() { const S = RR.Bounties.S(); S.day = RR.Bounties.today(); S.list = RR.Bounties.post(); RR.Admin.say('New bounties are posted'); },
     bountiesFill() { RR.Bounties.list().forEach((b) => { b.got = b.n; }); RR.Admin.say('Every bounty is ready to claim'); },
     campAll() { const C = RR.Camp, S = C.S(); Object.keys(RR.CAMP_PROJECTS).forEach((id) => { S.built[id] = true; }); C.dirty = true; RR.Admin.say('The camp is fully built'); },

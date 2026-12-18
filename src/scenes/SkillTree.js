@@ -21,9 +21,24 @@ RR.SkillTree = RR.registerScene(class extends Phaser.Scene {
       const n = K.text(this, b.x + Math.ceil(t.width / 2) + 5, 10, '', { font: 'small', color: C.boneDim, fx: 'outline' });
       b.countText = n; b.order = i; b.id = id; b.titleText = t; b.page = b.page || 0;
     });
-    // the page tab, top right: names the other page
-    this.pageTab = K.text(this, 474, 4, '', { font: 'small', color: C.boneDim, align: 'right', fx: 'outline' }).setDepth(30).setInteractive({ useHandCursor: true });
-    this.pageTab.on('pointerdown', () => !this.dialog && this.setPage(1 - this.page));
+    // the pages, top right: two small named tabs, the open one in gold and underlined, Tab on a key plate beside them.
+    // A small mark on the other tab says it has a star you could learn now.
+    this.pageTabs = [];
+    let px = 322; const ty = 213; // in the bottom panel, top right of its left half
+    [1, 0].forEach((i) => {
+      const t = K.text(this, px, ty, (RR.SKILL_PAGES[i].tab || RR.SKILL_PAGES[i].name).toUpperCase(), { font: 'small', color: C.boneDim, align: 'right', fx: 'outline' }).setDepth(30).setInteractive({ useHandCursor: true });
+      t.on('pointerdown', () => !this.dialog && this.page !== i && this.setPage(i));
+      t.on('pointerover', () => { if (this.page !== i) t.setTextColor(C.bone); });
+      t.on('pointerout', () => this.paintTabs());
+      this.pageTabs[i] = t;
+      px -= t.width + 10;
+    });
+    this.tabLine = this.add.graphics().setDepth(30);
+    this.tabKey = this.add.container(0, ty - 1).setDepth(30);
+    const kt = K.text(this, 0, 0, 'TAB', { font: 'small', color: C.goldHi, align: 'center', fx: 'none' }), kw = kt.width + 5;
+    kt.setPosition(Math.floor(kw / 2), 1);
+    this.tabKey.add([K.nine(this, 0, 0, kw, 9, 'ui/dock/key_tab'), kt]);
+    this.tabKey.x = Math.round(px + 6 - kw);
 
     this.nodes = {};
     Object.values(RR.SKILLS).forEach((p) => this.buildNode(p));
@@ -43,13 +58,24 @@ RR.SkillTree = RR.registerScene(class extends Phaser.Scene {
 
   pageOf(id) { return RR.SKILL_BRANCHES[RR.SKILLS[id].branch].page || 0; }
 
+  paintTabs() {
+    const C = RR.UIKit.colors, g = this.tabLine.clear();
+    this.pageTabs.forEach((t, i) => {
+      const on = i === this.page;
+      t.setTextColor(on ? C.goldHi : C.boneDim);
+      if (on) g.fillStyle(C.gold, 1).fillRect(Math.round(t.x - t.width), t.y + 8, Math.round(t.width), 1);
+      else if (Object.keys(RR.SKILLS).some((id) => this.pageOf(id) === i && RR.Progress.canTake(id).ok)) g.fillStyle(C.goldHi, 1).fillRect(Math.round(t.x - t.width) - 4, t.y + 2, 2, 2); // something to learn there
+    });
+  }
+
   // Show one page of the sky: its stars, titles and threads.
   setPage(n, quiet) {
     this.page = n;
     this.sky.setTexture(RR.SKILL_PAGES[n].sky);
     Object.values(RR.SKILL_BRANCHES).forEach((b) => { const on = b.page === n; b.titleText.setVisible(on); b.countText.setVisible(on); });
     Object.values(this.nodes).forEach(({ p, glow, star, icon, pips }) => { const on = this.pageOf(p.id) === n; [glow, star, icon, pips].forEach((o) => o.setVisible(on)); });
-    this.pageTab.setText(`TAB  ${RR.SKILL_PAGES[1 - n].name} >`);
+    this.paintTabs();
+    if (!quiet) { this.sky.setAlpha(0.55); this.tweens.add({ targets: this.sky, alpha: 1, duration: 220 }); }
     if (this.pageOf(this.sel) !== n) {
       const ids = Object.keys(RR.SKILLS).filter((id) => this.pageOf(id) === n);
       this.select(ids.find((id) => RR.Progress.canTake(id).ok) || ids[0], true);
@@ -82,6 +108,7 @@ RR.SkillTree = RR.registerScene(class extends Phaser.Scene {
 
   refresh() {
     const P = RR.Progress, C = RR.UIKit.colors;
+    if (this.pageTabs && this.page != null) this.paintTabs();
     this.links.clear();
     this.flow = [];
     Object.values(this.nodes).forEach(({ p, glow, star, icon, pips, S }) => {

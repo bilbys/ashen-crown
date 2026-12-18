@@ -140,14 +140,9 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
       this.tweens.add({ targets: img, scale: 1.35, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       mark({ kind: 'quest', mx: x, my: y, objs: [img], tip: [q.title || q.id, q.objective || 'Quest'] });
     });
-    // world bosses walking near you, and the wandering merchant (src/entities/world_bosses.js, src/systems/world_events.js)
+    // the wandering merchant (src/systems/world_events.js)
     const gs0 = RR.UIKit.gameScene(), outside = gs0?.scene.key === 'World' && gs0.player;
     if (outside) {
-      (RR.WorldBosses?.near(gs0.player.x, gs0.player.y, 900) || []).forEach((b) => {
-        const { x, y } = A.px(b.x / RR.TILE - 0.5, b.y / RR.TILE - 0.5), img = this.add.image(0, 0, 'ui/atlas/marker_boss');
-        this.tweens.add({ targets: img, scale: 1.25, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-        mark({ kind: 'boss', mx: x, my: y, objs: [img], tip: [b.name, 'A world boss walks this road'] });
-      });
       const ped = gs0.peddler || null, ev = RR.WorldEvents?.active();
       const at = ped?.active ? ped : ev?.id === 'peddler' ? ev.at : null;
       if (at) { const { x, y } = A.px(at.x / RR.TILE - 0.5, at.y / RR.TILE - 0.5); mark({ kind: 'merchant', mx: x, my: y, objs: [this.add.image(0, 0, 'ui/atlas/marker_merchant')], tip: ['Vesk, a wandering merchant', 'Here for a few minutes'] }); }
@@ -359,9 +354,18 @@ RR.AtlasScene = RR.registerScene(class extends Phaser.Scene {
   buildStanding() {
     const K = RR.UIKit, C = K.colors, A = RR.AtlasMap, ids = Object.keys(RR.Rep ? RR.FACTIONS : {}), INK = C.parchmentInk, RUBRIC = 0x8a2a18;
     const w = 124, h = ids.length * 25 + 16;
-    this.standing = this.add.container(RR.VIEW_W - w - 6, RR.VIEW_H - h - 14);
+    // An inset printed on the sheet, like the legend of a real map: a lighter panel of the same paper with an inked
+    // double rule, in the bottom left corner inside the border. It stays put and sharp while the map moves and zooms.
+    this.standing = this.add.container(20, RR.VIEW_H - h - 20);
     this.uiL.add(this.standing);
     this.standing.box = { w, h };
+    const g = this.add.graphics(), bx = -7, by = -6, bw = w + 10, bh = h + 9;
+    g.fillStyle(0x000000, 0.12).fillRect(bx + 2, by + 2, bw, bh); // it sits a hair above the sheet
+    g.fillStyle(0xe6d6ae, 1).fillRect(bx, by, bw, bh);
+    g.lineStyle(1, INK, 0.9).strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+    g.lineStyle(1, INK, 0.45).strokeRect(bx + 2.5, by + 2.5, bw - 5, bh - 5);
+    [[bx + 2, by + 2], [bx + bw - 5, by + 2], [bx + 2, by + bh - 5], [bx + bw - 5, by + bh - 5]].forEach(([x, y]) => g.fillStyle(RUBRIC, 1).fillRect(x, y, 3, 3)); // red corner stops
+    this.standing.add(g);
     this.standing.add(K.text(this, 0, 0, 'STANDING', { font: 'script', color: RUBRIC, fx: 'halo', letterSpacing: 1 }));
     ids.forEach((id, i) => {
       const f = RR.FACTIONS[id], t = RR.Rep.tierInfo(id), v = RR.Rep.get(id), y = 14 + i * 25, x0 = 20, bw = 100;

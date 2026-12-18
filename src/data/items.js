@@ -80,7 +80,7 @@ RR.AFFIXES = {
     // ---- weapons (T1 common, T2 uncommon, T3 rare, T4 epic)
     W('rusty_sword', 'Rusty Sword', 'common', 'items/swords/rusty_sword', { damage: 7, speed: 1.05, reach: 20 }, 10, 'Pitted and dull. It has outlived three owners and wants a fourth.'),
     W('iron_sword', 'Iron Sword', 'common', 'items/swords/iron_sword', { damage: 10, speed: 1, reach: 22 }, 40, 'Plain Hollowmere iron. It does not sing, but it does not break.'),
-    W('cultist_dagger', 'Cultist Dagger', 'uncommon', 'items/weapons/cultist_dagger', { damage: 9, speed: 1.35, reach: 17, crit: 0.08 }, 110, 'Curved for the ritual cut. The grip is still warm.'),
+    W('cultist_dagger', 'Cultist Dagger', 'uncommon', 'items/weapons/cultist_dagger', { damage: 9, speed: 1.35, reach: 17, crit: 0.08 }, 110, 'Curved for the ritual cut. The grip is still warm.', { class: 'dagger' }),
     W('bone_axe', 'Bone Axe', 'uncommon', 'items/weapons/bone_axe', { damage: 16, speed: 0.8, reach: 22 }, 120, 'Carved from a jaw too large to belong to any man.'),
     W('iron_mace', 'Iron Mace', 'uncommon', 'items/weapons/iron_mace', { damage: 14, speed: 0.9, reach: 20, critMult: 0.25 }, 110, 'Armor is a promise. The mace breaks promises.'),
     W('knight_longsword', 'Knight\'s Longsword', 'rare', 'items/weapons/knight_longsword', { damage: 18, speed: 1, reach: 26, armor: 1 }, 300, 'Sworn to a king whose name the rain has worn from every stone.'),

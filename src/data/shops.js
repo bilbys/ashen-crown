@@ -10,6 +10,7 @@ RR.SHOPS = {
       { id: 'knight_longsword', price: 280 },
       { id: 'iron_spear', price: 55 },
       { id: 'iron_maul', price: 65 },
+      { id: 'iron_dagger', price: 40 },
       { id: 'round_shield', price: 45 },
       { id: 'kite_shield', price: 130 },
       { id: 'leather_hood', price: 25 },

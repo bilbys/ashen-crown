@@ -11,14 +11,31 @@ RR.CAMP_PROJECTS = {
   stash: { name: 'Stash chest', text: 'A strongbox for what you do not want to carry. 40 slots.', gold: 120, mats: { iron_ore: 3 }, needs: 'clear' },
   forge: { name: 'Forge', text: 'An anvil and a forge of your own: craft arms and armour here.', gold: 350, mats: { iron_ore: 6, dark_ore: 2, ember_shard: 2 }, needs: 'clear' },
   garden: { name: 'Garden', text: 'Herb beds. Every ten minutes they give two healing potions.', gold: 200, mats: { grimleaf: 4, fen_cap: 2 }, needs: 'clear' },
-  trophies: { name: 'Trophy wall', text: 'Hang the trophies of world bosses here. Each gives a small lasting bonus.', gold: 250, mats: { driftwood: 4, beast_hide: 2 }, needs: 'clear' },
+  trophies: { name: 'Trophy wall', text: 'Hang the trophies of great foes here. Each gives a small lasting bonus.', gold: 250, mats: { driftwood: 4, beast_hide: 2 }, needs: 'clear' },
   beds: { name: 'Beds', text: 'Beds for you and your companions. Sleep until morning and wake well rested.', gold: 300, mats: { driftwood: 4, beast_hide: 4 }, needs: 'clear' },
 };
+// boss: who drops it (every kill until you own or have hung it; saves where the boss is already dead get it on load)
 RR.CAMP_TROPHIES = {
-  trophy_marshal: { stats: { armor: 3 }, text: '+3 armor' },
-  trophy_colossus: { stats: { critMult: 0.1 }, text: '+10% critical damage' },
-  trophy_chains: { stats: { maxHp: 12 }, text: '+12 health' },
+  trophy_marshal: { stats: { armor: 3 }, text: '+3 armor', boss: 'boss_ash_knight' },
+  trophy_colossus: { stats: { critMult: 0.1 }, text: '+10% critical damage', boss: 'boss_bone_colossus' },
+  trophy_chains: { stats: { maxHp: 12 }, text: '+12 health', boss: 'uw_gaoler' },
 };
+Object.assign(RR.ITEMS, {
+  trophy_marshal: { id: 'trophy_marshal', name: 'Horned Helm of the Ash Knight', type: 'key', rarity: 'epic', icon: 'items/trophies/trophy_marshal', stack: 1, stats: {}, price: 0, noSell: true, special: true,
+    lore: 'Still warm from the fire inside it. Hang it somewhere it can watch the door.' },
+  trophy_colossus: { id: 'trophy_colossus', name: 'Heart of the Bone Colossus', type: 'key', rarity: 'epic', icon: 'items/trophies/trophy_colossus', stack: 1, stats: {}, price: 0, noSell: true, special: true,
+    lore: 'It beats once a minute. Smiths would give a great deal to work beside it.' },
+  trophy_chains: { id: 'trophy_chains', name: 'The Gaoler\'s Shackle', type: 'key', rarity: 'epic', icon: 'items/trophies/trophy_chains', stack: 1, stats: {}, price: 0, noSell: true, special: true,
+    lore: 'Broken at last. Whatever he kept locked up, he has stopped keeping it.' },
+});
+{
+  const owed = (id) => !RR.Camp.S().trophies[id] && !RR.Inventory.has(id) && !RR.Inventory.grid.some((s) => s?.id === id);
+  RR.bus.on('boss:end', ({ killed, enemy } = {}) => {
+    const id = killed && Object.keys(RR.CAMP_TROPHIES).find((k) => RR.CAMP_TROPHIES[k].boss === enemy?.type);
+    if (id && owed(id) && enemy.scene) RR.dropStoryItems(enemy.scene, enemy.x, enemy.y, [id]);
+  });
+  RR.bus.on('game:loaded', () => Object.entries(RR.CAMP_TROPHIES).forEach(([id, t]) => { if (RR.state.world?.bossesKilled?.[t.boss] && owed(id)) RR.Inventory.add(id, 1); }));
+}
 
 RR.Camp = {
   SITE: { tx: 80, ty: 134 }, // realm tile the ruin is placed near (west of Hollowmere, off the road)
@@ -59,7 +76,7 @@ RR.Camp = {
   hangTrophies() {
     const inv = RR.Inventory, got = Object.keys(RR.CAMP_TROPHIES).filter((id) => !this.S().trophies[id] && inv.count(id) > 0);
     got.forEach((id) => { inv.remove(id, 1); this.S().trophies[id] = true; RR.bus.emit('toast', { text: `${RR.ITEMS[id].name} hung: ${RR.CAMP_TROPHIES[id].text}`, color: 0xffd34a }); });
-    if (!got.length) RR.bus.emit('toast', { text: Object.keys(this.S().trophies).length ? 'No new trophies to hang' : 'World bosses drop trophies. Bring them here.', color: RR.UIKit.colors.muted });
+    if (!got.length) RR.bus.emit('toast', { text: Object.keys(this.S().trophies).length ? 'No new trophies to hang' : 'Great foes drop trophies: the Ash Knight, the Bone Colossus, the Gaoler. Bring them here.', color: RR.UIKit.colors.muted });
     else this.dirty = true;
     return got.length;
   },

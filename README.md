@@ -12,8 +12,8 @@ Download it from the [latest release](https://github.com/bilbys/ashen-crown/rele
 - Part three, the Drowned Sky: after Vael a column of light climbs to the Hanging Isles, the Storm Citadel and the First Throne, with wind, open edges, lightning and the last boss of the game
 - A character creator with five races and six worn-out sets of clothes: vagabond, warrior, bandit, seer, penitent and wretch
 - Your own camp: rebuild a ruin outside Hollowmere with a stash, forge, garden, trophy wall and beds
-- A living world: ash storms, blood moons, a wandering merchant, three world bosses that walk the wild roads, and a bounty board in Reeve's Hall
-- Swords, spears and warhammers, each with its own combo, and an off hand for a shield (block) or a lantern (light)
+- A living world: ash storms, blood moons, a wandering merchant, and a bounty board in Reeve's Hall
+- Swords, spears, warhammers and daggers, each with its own combo, and an off hand for a shield (block), a lantern (light) or a second dagger (dual wielding)
 - Levels and skills (with a Weapon Mastery page), crafting, companions, reputation, fishing, a bestiary and New Game+
 
 ## Play

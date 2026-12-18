@@ -1,5 +1,5 @@
 // The bounty board in Reeve's Hall (v0.22): three bounties a day (the real date), posted when you first read the board.
-// Two are "slay N of a kind" (kinds fit your level), one is a world boss (src/entities/world_bosses.js). Kills count
+// Two are "slay N of a kind" (kinds fit your level), one is an elite hunt (one elite of a tough kind). Kills count
 // once posted; a finished bounty is claimed at the board for gold and Hollowmere standing.
 //   RR.Bounties.list() -> today's bounties (posts them if needed)   .claim(i) -> bool   .ready() -> how many to claim
 //   State: RR.ns('bounties', {day, list: [{type, name, n, got, gold, rep, claimed}]}). Screen: src/scenes/Bounties.js.
@@ -24,11 +24,9 @@ RR.Bounties = {
     const kinds = Phaser.Utils.Array.Shuffle(pool.slice()).slice(0, 2).map(([type, tier, n]) => ({
       type, name: RR.ENEMY_TYPES[type].name, n, got: 0, gold: 40 + 45 * tier + n * 4, rep: 2 + tier, claimed: false,
     }));
-    const bosses = Object.keys(RR.WORLD_BOSSES || {});
-    if (bosses.length) {
-      const id = Phaser.Utils.Array.GetRandom(bosses);
-      kinds.push({ type: id, name: RR.WORLD_BOSSES[id].name, n: 1, got: 0, gold: 450, rep: 8, claimed: false, boss: true });
-    }
+    const hunt = Phaser.Utils.Array.GetRandom(RR.BOUNTY_POOL.filter(([t, tier]) => RR.ENEMY_TYPES[t] && tier === top && !kinds.some((k) => k.type === t)))
+      || Phaser.Utils.Array.GetRandom(pool);
+    if (hunt) kinds.push({ type: hunt[0], name: `an elite ${RR.ENEMY_TYPES[hunt[0]].name}`, n: 1, got: 0, gold: 120 + 60 * top, rep: 4 + top, claimed: false, boss: true, elite: true });
     return kinds;
   },
 
@@ -45,15 +43,15 @@ RR.Bounties = {
     return true;
   },
 
-  onKill(type) {
+  onKill(type, elite) {
     const S = this.S();
     if (S.day !== this.today()) return; // yesterday's posters are gone; today's are posted at the board
     S.list.forEach((b) => {
-      if (b.type !== type || b.got >= b.n) return;
+      if (b.type !== type || b.got >= b.n || (b.elite && !elite) || (b.boss && !b.elite)) return; // old saves: a world boss bounty can no longer be done
       b.got++;
       if (b.got >= b.n) RR.bus.emit('toast', { text: `Bounty done: ${b.name}. Claim it at Reeve's Hall`, color: 0xffd34a, icon: 'ui/icon_quest' });
     });
   },
 };
 
-RR.bus.on('enemy:killed', ({ enemy, byPlayer }) => { if (enemy && byPlayer && !enemy.ally) RR.Bounties.onKill(enemy.type); });
+RR.bus.on('enemy:killed', ({ enemy, byPlayer }) => { if (enemy && byPlayer && !enemy.ally) RR.Bounties.onKill(enemy.type, !!enemy.elite); });

@@ -55,6 +55,8 @@ RR.Inventory = {
     const it = typeof itemOrId === 'string' ? this.def(itemOrId) : itemOrId;
     if (!it) return null;
     const pair = RR.EQUIP_SLOTS.filter((k) => RR.EQUIP_SLOT_TYPE[k] === it.type);
+    // a second dagger goes to the off hand when the main hand already holds one and the off hand is free
+    if (RR.isOffWeapon?.(it) && RR.isOffWeapon(this.itemOf(this.equipment.weapon)) && !this.equipment.offhand) return 'offhand';
     return pair.find((k) => !this.equipment[k]) || pair[0] || null;
   },
   // The pair slot a ring/relic would replace when both are full: the weaker one.
@@ -71,7 +73,7 @@ RR.Inventory = {
     // gear that no longer fits its slot goes back to the bag
     RR.EQUIP_SLOTS.forEach((k) => { if (eq[k] && !this.fits(eq[k], k) && this.def(eq[k].id)) { const o = eq[k]; eq[k] = null; this.addSlot(o); } else if (eq[k] && !this.def(eq[k].id)) eq[k] = null; });
   },
-  fits(slotObj, equipSlot) { return !slotObj || this.def(slotObj.id)?.type === RR.EQUIP_SLOT_TYPE[equipSlot]; },
+  fits(slotObj, equipSlot) { const d = slotObj && this.def(slotObj.id); return !slotObj || d?.type === RR.EQUIP_SLOT_TYPE[equipSlot] || (equipSlot === 'offhand' && !!RR.isOffWeapon?.(d)); },
   firstEmpty() { return this.grid.indexOf(null); },
   freeSlots() { return this.grid.filter((x) => !x).length; },
   changed() { RR.bus.emit('inventory:changed', {}); },
@@ -605,7 +607,12 @@ RR.Stats = {
     const weapon = inv.itemOf(inv.equipment.weapon);
     if (weapon) { out.damage = 0; out.speed = 0; out.reach = 0; }
     const add = (stats) => { for (const s in stats) if (stats[s] && s in out) out[s] += stats[s]; };
-    RR.EQUIP_SLOTS.forEach((k) => { const it = inv.itemOf(inv.equipment[k]); if (it) add(it.stats); });
+    RR.EQUIP_SLOTS.forEach((k) => {
+      const it = inv.itemOf(inv.equipment[k]);
+      if (!it) return;
+      if (k === 'offhand' && it.type === 'weapon') { const { damage, speed, reach, ...rest } = it.stats; add(rest); } // an off-hand blade: it strikes with its own damage (player.js)
+      else add(it.stats);
+    });
     const sets = RR.Sets?.bonusStats?.();
     if (sets) add(sets);
     const camp = RR.Camp?.stats?.(); // trophies hung at your camp

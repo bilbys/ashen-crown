@@ -68,6 +68,19 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 9. **Press Space (or Shift) to roll.** A roll makes you untouchable for a moment. Rolling just as a blow lands is a *perfect dodge*, and some skills reward it.
 10. **Watch your stamina.** The yellow bar at the top left drains as you attack and roll, and refills when you rest your hands. The small marks just right of the stamina bar show how many rolls are ready. Gear with *Extra Rolls* lets you chain several rolls in a row. Spent rolls come back **one at a time**: the next mark fills up, then the one after it.
 11. **Read your foes.** Most enemies flash or wind up before a big attack. A red ring on the ground marks where something is about to land.
+12. **Fight groups from the outside in.** Foes in the open often walk in groups. If one sees you, all of them know. Sturdy ones come first, casters stay behind them, quick ones circle round, and no more than two wind up a blow at once. Kill the leader and the others falter.
+13. **Answer an elite's trait.** Its name tells you which one it has, and it drops better loot:
+
+| Trait | What it does | What to do |
+|---|---|---|
+| Molten | leaves fire behind it, bursts when it dies | step away from the body |
+| Frenzied | faster below half health | save your stamina for the end |
+| Shielded | a ward takes the blows, and comes back | break it with a heavy attack |
+| Vortex | marks a wide ring, then drags you in | leave the ring |
+| Splitting | two small copies crawl out of it | keep room behind you |
+| Mortar | lobs fire at whoever keeps away | close in |
+| Mending | heals the foes around it | kill it first |
+| Chained | a burning chain runs to a mate | do not stand between them |
 
 > **Tip:** Burning, frost, poison and bleeding all work on foes, and on you. Fire slowly burns, frost slows or freezes, poison wears you down, and bleeding hurts more when you move.
 
@@ -141,6 +154,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
      - **Moonbane** (the Pale Huntsman): silver arrows; a full draw splits into three.
      - **Tidewhisper** (the Drowned Queen): arrows chill; a full draw pierces every foe in its line.
      - **Sunwake** (the Crypt Warden): arrows burn; a full draw bursts into flame where it lands and leaves the ground burning.
+   - **Earthshaker**, the sea god's trident: the hardest hitting weapon there is. It lies in a sea chest in the hidden cellar of the lighthouse on the Sunken Coast (one stone in the north wall is no wall at all). It fights as a spear. Hold the right mouse button and let go to **throw** it: it goes through every foe in its lane, shakes the ground and comes back. Press **F** to **ride the riptide** toward the cursor: nothing can hurt you on the wave, and it sweeps foes along. The tide needs a few seconds to return.
    - **Andúril, Flame of the West**: dropped only by Corrupted Isildur. It marks foes, bursts on the third hit, and is deadly against the undead.
 
 > **Tip:** Story rewards never appear as random loot, so you can never get a duplicate.
@@ -180,20 +194,37 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ## Part 8: Exploring the World
 
-1. **Learn the land.** The world is one large round landmass. Its regions blend into each other with no walls between them, and each has wide wild country of its own around its towns and ruins:
+1. **Learn the land.** The world is one large round landmass with no loading between its regions. Ridges run along the borders, so the way from one land into the next is a road, and each land has wide wild country of its own around its towns and ruins:
    - **Hollowmere** (tier 1): the last lit town, in the middle. Past its south gate lies **Lower Hollowmere**: cottages along two lanes, a small market, a barn with crop fields and the Millpond.
    - **Ashen Wood** and **Elder Downs** (tier 1).
    - **Weeping Fen** and **Sunken Coast** (tier 2).
    - **Bone Fields**, **Frostfang Peaks**, **The Pale Wood** and **The Hollow Sea** (tier 3).
    - **The Wyrmspine**, **Blackspire** and **The Drowned City** (tier 4). The Drowned City is reached by ferry from the Sunken Coast lighthouse.
    - **Every land looks like itself:** willows and reed beds in the Fen, green oaks and purple heather in Hollowmere and on the Downs (with fireflies at dusk), burnt trees and glowing stumps in the Ashen Wood, bleached trees with torn banners in the Bone Fields, flat-topped trees in the Hollow Sea, wind-bent trees on the Sunken Coast, and blight trees in Blackspire.
-2. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is shown in a panel at the top left; hover a faction for its notes (the note opens beside the panel), and **H** hides it.
-3. **Maps of other places.** Inside a building, a dungeon or another realm, **M** opens a map of that place instead, drawn on the same burnt parchment as the Atlas, with the place's name across the top. Buildings are shown whole; dungeons and realms are charted as you walk them, and the map remembers what you have seen. It marks you, the way out, bonfires, bosses still alive and the people there by name. Drag, the wheel or WASD move around it.
-4. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
-5. **Drop your own pin.** Right-click anywhere on the Atlas to place a pin. A gold dashed line leads to it, and the pin disappears when you arrive. Right-click the pin to remove it.
-6. **Look for secrets.** Some walls are fake, some paths hide in the trees, and cracked walls break under a heavy attack. Lysa the bard's songs and old notes hint at where they are.
-7. **Enter buildings.** Doors in towns open with E. Hollowmere alone has the tavern, smithy, chapel, general store, apothecary, Reeve's Hall and more.
-8. **Watch for world events.** Every few minutes out in the open, something happens, and a message tells you what:
+2. **Follow the roads as they open.** Most roads out are shut at first, and the story opens them. Press E at a barrier to see what it wants:
+
+   | Land | What shuts the road | What opens it |
+   |---|---|---|
+   | Elder Downs | nothing | open from the start |
+   | Ashen Wood | stakes | speak with Mother Ysolde |
+   | Weeping Fen, Sunken Coast | ash-thorns | Brisingr's blue fire |
+   | Bone Fields | a wall of the dead | two of the six blades |
+   | Frostfang Peaks | old ice | two of the six blades |
+   | Blackspire | the dark | four blades, or the Sigil |
+   | The Pale Wood, The Hollow Sea | ice, the dark | Corrupted Isildur's fall |
+   | The Wyrmspine (and the ferry to the Drowned City) | the dark | the chapter of the Pale Wood or the Hollow Sea |
+
+   Except at the Ashen Wood, a **warden** steps out of the barrier when you come with what it asks for. The way shuts behind you until it falls; then the land is open for good. A land you have already visited in an older save stays open.
+3. **Mind the depth.** A land is gentlest where its road comes in and hardest at its heart, near its dungeon or its blade.
+4. **Climb.** Frostfang, the Pale Wood, the Wyrmspine and Blackspire lie high: steps and broken paths lead up their ledges, and from up there you see mist, not the sea. You cannot jump off a ledge.
+5. **Light the beacons.** By the first bonfire of each land stands a cold beacon. Do that land's great deed (its boss, its blade or its first errand) and press E to light it. The land grows warmer, foes keep off its roads, and a lamp-keeper comes to sell you supplies.
+6. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is shown in a panel at the top left; hover a faction for its notes (the note opens beside the panel), and **H** hides it.
+7. **Maps of other places.** Inside a building, a dungeon or another realm, **M** opens a map of that place instead, drawn on the same burnt parchment as the Atlas, with the place's name across the top. Buildings are shown whole; dungeons and realms are charted as you walk them, and the map remembers what you have seen. It marks you, the way out, bonfires, bosses still alive and the people there by name. Drag, the wheel or WASD move around it.
+8. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
+9. **Drop your own pin.** Right-click anywhere on the Atlas to place a pin. A gold dashed line leads to it, and the pin disappears when you arrive. Right-click the pin to remove it.
+10. **Look for secrets.** Some walls are fake, some paths hide in the trees, and cracked walls break under a heavy attack. Lysa the bard's songs and old notes hint at where they are.
+11. **Enter buildings.** Doors in towns open with E. Hollowmere alone has the tavern, smithy, chapel, general store, apothecary, Reeve's Hall and more.
+12. **Watch for world events.** Every few minutes out in the open, something happens, and a message tells you what:
    - **Ash Storm:** heavy ash for three minutes. Foes see only half as far, so you can slip past them, and glowing heaps of ash appear near you. Search them (E) for gold and an item.
    - **Blood Moon:** only at night, until dawn. The sky turns red, and foes have more health and hit harder, but they give more experience and better loot.
    - **Wandering Merchant:** Vesk stops on a road near you for five minutes with rare gear. The Atlas marks him with a small sack.
@@ -211,7 +242,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Act I, Embers:** Maren's errand, then Mother Ysolde's tale of the six blades. The first blade is Brisingr.
    - **Act II, Six Blades:** take back the scattered blades, one region at a time. Reeve Aldric keeps the war council.
    - **Act III, The Hollow King:** the Ash Knight in Duskhold Cathedral carries the Sigil of the Crown, which opens Blackspire Keep. Corrupted Isildur waits on the Ashen Throne.
-   - **Act IV:** what to do with the Crown itself. Your choice decides the ending.
+   - **Act IV:** the Pale Wood and the Hollow Sea first, then the Wyrmspine and the Drowned City, and what to do with the Crown itself. Your choice decides the ending.
    - **Act V, the Underworld:** see [Part 15](#part-15-the-underworld).
    - **Act VI, the Empyrean:** see [Part 15b](#part-15b-the-empyrean).
 5. **Do side quests.** Every region has its own, and they pay in gold, gear, standing and companions. Most are small stories rather than errands: a grave someone opens every night, a scarred wolf the hunters say cannot die, a hunter's partner who walks the ice after dark. Many end in a named foe that only appears while the quest is open, and the quest line on the screen leads you to it.
@@ -354,11 +385,11 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ## Part 19: Compendium
 
-**In numbers:** 271 items (52 of them legendary), 38 kinds of foe, 17 bosses, 70 quests, 33 recipes, 72 pages of lore and 10 shops.
+**In numbers:** 272 items (53 of them legendary), 38 kinds of foe, 17 bosses, 70 quests, 33 recipes, 72 pages of lore and 10 shops.
 
 ### The lands and how dangerous they are
 
-Danger sets how strong foes and bosses are. It never changes with your level, so a land you outgrow stays easy, and a land above you stays deadly until you are ready.
+Danger sets how strong foes and bosses are. It never changes with your level, so a land you outgrow stays easy, and a land above you stays deadly until you are ready. From tier 2 on, the edge of a land is a little below its number and its heart a little above.
 
 | Land | Danger | Reached | What is there |
 |---|---|---|---|
@@ -441,7 +472,8 @@ The Atlas and the maps of places use the same marks.
 | Quest book | J or L |
 | Skills | K |
 | Quest tracker | T |
-| Companion: follow or hold | F |
+| Weapon art (Earthshaker's riptide) | F |
+| Companion: follow or hold | G |
 | Pause, close a screen | Esc |
 
 Every key except the mouse buttons and Esc can be changed in Settings.

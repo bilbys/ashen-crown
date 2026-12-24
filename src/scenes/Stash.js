@@ -33,7 +33,7 @@ RR.StashScreen = RR.registerScene(class Stash extends Phaser.Scene {
       const obj = li >= 0 ? RR.Camp.stash()[li] : bi >= 0 ? RR.Inventory.grid[this.bag[bi].index] : null;
       if (!obj) { this.tip.hide(); return; }
       const u = li >= 0 ? this.left[li] : this.bag[bi].ui;
-      this.tip.show(obj, u.x, u.y, { anchorW: li >= 0 ? 26 : 22, side: li >= 0 ? 'right' : 'left', hints: [li >= 0 ? 'CLICK  TAKE' : 'CLICK  STORE'] });
+      this.tip.show(obj, li >= 0 ? 280 : 286, u.y, { compare: true, side: li >= 0 ? 'right' : 'left' }); // over the other half, never over its own
     });
     this.input.on('pointerup', (p) => {
       const li = hit(this.left, p.x, p.y, 26);

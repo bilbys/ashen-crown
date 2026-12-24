@@ -12,7 +12,7 @@ RR.Keys = {
     roll: ['Roll', 'Space', ['ShiftLeft', 'ShiftRight']], interact: ['Interact', 'KeyE', []], inventory: ['Inventory', 'KeyI', ['Tab']],
     hot1: ['Hotbar 1', 'Digit1', []], hot2: ['Hotbar 2', 'Digit2', []], hot3: ['Hotbar 3', 'Digit3', []], hot4: ['Hotbar 4', 'Digit4', []],
     spell1: ['Spell 1', 'KeyQ', []], spell2: ['Spell 2', 'KeyR', []], atlas: ['Atlas', 'KeyM', []], quests: ['Quest book', 'KeyJ', ['KeyL']],
-    skills: ['Skills', 'KeyK', []], companion: ['Companion', 'KeyF', []], tracker: ['Quest tracker', 'KeyT', []],
+    skills: ['Skills', 'KeyK', []], companion: ['Companion', 'KeyG', []], art: ['Weapon art', 'KeyF', []], tracker: ['Quest tracker', 'KeyT', []],
   },
   RESERVED: ['Escape', 'F8', 'Backquote', 'Enter', 'NumpadEnter'], // pause, the admin menu, confirm
   map: null,
@@ -22,6 +22,11 @@ RR.Keys = {
     try { s = JSON.parse(localStorage.getItem(this.STORE)) || {}; } catch (e) { s = {}; }
     this.map = {};
     for (const a in this.ACTIONS) this.map[a] = typeof s[a] === 'string' ? s[a] : this.ACTIONS[a][1];
+    if (Object.keys(s).length && typeof s.art !== 'string') { // keys saved before the weapon art (v1.4): F is its key now, the companion moves to G
+      const used = (c, not) => Object.keys(this.map).some((a) => a !== not && this.map[a] === c);
+      if (this.map.companion === 'KeyF' && !used('KeyG', 'companion')) this.map.companion = 'KeyG';
+      if (used('KeyF', 'art')) this.map.art = ['KeyV', 'KeyC', 'KeyZ', 'KeyX', 'KeyB', 'KeyN'].find((c) => !used(c, 'art')) || '';
+    }
     return this.map;
   },
   code(action) { return this.load()[action]; },

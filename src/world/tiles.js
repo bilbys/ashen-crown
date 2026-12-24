@@ -30,6 +30,9 @@ RR.LEGEND = {
   'i': { tile: 'ice' },
   'A': { tile: 'pine', solid: true },
   'R': { tile: 'rock', solid: true },
+  // Heights (v1.4; laid by src/world/realm.js, drawn by src/world/elevation.js)
+  'Ɫ': { tile: 'ledge', solid: true },    // the edge of a terrace or a cliff
+  'Ɱ': { tile: 'sea_mist', solid: true }, // mist far below the high lands
   // Spawns (the tile under them is listed here too)
   'P': { tile: 'cobble', spawn: 'player' },
   'B': { tile: 'cobble', spawn: 'bonfire', solid: true },

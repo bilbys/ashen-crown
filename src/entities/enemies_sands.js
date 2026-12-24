@@ -61,7 +61,7 @@ const throwAsh = {
 };
 
 const burstOut = (o) => ({
-  name: 'burst_out', range: o.range, windup: o.windup, recover: 1050, cooldown: 2600, weight: 3, lock: true,
+  melee: true, name: 'burst_out', range: o.range, windup: o.windup, recover: 1050, cooldown: 2600, weight: 3, lock: true,
   tell(e) {
     const t = e.target || e;
     e.burstAt = RR.openAt(e.scene, t.x, t.y) ? { x: t.x, y: t.y } : { x: e.x, y: e.y };

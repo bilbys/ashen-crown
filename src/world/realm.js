@@ -4,6 +4,8 @@
 //   - biomes: every land tile belongs to the nearest core, measured with a warped distance, so the biomes are uneven blobs
 //   - the tree and rock borders of the region maps are dropped (only what hides a secret stays); WILD fills in open land
 //   - roads wind between the old gates (ROADS); beaches and shallows line the coast
+//   - every land lies at a height (HEIGHT, step 3c): ledges cut the wild ground of the high lands into terraces, steps and broken
+//     paths climb them, and a high coast is a cliff over a sea of mist, so the ocean is never seen from up there
 // Region-local coordinates (places, doors, secrets, props) still count from the core's top-left tile: use RR.regionOrigin(id).
 // v1.2: a region may add hand-made patches outside its 48x32 core, `annex: [{tx, ty, map}]` (region-local top-left, the
 // map's rows as text; a space leaves that tile to the wild). They are stamped like the core; roads run along their '='.
@@ -56,6 +58,12 @@ RR.Realm = (() => {
     sunken_coast: { ground: '.,,x', tree: 'T', grove: 0.24, coreGrove: 0.12, foes: 'sJ', decor: ['sunken_coast/driftwood', 'sunken_coast/shells', 'sunken_coast/seaweed'] },
     drowned_city: { ground: '-', tree: 'T', grove: 0 },
   };
+  // v1.4: how high each land lies. 0 = at the sea (beach and surf), 1 = the middle (low cliffs over the sea), 2 = high (terraces,
+  // cliffs over mist). A region file may say otherwise with `height`. RR.heightAt(px, py) gives the height of a spot.
+  const HEIGHT = { sunken_coast: 0, weeping_fen: 0, drowned_city: 0, hollowmere: 1, elder_downs: 1, ashen_wood: 1, bone_fields: 1, hollow_sea: 1, frostfang: 2, pale_wood: 2, wyrmspine: 2, blackspire: 2 };
+  const heightOf = (id) => RR.regions[id]?.height ?? HEIGHT[id] ?? 1;
+  const LEDGE = 'Ɫ', MIST = 'Ɱ'; // tiles.js; both solid
+  const CREST = { frostfang: 'frostfang/frozen_column', pale_wood: 'pale_wood/column', blackspire: 'blackspire/ruined_column', wyrmspine: 'wyrmspine/obsidian' }; // what stands on an upper terrace
   // v1.3: wild props that glow, like the Fen's corpse lanterns
   const WILD_LIGHT = {
     'ashen_wood/ember_stump': { radius: 30, color: 0xff6a2a, intensity: 0.6, flicker: 'fire', oy: -9 },
@@ -187,10 +195,11 @@ RR.Realm = (() => {
       return best;
     };
     const coast = ORIGINS.sunken_coast, city = ORIGINS.drowned_city, CITY = IDS.indexOf('drowned_city');
+    const base = new Uint8Array(N).fill(255); // whose land a tile would be without the city's bay (borders follow this)
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
       const i = I(x, y);
-      if (core[i]) continue;
-      owner[i] = nearest(x, y);
+      if (core[i]) { if (owner[i] !== CITY) base[i] = owner[i]; continue; }
+      owner[i] = base[i] = nearest(x, y);
       const wob = (noise(x, y, 17, 10) - 0.5) * 12 + (noise(x, y, 6, 11) - 0.5) * 6;
       let dry = Math.hypot(x + 0.5 - MID, y + 0.5 - MID) < RADIUS + wob;
       const lx = x - coast[0], ly = y - coast[1]; // the Sunken Coast keeps its sea, south and west
@@ -239,6 +248,41 @@ RR.Realm = (() => {
       });
     });
     const way = spread((i) => road[i], 9), used = spread((i) => core[i] && !!def(out[i]).spawn, 9);
+    // 3b) borders (v1.4): where two lands meet a ridge rises, so the way from one land into the next is a road.
+    // edge 1 = ridge, 2 = a pass: the ground left open where a road crosses (RR.Passes may shut it, src/world/passes.js)
+    const edge = new Uint8Array(N), across = new Uint8Array(N).fill(255), passes = [];
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const i = I(x, y);
+      if (core[i]) continue;
+      const reach = noise(x, y, 7, 50) > 0.6 ? 2 : 1;
+      let other = -1;
+      for (let j = -reach; j <= reach && other < 0; j++) for (let k = -reach; k <= reach; k++) {
+        if (!inside(x + k, y + j)) continue;
+        const o = base[I(x + k, y + j)];
+        if (o !== base[i] && o !== 255) { other = o; break; }
+      }
+      if (other < 0) continue;
+      across[i] = other;
+      if (way[i] > 1 || !land[i]) edge[i] = 1;
+      else { edge[i] = 2; passes.push({ tx: x, ty: y, a: IDS[base[i]], b: IDS[other] }); }
+    }
+    // a gap beside a road that no road runs through is no pass: the ridge closes it
+    for (let n = passes.length - 1, seen = new Uint8Array(N); n >= 0; n--) {
+      const p = passes[n], start = I(p.tx, p.ty);
+      if (seen[start]) continue;
+      const q = [start], all = [];
+      let paved = false;
+      seen[start] = 1;
+      while (q.length) {
+        const i = q.pop(), x = i % SIZE, y = (i - x) / SIZE;
+        all.push(i); paved = paved || !!road[i];
+        for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const o = I(x + k, y + j); if (inside(x + k, y + j) && edge[o] === 2 && !seen[o]) { seen[o] = 1; q.push(o); } }
+      }
+      if (!paved) all.forEach((i) => { edge[i] = 1; });
+    }
+    for (let n = passes.length - 1; n >= 0; n--) if (edge[I(passes[n].tx, passes[n].ty)] !== 2) passes.splice(n, 1);
+    const H3 = heights({ N, I, inside, out, owner, core, land, road, edge, across, sea, way, passes, spread, CITY });
+    const { led, mist, climb, lev } = H3, nearClimb = spread((i) => climb[i] > 0, 4);
     // 4) the open land
     const foeAt = [];
     // v1.3: the bare middles of some lands get a few of their own trees, only on open ground with open ground all
@@ -255,15 +299,22 @@ RR.Realm = (() => {
       const i = I(x, y);
       if (core[i]) { coreGrove(x, y, i); continue; }
       const B = WILD[IDS[owner[i]]], s = sea[i] + (noise(x, y, 5, 12) - 0.5) * 2.4;
-      if (!land[i]) { // shallows near the shore, then open sea
+      if (led[i]) { out[i] = LEDGE; continue; }
+      if (mist[i]) { out[i] = MIST; continue; }
+      const low = H3.H[owner[i]] === 0;
+      if (!land[i]) { // shallows near the shore, then open sea (deep where a border runs out, so nobody wades round it)
+        if (edge[i]) { out[i] = 'E'; continue; }
         let near = 9;
         for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) if (inside(x + k, y + j) && land[I(x + k, y + j)]) near = Math.min(near, Math.abs(j) + Math.abs(k));
         out[i] = near + (noise(x, y, 5, 13) - 0.5) * 2 < 1.9 ? 'e' : 'E';
         continue;
       }
-      if (road[i]) { out[i] = '='; continue; }
-      const clear = way[i] > 2, r = hash(x, y, 30);
-      if (s < 2.6) { out[i] = '-'; if (clear && B.decor && hash(x, y, 31) < 0.02) decor.push({ key: `decor/sunken_coast/${['driftwood', 'shells', 'seaweed'][Math.floor(r * 3)]}`, tx: x, ty: y }); continue; }
+      if (road[i] || climb[i] & 8) { out[i] = '='; continue; } // roads, and the broken paths up a ledge
+      if (H3.fill[i]) { out[i] = 'R'; continue; }
+      if (edge[i] === 1) { out[i] = noise(x, y, 4, 51) > 0.72 && hash(x, y, 52) < 0.6 ? B.tree : 'R'; continue; }
+      if (edge[i] === 2) { out[i] = low && s < 2.6 ? '-' : B.ground[0]; continue; }
+      const clear = way[i] > 2 && nearClimb[i] > 2, r = hash(x, y, 30);
+      if (low && s < 2.6) { out[i] = '-'; if (clear && B.decor && hash(x, y, 31) < 0.02) decor.push({ key: `decor/sunken_coast/${['driftwood', 'shells', 'seaweed'][Math.floor(r * 3)]}`, tx: x, ty: y }); continue; }
       // a lake or bog of the region runs on past the edge of its map
       const wet = lake[i] < 9 && lake[i] < noise(x, y, 6, 14) * 7 && way[i] > 2;
       if (wet) { out[i] = B.pool && B.pool !== 'i' ? B.pool : '~'; continue; }
@@ -281,15 +332,161 @@ RR.Realm = (() => {
         decor.push({ key: `decor/${k}`, tx: x, ty: y, ...(WILD_LIGHT[k] ? { light: WILD_LIGHT[k] } : {}) });
       }
     }
+    // pockets that a ledge and a grove close between them become rock (never in the low lands, never in a core)
+    const start = out.indexOf('P');
+    if (start >= 0) {
+      const seen = new Uint8Array(N), q = [start], shut = {};
+      const solid = (c) => (shut[c] ??= !!def(c).solid);
+      seen[start] = 1;
+      while (q.length) { const i = q.pop(); for (const d of [1, -1, SIZE, -SIZE]) { const j = i + d; if (j >= 0 && j < N && !seen[j] && !solid(out[j])) { seen[j] = 1; q.push(j); } } }
+      for (let i = 0; i < N; i++) if (land[i] && !core[i] && !seen[i] && H3.H[owner[i]] > 0 && !solid(out[i])) out[i] = 'R';
+      for (let n = decor.length - 1; n >= 0; n--) if (out[I(decor[n].tx, decor[n].ty)] === 'R') decor.splice(n, 1);
+    }
+    H3.crests.forEach(([x, y]) => decor.push({ key: `decor/${CREST[IDS[owner[I(x, y)]]]}`, tx: x, ty: y }));
     const rows = [];
     for (let y = 0; y < SIZE; y++) rows.push(out.slice(y * SIZE, y * SIZE + SIZE).join(''));
-    return { rows, owner, core, land, road, decor };
+    return { rows, owner, core, land, road, decor, passes, lift: H3.lift, led, ledK: H3.ledK, lev, climb, mist };
+  }
+
+  // Step 3c, the lie of the land. Works on the grids of grow() and hands back, per tile:
+  //   lev   terrace: 0 the sea, 1 the foot of a high land, 2 its ground (and all other land), 3 an upper terrace
+  //   led   the ledge between two terraces, always on the lower side: 1 the crown (its back and sides), 2 and 3 the two rows of its
+  //         front; ledK = the terrace it carries. mist: open sea hidden from the high lands
+  //   climb steps: 1 + the way up (0 north, 1 east, 2 south, 3 west), + 8 when it is a broken path instead of a road's steps
+  //   lift  the height in quarters (RR.heightAt); fill: slivers no path can reach; crests: a spot on each upper terrace
+  const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  function heights({ N, I, inside, out, owner, core, land, road, edge, across, sea, way, passes, spread, CITY }) {
+    const HT = IDS.map(heightOf), lev = new Uint8Array(N), led = new Uint8Array(N), ledK = new Uint8Array(N), mist = new Uint8Array(N), climb = new Uint8Array(N), fill = new Uint8Array(N), lift = new Uint8Array(N), crests = [];
+    const high = (i) => HT[owner[i]] === 2, each = (fn) => { for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) fn(I(x, y), x, y); };
+    // mist: all the sea a high land could look out on (half a screen and some, every way)
+    const see = new Uint8Array(N), RX = 19, RY = 12;
+    for (let y = 0; y < SIZE; y++) for (const back of [0, 1]) for (let n = 0, left = 0; n < SIZE; n++) { const x = back ? SIZE - 1 - n : n, i = I(x, y); left = land[i] && high(i) ? RX : left - 1; if (left >= 0) see[i] = 1; }
+    for (let x = 0; x < SIZE; x++) for (const back of [0, 1]) for (let n = 0, left = 0; n < SIZE; n++) { const y = back ? SIZE - 1 - n : n, i = I(x, y); left = see[i] & 1 ? RY : left - 1; if (left >= 0) see[i] |= 2; }
+    for (let i = 0; i < N; i++) if (!land[i] && !core[i] && owner[i] !== CITY && (see[i] || high(i))) mist[i] = 1;
+    const dMist = spread((i) => mist[i], 9); // its edge wanders
+    each((i, x, y) => { if (dMist[i] && dMist[i] < 9 && !land[i] && !core[i] && owner[i] !== CITY && dMist[i] < noise(x, y, 7, 64) * 9) mist[i] = 1; });
+    { // no loose scraps of it
+      const got = new Uint8Array(N);
+      for (let s = 0; s < N; s++) {
+        if (!mist[s] || got[s]) continue;
+        const q = [s]; got[s] = 1;
+        for (let n = 0; n < q.length; n++) for (const d of [1, -1, SIZE, -SIZE]) { const j = q[n] + d; if (j >= 0 && j < N && mist[j] && !got[j]) { got[j] = 1; q.push(j); } }
+        if (q.length < 60) q.forEach((i) => { mist[i] = 0; });
+      }
+    }
+    // terraces
+    const dCore = spread((i) => core[i], 9), dEdge = spread((i) => edge[i], 6);
+    const falls = (i) => edge[i] && across[i] !== 255 && high(i) && HT[across[i]] < 2; // where a high land comes down to a lower one
+    const dLow = spread(falls, 14), dPass = spread((i) => edge[i] === 2 && falls(i), 30);
+    const smooth = (m, ok) => {
+      const list = [];
+      each((i, x, y) => { if (x && y && x < SIZE - 1 && y < SIZE - 1 && ok(i)) list.push(i); else m[i] = 0; });
+      for (let r = 0; r < 3; r++) {
+        const was = m.slice();
+        for (const i of list) m[i] = was[i - SIZE - 1] + was[i - SIZE] + was[i - SIZE + 1] + was[i - 1] + was[i] + was[i + 1] + was[i + SIZE - 1] + was[i + SIZE] + was[i + SIZE + 1] >= 5 ? 1 : 0;
+      }
+      return m;
+    };
+    const wild = (i) => land[i] && !core[i] && high(i);
+    const footOk = (i) => wild(i) && dCore[i] > 2, foot = new Uint8Array(N), peak = new Uint8Array(N);
+    each((i, x, y) => { if (dPass[i] < 29 && dLow[i] < 13 && footOk(i) && dLow[i] < 6 + noise(x, y, 9, 60) * 7) foot[i] = 1; });
+    smooth(foot, footOk);
+    const dFoot = spread((i) => foot[i], 6), peakOk = (i) => wild(i) && !edge[i] && dCore[i] > 4 && way[i] > 4 && dEdge[i] > 2 && dFoot[i] > 4 && sea[i] > 4;
+    each((i, x, y) => { if (peakOk(i) && noise(x, y, 11, 61) > 0.52) peak[i] = 1; });
+    smooth(peak, peakOk);
+    for (let i = 0; i < N; i++) lev[i] = !land[i] ? 0 : foot[i] ? 1 : peak[i] ? 3 : 2;
+    { // small knolls are not worth a climb
+      const seen = new Uint8Array(N);
+      for (let s = 0; s < N; s++) {
+        if (lev[s] !== 3 || seen[s]) continue;
+        const q = [s]; seen[s] = 1;
+        for (let n = 0; n < q.length; n++) for (const d of [1, -1, SIZE, -SIZE]) if (lev[q[n] + d] === 3 && !seen[q[n] + d]) { seen[q[n] + d] = 1; q.push(q[n] + d); }
+        if (q.length < 24) q.forEach((i) => { lev[i] = 2; });
+      }
+    }
+    // ledges: a crown round the back and the sides, a front two tiles deep below. Land falls to land inside one high land,
+    // and to the sea or the mist wherever the coast is not low
+    const at = (x, y) => (inside(x, y) ? I(x, y) : -1);
+    for (let k = 3; k >= 1; k--) {
+      const holds = (i, j) => j >= 0 && lev[j] >= k && (land[i] ? owner[j] === owner[i] && !edge[j] : k < 3 && (HT[owner[j]] > 0 || mist[i]));
+      const free = (i) => !led[i] && lev[i] < k && !core[i] && (land[i] ? high(i) && !edge[i] : k === 1 || lev[i] === 0);
+      const crown = [], front = [], rims = []; // rims: the tiles with higher ground close by
+      for (let i = 2 * SIZE; i < N - 2 * SIZE; i++) if (lev[i] < k && (lev[i + 1] >= k || lev[i - 1] >= k || lev[i + SIZE] >= k || lev[i - SIZE] >= k || lev[i + SIZE + 1] >= k || lev[i + SIZE - 1] >= k || lev[i - SIZE + 1] >= k || lev[i - SIZE - 1] >= k)) rims.push(i);
+      rims.forEach((i) => { const x = i % SIZE, y = (i - x) / SIZE; if (free(i) && [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]].some(([a, b]) => holds(i, at(x + a, y + b)))) crown.push(i); });
+      crown.forEach((i) => { led[i] = 1; ledK[i] = k; });
+      const mass = (i, j) => j >= 0 && (holds(i, j) || led[j] === 1 && ledK[j] === k);
+      new Set(rims.concat(crown.map((i) => i + SIZE))).forEach((i) => { if (i < N && free(i) && mass(i, i - SIZE)) front.push(i); });
+      front.forEach((i) => { led[i] = 2; ledK[i] = k; });
+      front.forEach((f) => { const i = f + SIZE; if (i < N && free(i)) { led[i] = 3; ledK[i] = k; } });
+    }
+    // where a road crosses a ledge it gets steps; one flight climbs one way
+    const wayUp = (i) => { const k = ledK[i], x = i % SIZE, y = (i - x) / SIZE; if (led[i] > 1) return 0; const d = [2, 1, 3].find((n) => { const j = at(x + DIR[n][0], y + DIR[n][1]); return j >= 0 && lev[j] >= k && !led[j]; }); return d ?? 0; };
+    const plain = (i) => i >= 0 && land[i] && !led[i] && !climb[i] && edge[i] !== 1;
+    const steps = (cells, dir, worn) => {
+      cells.forEach((i) => { lift[i] = 1; led[i] = 0; climb[i] = 1 + dir + worn; });
+      if (dir) cells.forEach((i) => { const j = i - DIR[dir][1] * SIZE - DIR[dir][0]; if (plain(j) && !core[j] && !edge[j] && (worn || road[j])) climb[j] = 1 + dir + worn; }); // sideways a ledge is one tile: the flight runs on below it
+    };
+    const flights = (test, use) => {
+      const seen = new Uint8Array(N);
+      for (let s = 0; s < N; s++) {
+        if (seen[s] || !test(s)) continue;
+        const q = [s]; seen[s] = 1;
+        for (let n = 0; n < q.length; n++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) { const o = q[n] + j * SIZE + k; if (o >= 0 && o < N && !seen[o] && test(o)) { seen[o] = 1; q.push(o); } }
+        use(q);
+      }
+    };
+    const levOf = new Map();
+    flights((i) => road[i] && led[i], (q) => { const n = [0, 0, 0, 0]; q.forEach((i) => { n[wayUp(i)]++; levOf.set(i, ledK[i]); }); steps(q, n.indexOf(Math.max(...n)), 0); });
+    // broken paths: first wherever ground would be cut off, then so many that nobody walks far along a ledge
+    const sites = [], walk = (i) => i >= 0 && land[i] && !led[i] && edge[i] !== 1 && (core[i] ? !def(out[i]).solid || !!def(out[i]).spawn && def(out[i]).spawn === 'player' : 1);
+    const open = (i, k) => i >= 0 && land[i] && !led[i] && !edge[i] && !core[i] && !climb[i] && lev[i] === k;
+    each((i, x, y) => {
+      const k = ledK[i];
+      if (!led[i] || k < 2 || x < 4 || y < 4 || x > SIZE - 6 || y > SIZE - 6 || !land[i]) return;
+      const site = (cells, top, foot, dir) => { if (cells.every((c) => led[c] && ledK[c] === k && land[c]) && top.every((c) => open(c, k)) && foot.every((c) => open(c, k - 1))) sites.push({ cells, top: top[0], foot: foot[0], dir, k, r: hash(x, y, 63) + (dir === 0 ? 1 : 0) }); };
+      if (led[i] === 2) site([i, i + 1, i + SIZE, i + SIZE + 1], [i - SIZE, i - SIZE + 1], [i + 2 * SIZE, i + 2 * SIZE + 1], 0);
+      else if (led[i] === 1) for (const d of [1, 3]) { const s = DIR[d][0]; site([i, i + SIZE], [i + s, i + s + SIZE], [i - s, i - s + SIZE, i - 2 * s, i - 2 * s + SIZE], d); }
+    });
+    sites.sort((a, b) => b.r - a.r);
+    const seen = new Uint8Array(N), q = [out.indexOf('P')];
+    const flood = () => { while (q.length) { const i = q.pop(); if (seen[i]) continue; seen[i] = 1; for (const d of [1, -1, SIZE, -SIZE]) if (!seen[i + d] && walk(i + d)) q.push(i + d); } };
+    const carve = (s) => { s.cells.forEach((i) => levOf.set(i, s.k)); steps(s.cells, s.dir, 8); s.done = true; };
+    if (q[0] >= 0) flood();
+    for (let s; (s = sites.find((c) => !c.done && !seen[c.top] !== !seen[c.foot]));) { carve(s); q.push(...s.cells.filter((i) => [1, -1, SIZE, -SIZE].some((d) => seen[i + d])), seen[s.top] ? s.top : s.foot); [s.top, s.foot].forEach((i) => { if (seen[i]) { seen[i] = 0; q.push(i); } }); flood(); }
+    const far = []; climb.forEach((c, i) => { if (c) far.push(i); });
+    for (const s of sites) {
+      const x = s.cells[0] % SIZE, y = (s.cells[0] - x) / SIZE;
+      if (s.done || !s.cells.every((i) => led[i]) || far.some((i) => Math.hypot(i % SIZE - x, Math.floor(i / SIZE) - y) < 15)) continue;
+      carve(s); far.push(s.cells[0]);
+    }
+    if (out.indexOf('P') >= 0) for (let i = 0; i < N; i++) if (wild(i) && !edge[i] && !led[i] && !seen[i]) fill[i] = 1;
+    // the passes: steps up to the higher land
+    const pass = new Map(passes.map((p) => [I(p.tx, p.ty), p]));
+    flights((i) => pass.has(i), (cells) => {
+      const up = [0, 0, 0], dn = [0, 0, 0];
+      cells.forEach((i) => { const p = pass.get(i), d = HT[IDS.indexOf(p.a)] - HT[IDS.indexOf(p.b)]; if (d) { const c = d > 0 ? up : dn; c[0] += p.tx; c[1] += p.ty; c[2]++; } });
+      const lo = Math.min(...cells.map((i) => HT[owner[i]])), hi = Math.max(...cells.map((i) => HT[owner[i]]));
+      if (!up[2] || !dn[2]) return;
+      const dx = up[0] / up[2] - dn[0] / dn[2], dy = up[1] / up[2] - dn[1] / dn[2], dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy < 0 ? 0 : 2;
+      cells.forEach((i) => { climb[i] = 1 + dir; lift[i] = Math.round((lo + hi) * 2); });
+    });
+    // the height of every tile, in quarters: a terrace is half a step
+    for (let i = 0; i < N; i++) {
+      if (climb[i] && edge[i] === 2) continue;
+      const k = levOf.get(i) || (led[i] ? ledK[i] : 0), h = HT[owner[i]] * 4;
+      if (k) lift[i] = (h || 4) + (k - 2) * 2 - 1;
+      else lift[i] = !land[i] ? 0 : high(i) ? h + (lev[i] - 2) * 2 : h;
+    }
+    // one landmark per upper terrace, at the tile farthest from its rim
+    const rim = spread((i) => lev[i] !== 3, 9);
+    flights((i) => lev[i] === 3, (c) => { const b = c.reduce((a, i) => (rim[i] > rim[a] ? i : a)); if (rim[b] > 1) crests.push([b % SIZE, Math.floor(b / SIZE)]); });
+    return { H: HT, lev, led, ledK, mist, climb, fill, lift, crests };
   }
 
   let made = null, sig = null;
   return {
-    SIZE, IDS, ORIGINS, ROADS, WILD, hash, noise, fromV3, OLD_SIZE: OLD.SIZE,
-    // The composed realm: { rows, owner (index into IDS), core, land, road, decor }. Grown once, again only when drafts change.
+    SIZE, IDS, ORIGINS, ROADS, WILD, HEIGHT, heightOf, hash, noise, fromV3, OLD_SIZE: OLD.SIZE,
+    // The composed realm: { rows, owner (index into IDS), core, land, road, decor, passes: [{tx, ty, a, b}], and the heights: lift, lev, led, ledK, climb, mist }. Grown once, again only when drafts change.
     get(useDrafts) {
       const s = useDrafts ? JSON.stringify(RR.loadDrafts()) : '';
       if (!made || s !== sig) { made = grow(useDrafts); sig = s; }
@@ -318,6 +515,13 @@ RR.Heap = () => {
       return top;
     },
   };
+};
+
+// How high the ground lies at a world pixel: 0 at the sea, 1 the middle lands, 2 the high lands; their foot is 1.5, their upper
+// terraces 2.5, and steps, ledges and passes lie between.
+RR.heightAt = (px, py) => {
+  const S = RR.Realm.SIZE, x = Math.floor(px / RR.TILE), y = Math.floor(py / RR.TILE);
+  return RR.EDITOR || x < 0 || y < 0 || x >= S || y >= S ? 0 : RR.Realm.get(RR.USE_DRAFTS).lift[y * S + x] / 4;
 };
 
 // Calls fn(id, {tx, ty}) for every region on the map, with the tile its local coordinates count from.

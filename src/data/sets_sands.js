@@ -14,7 +14,7 @@ Object.assign(RR.ITEMS, {
   },
   desert_draught: {
     id: 'desert_draught', name: 'Caravan Draught', type: 'consumable', rarity: 'rare', icon: 'sands/water_skin', stack: 5, stats: {}, price: 90,
-    use: { buff: { id: 'desert_draught', stats: { moveSpeed: 14, armor: 4 }, duration: 60000 } }, lore: 'Drunk by caravan runners before a crossing. The ones who make it recommend it warmly.',
+    use: { buff: { id: 'desert_draught', stats: { moveSpeed: 0.14, armor: 4 }, duration: 60000 } }, lore: 'Drunk by caravan runners before a crossing. The ones who make it recommend it warmly.',
   },
 });
 
@@ -22,7 +22,7 @@ const pieces = {
   helm: ['Dunestalker\'s Mask', { armor: 6, crit: 0.05, maxStamina: 10 }, 'Linen wound nine times. The tenth is the one that goes over the eyes, and is done for you.'],
   chest: ['Dunestalker\'s Wrappings', { armor: 11, maxHp: 25 }, 'Burrower plate on grave linen. The worm gave up the plate. The linen is on loan.'],
   gloves: ['Dunestalker\'s Claws', { armor: 5, damage: 4, crit: 0.04 }, 'For digging in, the maker wrote. And then, smaller: for digging out.'],
-  boots: ['Dunestalker\'s Treads', { armor: 5, moveSpeed: 8, maxStamina: 10 }, 'They leave no track. Tamar\'s brother wore them the night nobody came back to say so.'],
+  boots: ['Dunestalker\'s Treads', { armor: 5, moveSpeed: 0.08, maxStamina: 10 }, 'They leave no track. Tamar\'s brother wore them the night nobody came back to say so.'],
 };
 const ids = Object.entries(pieces).map(([slot, [name, stats, lore]]) => {
   const id = `dunestalker_${slot}`;

@@ -14,6 +14,10 @@
 //     demand. A chunk is redone when a cracked wall breaks in or near it.
 //   - G (fake wall): the secrets system's own image is given the matching cliff art, so it still fades as before.
 //     Q (cracked wall): its cracks are lifted onto the face.
+// HEIGHTS (v1.4): the terraces, steps and mist cliffs of src/world/realm.js (step 3c) are drawn into the same ground canvases,
+//   flat (depth 0.55, nothing sorts): a ledge always lies on the lower side, so nobody is ever covered by it.
+//   Art: cliffs/ledge_<region>.png (tools/make-height-art.js). Below the high cliffs the map has holes, and two slow layers of
+//   mist show through them (nature/mist/, see the 'mist' plugin at the end).
 // MATERIALS: cliffs/rock_<region>.png and cliffs/wall_<region>.png, else cliffs/rock.png and cliffs/wall.png;
 //   A new region needs no code: until its sheets exist it uses the two fallbacks. keep_wall tiles use cliffs/keep_wall.png.
 RR.Elevation = (() => {
@@ -72,7 +76,8 @@ RR.Elevation = (() => {
         for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) kind[(o.ty + f.ty + y) * width + o.tx + f.tx + x] = NONE;
       });
     });
-    return { kind, fake, width, height, tiers: new Uint8Array(width * height).fill(255) };
+    const realm = !RR.EDITOR && RR.Realm.get(RR.USE_DRAFTS), up = realm && realm.rows === rows && realm.led ? realm : null;
+    return { kind, fake, width, height, up, tiers: new Uint8Array(width * height).fill(255) };
   };
 
   const kindAt = (g, x, y) => (x < 0 || y < 0 || x >= g.width || y >= g.height ? -1 : g.kind[y * g.width + x]);
@@ -176,11 +181,78 @@ RR.Elevation = (() => {
     return x === a ? 10 : x === b ? 12 : 11;
   };
 
+  // ---------------------------------------------------------------- terraces (v1.4)
+  const ledAt = (g, x, y) => (!g.up || x < 0 || y < 0 || x >= g.width || y >= g.height ? 0 : g.up.led[y * g.width + x]);
+  const climbAt = (g, x, y) => (!g.up || x < 0 || y < 0 || x >= g.width || y >= g.height ? 0 : g.up.climb[y * g.width + x]);
+  // Is (x, y) part of the ground that the ledge of terrace k holds up?
+  const holds = (g, k, x, y) => {
+    if (x < 0 || y < 0 || x >= g.width || y >= g.height) return true;
+    const i = y * g.width + x, l = g.up.led[i];
+    return l ? l === 1 && g.up.ledK[i] === k : !g.up.climb[i] && g.up.lev[i] >= k;
+  };
+  // Whose rock a ledge is: that of the land it carries.
+  const ledgeSheet = (scene, g, x, y) => {
+    let id = regionFor(x, y);
+    if (!g.up.land[y * g.width + x]) for (let r = 1, hit = false; r < 4 && !hit; r++) for (let j = -r; j <= r && !hit; j++) for (let i = -r; i <= r; i++) {
+      const X = x + i, Y = y + j;
+      if (X >= 0 && Y >= 0 && X < g.width && Y < g.height && g.up.land[Y * g.width + X]) { id = regionFor(X, Y); hit = true; break; }
+    }
+    return image(scene, `cliffs/ledge_${id}`) || image(scene, 'cliffs/ledge');
+  };
+  const drawLedge = (scene, g, ctx, x, y, px, py) => {
+    const sheet = ledgeSheet(scene, g, x, y), i = y * g.width + x, l = g.up.led[i], k = g.up.ledK[i];
+    if (!sheet) return;
+    const rock = (a, b) => kindAt(g, a, b) === ROCK;
+    if (l === 1) { // the crown: the terrace's own ground (see dress) with a rim where it falls away
+      const n = !holds(g, k, x, y - 1) && !rock(x, y - 1), e = !holds(g, k, x + 1, y) && !rock(x + 1, y), w = !holds(g, k, x - 1, y) && !rock(x - 1, y);
+      if (e) ctx.drawImage(sheet, 16, 32, T, T, px, py, T, T);
+      if (w) ctx.drawImage(sheet, 32, 32, T, T, px, py, T, T);
+      if (n) ctx.drawImage(sheet, 0, 32, T, T, px, py, T, T);
+      return;
+    }
+    const same = (a) => ledAt(g, a, y) === l || holds(g, k, a, y) || rock(a, y) || (l === 3 && ledAt(g, a, y) === 2);
+    const left = !same(x - 1), right = !same(x + 1), col = left && right ? 6 : left ? 4 : right ? 5 : Math.floor(hash(x, y - l, 45) * 4);
+    ctx.drawImage(sheet, col * T, (l - 2) * T, T, T, px, py, T, T);
+  };
+  const drawClimb = (scene, g, ctx, x, y, px, py) => {
+    const c = climbAt(g, x, y);
+    if (!c) return false;
+    const dir = (c - 1) & 3, worn = c & 8, sheet = ledgeSheet(scene, g, x, y), on = (a, b) => climbAt(g, a, b) === c;
+    if (!sheet) return false;
+    const side = dir & 1 ? (!on(x, y - 1) ? 0 : !on(x, y + 1) ? 2 : 1) : !on(x - 1, y) ? 0 : !on(x + 1, y) ? 2 : 1;
+    const col = side + (dir & 1 ? 3 : dir === 2 ? 6 : 0), sy = worn ? 64 : 48;
+    if (dir === 3) { ctx.save(); ctx.translate(px + T, py); ctx.scale(-1, 1); ctx.drawImage(sheet, col * T, sy, T, T, 0, 0, T, T); ctx.restore(); } else ctx.drawImage(sheet, col * T, sy, T, T, px, py, T, T);
+    // darker with every step down, and in the shade of the ledge it cuts through
+    const above = dir === 0 && on(x, y - 1);
+    if (above) { ctx.fillStyle = 'rgba(7,6,10,0.18)'; ctx.fillRect(px, py, T, T); }
+    if (dir === 0 && ledAt(g, x - 1, y) > 1) { ctx.fillStyle = 'rgba(7,6,10,0.42)'; ctx.fillRect(px, py, 3, T); }
+    return true;
+  };
+  // Gives every ledge tile the ground it shows: a crown that of its terrace, a front that of the ground below. Tiles of mist
+  // are not drawn at all.
+  const dress = (scene, g) => {
+    if (!g.up) return;
+    const { rows, layer } = scene.world, W = g.width, U = g.up, ring = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2], [0, -2], [2, 0], [-2, 0], [2, 2], [-2, 2], [0, 3], [0, -3]];
+    for (let y = 0; y < g.height; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, l = U.led[i];
+      if (!l && !U.mist[i]) continue;
+      const cell = layer.getTileAt(x, y);
+      if (!cell) continue;
+      if (!l) { cell.setVisible(false); continue; }
+      const n = ring.find(([a, b]) => {
+        const j = (y + b) * W + x + a, d = RR.LEGEND[(rows[y + b] || '')[x + a]];
+        return d && !d.solid && !d.spawn && d.tile !== 'path' && !U.led[j] && U.land[j] && (l === 1 ? U.lev[j] >= U.ledK[i] : U.lev[j] < U.ledK[i]);
+      });
+      if (n) cell.index = RR.Terrain.resolve(scene, RR.charInfo(rows[y + n[1]][x + n[0]]).index, x, y);
+      else if (l > 1 && U.mist[i]) cell.setVisible(false); // a cliff over the mist
+    }
+  };
+
   const SOFT = new Set(['=', 'c', '_', '@', ':', 'l', 'f', 'o']); // paved or trodden: kept clear of rubble
   const drawOpenGround = (scene, g, ctx, x, y, px, py) => {
     const up = kindAt(g, x, y - 1), left = kindAt(g, x - 1, y), diag = kindAt(g, x - 1, y - 1);
     const ch = scene.world.rows[y][x], def = RR.LEGEND[ch] || {};
-    const step = stepPiece(scene, g, x, y);
+    const step = drawClimb(scene, g, ctx, x, y, px, py) ? -1 : stepPiece(scene, g, x, y);
     if (step >= 0) {
       const side = [1, 2, 3, 4, 5, 6].map((d) => x - d).find((i) => kindAt(g, i, y) > NONE);
       const sheet = side !== undefined && sheetFor(scene, kindAt(g, side, y), side, y);
@@ -196,8 +268,15 @@ RR.Elevation = (() => {
       } else if (sheet && hash(x, y, 52) < 0.42) extra(ctx, sheet, Math.floor(hash(x, y, 53) * 6), px, py);
     }
     const shade = image(scene, 'cliffs/shadow');
-    if (!shade) return;
+    if (!shade || def.tile === 'sea_mist') return;
     const cast = (i) => ctx.drawImage(shade, i * T, 0, T, T, px, py, T, T);
+    // below and beside a ledge
+    const over = ledAt(g, x, y - 1) > 1, beside = ledAt(g, x - 1, y) === 1 && !holds(g, g.up.ledK[y * g.width + x - 1], x, y);
+    if (over && up <= NONE) {
+      cast(0);
+      if (!def.solid && !SOFT.has(ch) && hash(x, y, 52) < 0.5) { const r = image(scene, `cliffs/rock_${regionFor(x, y)}`); if (r) extra(ctx, r, Math.floor(hash(x, y, 53) * 6), px, py); }
+    }
+    if (beside && left <= NONE) cast(1);
     if (up > NONE) cast(0);
     if (left > NONE) { // below another shadow the side one starts lower, so they do not add up
       const from = up > NONE ? 8 : 0;
@@ -217,7 +296,7 @@ RR.Elevation = (() => {
     const x0 = cx * CHUNK, y0 = cy * CHUNK, x1 = Math.min(g.width, x0 + CHUNK), y1 = Math.min(g.height, y0 + CHUNK), size = CHUNK * T;
     const chunk = { ground: null, raised: null, pieces: [], fakes: [], bytes: 0, used: 0 };
     let any = false;
-    for (let y = y0 - 1; y <= y1 && !any; y++) for (let x = x0 - 1; x < x1 && !any; x++) any = kindAt(g, x, y) > NONE;
+    for (let y = y0 - 1; y <= y1 && !any; y++) for (let x = x0 - 1; x < x1 && !any; x++) any = kindAt(g, x, y) > NONE || ledAt(g, x, y) > 0 || climbAt(g, x, y) > 0;
     if (!any) return chunk;
 
     // ---- ground
@@ -225,6 +304,7 @@ RR.Elevation = (() => {
     const faceRows = new Map(); // y -> raised cells of that row
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const k = kindAt(g, x, y), px = (x - x0) * T, py = (y - y0) * T;
+      if (k === NONE && ledAt(g, x, y)) { drawLedge(scene, g, gc.ctx, x, y, px, py); continue; }
       if (k === NONE) { drawOpenGround(scene, g, gc.ctx, x, y, px, py); continue; }
       const mask = maskAt(g, x, y, k), fake = g.fake.has(y * g.width + x);
       if (k === DOOR || k === ROOF) {
@@ -376,7 +456,9 @@ RR.Elevation = (() => {
     create(scene) {
       scene._elev = null;
       if (scene.scene.key !== 'World' || !scene.textures.exists('cliffs/rock')) return;
-      const grid = buildGrid(scene), sig = signature(scene, grid);
+      const grid = buildGrid(scene);
+      dress(scene, grid);
+      const sig = signature(scene, grid);
       if (cache.sig !== sig) { // another map or save: start over
         cache.chunks.forEach((c) => [c.ground, c.raised].forEach((key) => { if (key && scene.textures.exists(key)) scene.textures.remove(key); }));
         cache.chunks.clear();
@@ -437,3 +519,59 @@ RR.Elevation = (() => {
   });
   return api;
 })();
+
+// The mist below the high lands (v1.4). The map is not drawn there, so two layers behind it show through: a deep one that lags
+// far behind the camera and a high one that drifts. Loose banks lie along the cliffs and where the mist thins out over the sea.
+// Everything sleeps while no mist is in view. Low effects: the deep layer only, and it stands still.
+RR.addWorldPlugin({
+  name: 'mist',
+  create(scene) {
+    scene._mist = null;
+    const R = scene.scene.key === 'World' && !RR.EDITOR && RR.Realm.get(RR.USE_DRAFTS);
+    if (!R || !R.mist || R.rows !== scene.world.rows || !scene.textures.exists('nature/mist/deep')) return;
+    const T = RR.TILE, S = RR.Realm.SIZE, C = 16, st = scene._mist = { chunks: new Set(), banks: new Map(), pool: [], view: '', on: false, dx: 0 };
+    if (!R.mistBanks) { // worked out once per realm
+      R.mistBanks = [];
+      const at = (x, y) => (x < 0 || y < 0 || x >= S || y >= S ? 1 : R.mist[y * S + x] && !R.led[y * S + x] ? 1 : R.led[y * S + x] ? 2 : R.land[y * S + x] ? 3 : 0);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        if (at(x, y) !== 1) continue;
+        const cliff = at(x, y - 1) === 2 || at(x, y - 1) === 3, side = at(x - 1, y) === 2 || at(x + 1, y) === 2, behind = at(x, y + 1) === 2, sea = !at(x + 1, y) || !at(x - 1, y) || !at(x, y + 1) || !at(x, y - 1);
+        if (RR.Realm.hash(x, y, 71) < (sea ? 0.8 : cliff ? 0.55 : side ? 0.22 : behind ? 0.12 : 0)) R.mistBanks.push([x, y, sea ? 1 : 0]);
+      }
+    }
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (R.mist[y * S + x]) st.chunks.add(`${x >> 4},${y >> 4}`);
+    R.mistBanks.forEach((b) => { const k = `${b[0] >> 4},${b[1] >> 4}`; if (!st.banks.has(k)) st.banks.set(k, []); st.banks.get(k).push(b); });
+    const layer = (key, depth) => scene.add.tileSprite(0, 0, RR.VIEW_W + 2, RR.VIEW_H + 2, key).setOrigin(0).setScrollFactor(0).setDepth(depth).setVisible(false);
+    st.deep = layer('nature/mist/deep', -5);
+    st.high = layer('nature/mist/high', -4);
+    st.C = C * T;
+  },
+  update(scene, time, delta) {
+    const st = scene._mist;
+    if (!st) return;
+    const v = scene.cameras.main.worldView, C = st.C, low = RR.LOW_FX || !!RR.Settings?.get?.().lowFx;
+    const x0 = Math.floor((v.x - 32) / C), x1 = Math.floor((v.right + 32) / C), y0 = Math.floor((v.y - 32) / C), y1 = Math.floor((v.bottom + 32) / C), view = `${x0},${y0},${x1},${y1}`;
+    if (view !== st.view) {
+      st.view = view; st.on = false;
+      const list = [];
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = `${x},${y}`; if (st.chunks.has(k) || x < 0 || y < 0) st.on = true; const b = st.banks.get(k); if (b) list.push(...b); }
+      list.forEach(([x, y, sea], n) => {
+        const h = RR.Realm.hash(x, y, 72), im = st.pool[n] || (st.pool[n] = scene.add.image(0, 0, 'nature/mist/puff_a'));
+        im.setTexture(`nature/mist/puff_${'abc'[Math.floor(h * 3)]}`).setFlipX((h * 30) % 1 < 0.5).setDepth(0.65).setVisible(true);
+        im._x = x * 16 + 8 + (h - 0.5) * 10; im._p = h * 40;
+        im.setPosition(Math.round(im._x), y * 16 + (sea ? 8 : 14));
+      });
+      for (let n = list.length; n < st.pool.length; n++) st.pool[n].setVisible(false);
+      st.n = list.length;
+    }
+    if (st.deep.visible !== st.on) st.deep.setVisible(st.on);
+    if (st.high.visible !== (st.on && !low)) st.high.setVisible(st.on && !low);
+    if (!st.on) return;
+    if (!low) st.dx += delta * 0.004;
+    st.deep.setTilePosition(Math.round(v.x * 0.6 + st.dx * 0.5), Math.round(v.y * 0.6));
+    if (low) return;
+    st.high.setTilePosition(Math.round(v.x * 0.8 + st.dx * 1.6), Math.round(v.y * 0.8));
+    for (let n = 0; n < st.n; n++) { const im = st.pool[n]; im.x = Math.round(im._x + Math.sin(time * 0.0003 + im._p) * 6); }
+  },
+  shutdown(scene) { scene._mist = null; },
+});

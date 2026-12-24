@@ -8,7 +8,7 @@
 RR.Save = {
   KEY: 'rr-save-v1',
   BACKUP_KEY: 'rr-save-v1-backup',
-  VERSION: 4,
+  VERSION: 5,
   THROTTLE_MS: 4000,
   fresh: null,        // snapshot of every namespace's defaults, taken before the game starts
   pendingPos: null,   // position to restore when the next World starts
@@ -94,6 +94,7 @@ RR.Save = {
     if (inv?.equipment) (RR.EQUIP_SLOTS || []).forEach((k) => { if (inv.equipment[k] === undefined) inv.equipment[k] = null; });
     if ((data.v || 1) < 3) RR.migrateRealm(data); // the round realm (v0.15): positions move with their region (straight to today's realm)
     else if (data.v < 4) RR.migrateRealm4(data); // the bigger realm (v0.29)
+    if ((data.v || 1) < 5) RR.migratePasses?.(data); // the passes (v1.4): lands already visited stay open
     data.v = this.VERSION;
     return data;
   },

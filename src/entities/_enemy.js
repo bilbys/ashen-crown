@@ -1,7 +1,8 @@
 // RR.Enemy: base class for every enemy, ally and boss.
 // FSM: idle -> wander -> chase -> windup (readable tell) -> attack -> recover, plus hurt (stagger), return (leash) and dead.
 // Types live in RR.ENEMY_TYPES (entities/enemies.js, bosses.js, isildur.js); spawn with RR.spawnEnemy(scene, type, x, y, opts).
-// opts: {elite, ally, small, noLoot, summoned, tier, spawn (map spawn record)}
+// opts: {elite, traits (ids of RR.ELITE_TRAITS), packed (has mates), ally, small, noLoot, summoned, tier, spawn (map spawn record)}
+// Groups: src/entities/packs.js (this.pack). Elite traits: src/entities/elite_traits.js (this.traits, this.displayName).
 // Stats scale with the tier of the region/dungeon they spawn in (RR.TIER_SCALE in systems/combat.js). `tier` stays 1-4 (loot,
 // summons); `power` adds one per New Game+ cycle and drives health, damage and poise.
 RR.ENEMY_TYPES = RR.ENEMY_TYPES || {};
@@ -16,12 +17,13 @@ RR.tierAt = (scene, x, y) => {
   return Phaser.Math.Clamp(Math.round(t || 1), 1, 4);
 };
 // Danger at a world position: how strong foes are there. The place's `danger` (may pass 4 and be fractional: the
-// underworld, the Empyrean, the Green Pit), else its tier. Foes never scale with the player's level.
+// underworld, the Empyrean, the Green Pit), else how deep in its land it lies (RR.Depth, src/world/depth.js), else its tier.
+// Foes never scale with the player's level.
 RR.dangerAt = (scene, x, y) => {
   let d = 0;
   try {
     const p = scene?.dungeonId ? RR.dungeons?.[scene.regionIdAt?.(x, y) || scene.dungeonId] : RR.regions?.[RR.regionAt?.(x, y)];
-    d = p ? p.danger ?? p.tier : 0;
+    d = p ? p.danger ?? (scene?.dungeonId ? null : RR.Depth?.dangerAt(x, y)) ?? p.tier : 0;
   } catch (e) { d = 0; }
   return Math.max(1, d || 1);
 };
@@ -111,7 +113,7 @@ RR.openAt = openAt;
 RR.Attacks = {
   // Dash along the aim, hitting anything touched once.
   lunge: (o) => ({
-    name: o.name ?? 'lunge', range: o.range ?? 22, minRange: o.minRange, windup: o.windup, recover: o.recover ?? 600, cooldown: o.cooldown, weight: o.weight,
+    melee: true, name: o.name ?? 'lunge', range: o.range ?? 22, minRange: o.minRange, windup: o.windup, recover: o.recover ?? 600, cooldown: o.cooldown, weight: o.weight,
     tell(e) { e.tele('line', e.x, e.y, e.atkAngle, ((o.speed ?? 160) * (o.time ?? 200)) / 1000 * 0.85 + 10, (o.hitR ?? 10) * 1.2); },
     start(e) { e.hitOnce = new Set(); RR.FX.dust(e.scene, e.x, e.y + 1, { count: 3 }); if (o.slash) RR.FX.slash(e.scene, e.x, e.y - 4, e.atkAngle, { tint: o.slashTint ?? 0xc8c0b0, scale: 0.7, offset: 6 }); },
     update(e, t) {
@@ -123,7 +125,7 @@ RR.Attacks = {
   }),
   // Several quick claw/blade swipes in front, re-aiming between swipes.
   swipes: (o) => ({
-    name: o.name ?? 'swipes', range: o.range ?? 18, windup: o.windup, recover: o.recover ?? 550, cooldown: o.cooldown, weight: o.weight,
+    melee: true, name: o.name ?? 'swipes', range: o.range ?? 18, windup: o.windup, recover: o.recover ?? 550, cooldown: o.cooldown, weight: o.weight,
     tell(e) { e.tele('arc', e.x, e.y, e.atkAngle, Phaser.Math.DegToRad(60), (o.reach ?? 20) + 2); },
     start(e) { e.swipeN = 0; },
     update(e, t) {
@@ -140,7 +142,7 @@ RR.Attacks = {
   }),
   // One wide, heavy swing (overhead cleave / sweep).
   sweep: (o) => ({
-    name: o.name ?? 'sweep', range: o.range ?? 22, windup: o.windup ?? 620, recover: o.recover ?? 700, cooldown: o.cooldown ?? 1800, weight: o.weight,
+    melee: true, name: o.name ?? 'sweep', range: o.range ?? 22, windup: o.windup ?? 620, recover: o.recover ?? 700, cooldown: o.cooldown ?? 1800, weight: o.weight,
     tell(e) { e.tele('arc', e.x, e.y, e.atkAngle, Phaser.Math.DegToRad((o.arc ?? 140) / 2), (o.reach ?? 24) + 2); },
     start(e) {
       e.setVelocity(Math.cos(e.atkAngle) * 50, Math.sin(e.atkAngle) * 50);
@@ -151,7 +153,7 @@ RR.Attacks = {
   }),
   // Jump onto a spot marked when the windup starts; hurts on landing.
   leap: (o) => ({
-    name: o.name ?? 'leap', range: o.range ?? 50, minRange: o.minRange ?? 0, windup: o.windup, recover: o.recover ?? 700, cooldown: o.cooldown, weight: o.weight, lock: true,
+    melee: true, name: o.name ?? 'leap', range: o.range ?? 50, minRange: o.minRange ?? 0, windup: o.windup, recover: o.recover ?? 700, cooldown: o.cooldown, weight: o.weight, lock: true,
     tell(e) {
       const d = e.target ? Math.min(o.maxDist ?? 70, Phaser.Math.Distance.Between(e.x, e.y, e.target.x, e.target.y)) : 30;
       e.leapDist = d;
@@ -203,7 +205,7 @@ RR.Attacks = {
   }),
   // Ground slam: a marked circle in front, then a shockwave (optionally bone/ember shards outward).
   slam: (o) => ({
-    name: o.name ?? 'slam', range: o.range ?? 28, windup: o.windup ?? 750, recover: o.recover ?? 850, cooldown: o.cooldown ?? 2500, weight: o.weight, lock: true,
+    melee: true, name: o.name ?? 'slam', range: o.range ?? 28, windup: o.windup ?? 750, recover: o.recover ?? 850, cooldown: o.cooldown ?? 2500, weight: o.weight, lock: true,
     tell(e) {
       e.slamAt = { x: e.x + Math.cos(e.atkAngle) * (o.offset ?? 10), y: e.y + Math.sin(e.atkAngle) * (o.offset ?? 10) };
       e.tele('circle', e.slamAt.x, e.slamAt.y, o.r ?? 22, e.curAttack.windupMs);
@@ -225,7 +227,7 @@ RR.Attacks = {
   }),
   // Straight charge with a long lane telegraph; stops early at walls.
   charge: (o) => ({
-    name: o.name ?? 'charge', range: o.range ?? 130, minRange: o.minRange ?? 40, windup: o.windup ?? 650, recover: o.recover ?? 900, cooldown: o.cooldown ?? 4000, weight: o.weight,
+    melee: true, name: o.name ?? 'charge', range: o.range ?? 130, minRange: o.minRange ?? 40, windup: o.windup ?? 650, recover: o.recover ?? 900, cooldown: o.cooldown ?? 4000, weight: o.weight,
     tell(e) { e.tele('line', e.x, e.y, e.atkAngle, ((o.speed ?? 230) * (o.time ?? 450)) / 1000, o.width ?? 14); },
     start(e) { e.hitOnce = new Set(); },
     update(e, t) {
@@ -292,7 +294,7 @@ RR.Attacks = {
   }),
   // Burst around itself (frost nova, screech).
   nova: (o) => ({
-    name: o.name ?? 'nova', range: o.range ?? 20, windup: o.windup ?? 700, recover: o.recover ?? 800, cooldown: o.cooldown ?? 5000, weight: o.weight,
+    melee: true, name: o.name ?? 'nova', range: o.range ?? 20, windup: o.windup ?? 700, recover: o.recover ?? 800, cooldown: o.cooldown ?? 5000, weight: o.weight,
     tell(e) { e.tele('circle', e.x, e.y, o.r ?? 24, e.curAttack.windupMs, o.teleColor ? { color: o.teleColor } : undefined); },
     start(e) {
       RR.FX.ring(e.scene, e.x, e.y, { r0: 4, r1: o.r ?? 24, color: o.tint ?? 0xa8dcff, ms: 300, width: 2 });
@@ -400,6 +402,8 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
     this.facing = 1;
     if (def.shadow) this.shadow = scene.add.image(x, y, RR.FX.key(scene, 'fx/shadow_blob', 'fx/ash')).setDepth(4).setScale(def.boss ? 2 : 1);
     if (scene.anims.exists(this.texture.key)) this.play({ key: this.texture.key, startFrame: Phaser.Math.Between(0, RR.frameCount(this.texture) - 1) });
+    this.displayName = def.name;
+    RR.Traits?.attach(this, opts);
     this.refreshTint();
   }
 
@@ -416,7 +420,7 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
     else if (s.slow) t = RR.STATUS.slow.tint;
     else if (this.windupTint) t = 0xff7070;
     else if (this.ally) t = 0x8ee08e;
-    else if (this.elite && !this.def.alwaysElite) t = this.def.eliteTint ?? 0xe09a9a;
+    else if (this.elite && !this.def.alwaysElite) t = this.traitTint ?? this.def.eliteTint ?? 0xe09a9a;
     else if (this.def.tint) t = this.def.tint;
     if (t === null) this.clearTint(); else this.setTint(t);
   }
@@ -430,12 +434,13 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
   modifyIncoming(dmg, ctx, ang) {
     if (this.staggered && this.state === 'hurt') dmg *= 1.3;
     if (this.def.guard) dmg = this.def.guard(this, dmg, ctx, ang);
+    if (this.traits) dmg = RR.Traits.incoming(this, dmg, ctx, ang);
     return dmg;
   }
 
   onDamaged(dmg, ctx) {
     if (ctx.attacker && ctx.attacker.active && RR.Combat.isHostilePair(this, ctx.attacker)) this.target = ctx.attacker;
-    if (this.state === 'idle' || this.state === 'wander') this.setState('chase');
+    if (this.state === 'idle' || this.state === 'wander') { this.setState('chase'); if (this.pack) RR.Packs.alarm(this); }
     this.lastHitAt = this.scene.time.now;
     if (ctx.blocked || this.hp <= 0) return;
     this.poise -= dmg * (ctx.heavy ? 2 : 1) * (ctx.combo >= 3 ? 1.5 : 1) * (ctx.poiseMul || 1) * (ctx.kind === 'hazard' ? 0.3 : 1);
@@ -487,6 +492,8 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
     RR.bus.emit('enemy:killed', { enemy: this, type: this.type, x, y, scene, byPlayer: !!byPlayer, elite: this.elite, noLoot: !!(this.opts.noLoot || this.ally) });
     // Loot is dropped by ITEMS from enemy:killed (bosses add guaranteed story drops themselves).
     this.def.onDeath?.(this);
+    if (this.traits) RR.Traits.died(this);
+    if (this.pack) RR.Packs.fallen(this);
     // Collapse, then dissolve.
     this.shadow?.destroy();
     scene.tweens.add({ targets: this, scaleY: this.baseScale * 0.3, duration: 220, ease: 'Quad.in' });
@@ -563,9 +570,18 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
       const d = Phaser.Math.Distance.Between(from.x, from.y, t.x, t.y);
       if (d < bestD) { best = t; bestD = d; }
     };
-    if (!this.ally) consider(this.scene.player);
-    this.scene.enemies.getChildren().forEach(consider);
+    if (!this.ally) { consider(this.scene.player); this.alliesHere().forEach(consider); } else this.scene.enemies.getChildren().forEach(consider);
     return best;
+  }
+  // The player's allies on this map, looked up a few times a second for all foes together (hundreds of them each look for a target).
+  alliesHere() {
+    const c = this.scene._allies = this.scene._allies || { at: -1, list: [] }, now = this.scene.time.now;
+    if (now >= c.at || now < c.at - 200) {
+      c.at = now + 150; c.list.length = 0;
+      const all = this.scene.enemies.getChildren();
+      for (let i = 0; i < all.length; i++) if (all[i].ally) c.list.push(all[i]);
+    }
+    return c.list;
   }
 
   moveToward(x, y, speed) {
@@ -582,6 +598,7 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
     delta *= RR.FX.timeScale(scene);
     this.stateT += delta;
     const now = scene.time.now;
+    if (this.traits) RR.Traits.update(this, now, delta);
     if (now < this.kbUntil) {
       this.setVelocity(this.kbVel.x, this.kbVel.y);
       return;
@@ -634,8 +651,9 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
       case 'chase': {
         if (!t) { this.setState(this.ally ? 'follow' : 'idle'); break; }
         const d = Phaser.Math.Distance.Between(this.x, this.y, t.x, t.y);
+        if (this.pack && RR.Packs.drive(this, t, d, spd, now)) break; // falter, flee, or wait for a turn to strike
         const atk = this.pickAttack(d, now);
-        if (atk) { this.startWindup(atk); break; }
+        if (atk) { if (!this.pack || RR.Packs.mayStrike(this, atk, now)) this.startWindup(atk); break; }
         this.chaseMove(t, d, spd, now);
         break;
       }
@@ -680,6 +698,7 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
   onAggro() {
     this.setState('chase');
     if (!this.ally) RR.FX.burst(this.scene, this.x, this.y - 14, 'fx/spark', { count: 3, speed: 12, life: 300, tint: 0xff4030 });
+    if (this.pack) RR.Packs.alarm(this);
   }
 
   pickWander() {
@@ -718,17 +737,23 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
 
   // Default chase: straight at the target. Types may override with def.chase(e, t, d, spd, now).
   chaseMove(t, d, spd, now) {
+    if (this.pack && RR.Packs.form(this, t, d, spd, now)) return; // a place in the group's formation
     if (this.def.chase) { this.def.chase(this, t, d, spd, now); return; }
     if (this.pace?.kite && d < this.pace.kite) { const a = Phaser.Math.Angle.Between(t.x, t.y, this.x, this.y); this.setVelocity(Math.cos(a) * spd * 0.9, Math.sin(a) * spd * 0.9); return; }
     if (d > 8) this.moveToward(t.x, t.y, spd); else this.setVelocity(0, 0);
   }
 
   pickAttack(d, now) {
-    const ok = this.attacks.filter((a) => now >= a.readyAt && d <= a.range && d >= (a.minRange ?? 0) && (!a.can || a.can(this, d)));
-    if (!ok.length) return null;
-    const total = ok.reduce((s, a) => s + (a.weight ?? 1), 0);
-    let r = Math.random() * total;
-    return ok.find((a) => (r -= a.weight ?? 1) <= 0) || ok[0];
+    // Runs every frame for every chasing foe, so it allocates nothing: a weighted pick in one pass.
+    let total = 0, pick = null;
+    for (let i = 0; i < this.attacks.length; i++) {
+      const a = this.attacks[i];
+      if (now < a.readyAt || d > a.range || d < (a.minRange ?? 0) || (a.can && !a.can(this, d))) continue;
+      const w = a.weight ?? 1;
+      total += w;
+      if (!pick || Math.random() * total < w) pick = a;
+    }
+    return pick;
   }
 
   // The readable tell: freeze, squash, red eyes, red tint, a floor telegraph, enemy:windup.
@@ -823,6 +848,7 @@ RR.Enemy = class extends Phaser.Physics.Arcade.Sprite {
     this.squashTw?.stop();
     this.teles?.forEach((g) => g.active && g.kill());
     Object.values(this.statuses || {}).forEach((s) => s.emitter?.destroy());
+    if (this.traits) RR.Traits.clear(this);
     this.onRemoved?.();
     super.preDestroy?.();
   }
@@ -838,13 +864,17 @@ RR.spawnEnemy = (scene, type, x, y, opts = {}) => {
 // Map spawners remember what they spawned so bonfires/death can respawn the world.
 RR.mapSpawner = (type) => (scene, s) => {
   scene._enemySpawns = scene._enemySpawns || [];
-  scene._enemySpawns.push({ type, s });
-  return RR.spawnFromRecord(scene, { type, s });
+  const rec = { type, s }; // one object: it remembers its group (RR.Packs.planFor)
+  scene._enemySpawns.push(rec);
+  return RR.spawnFromRecord(scene, rec);
 };
 RR.spawnFromRecord = (scene, rec) => {
   const def = RR.ENEMY_TYPES[rec.type];
   if (!def) return null;
   if (def.boss && RR.ns('world', { bossesKilled: {} }).bossesKilled?.[rec.type]) return null;
   const elite = !def.boss && Math.random() < (RR.ELITE_CHANCE ?? 0.08);
-  return RR.spawnEnemy(scene, rec.type, rec.s.x, rec.s.y, { spawn: rec.s, elite, mapSpawn: true });
+  const plan = RR.Packs?.planFor(scene, rec); // the same mates every time; null where groups do not apply
+  const e = RR.spawnEnemy(scene, rec.type, rec.s.x, rec.s.y, { spawn: rec.s, elite, mapSpawn: true, packed: !!plan && (plan.mates.length > 0 || plan.near) });
+  if (e && plan) RR.Packs.settle(scene, e, plan);
+  return e;
 };

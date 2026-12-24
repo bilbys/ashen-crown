@@ -62,11 +62,11 @@ The crown is broken and the sun went out with it. Hollowmere is the last town wi
 <table>
   <tr>
     <td width="96" align="center"><img src="media/icons/hero.png" width="64" alt=""></td>
-    <td><b>One great round land.</b> Twelve regions that run into each other with no loading walls, from Hollowmere and its Lantern Square to the Pale Wood, the Hollow Sea, the Wyrmspine and the Drowned City out in the bay. Every land grows its own trees and weather: willows in the Fen, oaks and heather on the Downs, bleached trees on the old battlefield.</td>
+    <td><b>One great round land.</b> Twelve regions with no loading walls between them, from Hollowmere and its Lantern Square to the Pale Wood, the Hollow Sea, the Wyrmspine and the Drowned City out in the bay. Every land grows its own trees and weather: willows in the Fen, oaks and heather on the Downs, bleached trees on the old battlefield. Ridges part the lands, and the roads through them open as the story does, most of them held by a warden. Peaks are climbed by steps and broken paths; fens and beaches lie down by the water.</td>
   </tr>
   <tr>
     <td align="center"><img src="media/icons/brisingr.png" width="40" alt=""> <img src="media/icons/anduril.png" width="40" alt=""></td>
-    <td><b>Legendary blades.</b> Brisingr, Andúril, Duskreaver, Rimeheart, Soulthirst, Stormbrand and Grave Oath, each with its own power, hidden in shrines, dungeons and boss lairs. Three legendary daggers ride with bosses.</td>
+    <td><b>Legendary blades.</b> Brisingr, Andúril, Duskreaver, Rimeheart, Soulthirst, Stormbrand and Grave Oath, each with its own power, hidden in shrines, dungeons and boss lairs. Three legendary daggers ride with bosses, and a sea god's trident lies where the tide left it.</td>
   </tr>
   <tr>
     <td align="center"><img src="media/icons/moonbane.png" width="28" alt=""> <img src="media/icons/tidewhisper.png" width="28" alt=""> <img src="media/icons/sunwake.png" width="28" alt=""></td>
@@ -78,7 +78,7 @@ The crown is broken and the sun went out with it. Hollowmere is the last town wi
   </tr>
   <tr>
     <td align="center"><img src="media/icons/skeleton.png" width="36" alt=""> <img src="media/icons/wraith.png" width="36" alt=""></td>
-    <td><b>Foes that belong to the land.</b> Foes are as strong as the place they live in, never scaled to your level. Ash storms, blood moons, a wandering peddler and a bounty board keep the world moving.</td>
+    <td><b>Foes that fight together.</b> Groups share one alarm, keep a front and a back, and lose heart when their leader falls; elites carry traits you have to answer. Foes are as strong as the place they live in, never scaled to your level. Ash storms, blood moons, a wandering peddler and a bounty board keep the world moving, and every beacon you light makes its land warmer and its roads safer.</td>
   </tr>
   <tr>
     <td align="center"><img src="media/icons/card_warrior.png" width="62" alt=""></td>
@@ -102,7 +102,7 @@ Download `AshenCrown.html` from the [latest release](https://github.com/bilbys/a
 | **Left mouse** | Attack (combo) | | **M** | Atlas, or the map of the place you are in |
 | **Right mouse** | Heavy attack, block, or draw a bow | | **J** | Quest book |
 | **Space** | Roll (rolls come back one at a time) | | **K** | Skills |
-| **E** | Talk, open, use, rest | | **F** | Companion: follow or hold |
+| **E** | Talk, open, use, rest | | **F** / **G** | Weapon art / companion: follow or hold |
 | **Q / R** | Spells | | **T** | Quest tracker |
 | **1 – 4** | Potions and items | | **Esc** | Pause and settings |
 

@@ -1,6 +1,7 @@
 // The ferry between the Drowned Light (Sunken Coast) and Lantern Quay (Drowned City) (DROWNED).
 // Both boats are placed at runtime, so no map is edited. Old Wick's quest `dr_ferry` frees the boat on the coast
-// (flags dr_ferry_lamp, then dr_ferry_open). The boat in the city never has a condition and never costs anything: whoever is
+// (flags dr_ferry_lamp, then dr_ferry_open). He offers it only once the second pair of Act IV's chapters is open (RR.Ferry.ready);
+// a quest already taken, or a boat already free, stays so. The boat in the city never has a condition and never costs anything: whoever is
 // there, however they came, can always leave. The player stands on the far landing before the crossing is shown, so a save,
 // a reload or a closed tab in the middle of it is safe. Events: ferry:sail {to}, ferry:arrive {to}.
 {
@@ -14,8 +15,13 @@ const px = (d, [x, y]) => { const o = RR.regionOrigin(d.region); return o && { x
 const landing = (d) => { const q = px(d, d.land); return q && { x: q.x + 8, y: q.y + 8 }; };
 const say = (text) => RR.bus.emit('toast', { text, color: 0xc88040 });
 
+// Act IV's second pair (RR.ACT4_SECOND), or a hero who already has the chapter or knows the city.
+const READY = { any: [RR.ACT4_SECOND || {}, { quest: 'mq4_drowned', is: ['active', 'ready', 'done'] }, () => !!RR.Quests?.S().seen.regions.drowned_city] };
+if (RR.QUEST_DEFS?.dr_ferry) RR.QUEST_DEFS.dr_ferry.requires = READY;
+
 RR.Ferry = {
   DOCKS,
+  ready: () => RR.Ferry.isOpen() || !!RR.Quests?.progressState('dr_ferry') || RR.Cond.test(READY),
   isOpen: () => !!flags().dr_ferry_open,
   sail(scene, from) {
     const d = DOCKS[from], to = DOCKS[d.to], p = scene.player, cam = scene.cameras.main, spot = landing(to);
@@ -88,6 +94,7 @@ const use = (scene, id) => {
     RR.Quests.evaluateAll();
     return;
   }
+  if (!RR.Ferry.ready()) { say('The rope will not come loose. Something out in the bay is not ready for you yet'); return; }
   say(flags().dr_ferry_lamp ? 'The lamp is lit. Old Wick knows the way' : 'The boat is sound, but its mooring lamp is cold. Old Wick would know');
 };
 const label = (id) => (id === 'city' ? 'Sail to the Sunken Coast' : RR.Ferry.isOpen() ? 'Sail to the Drowned City' : lampDue() ? 'Light the mooring lamp' : 'Look at the boat');

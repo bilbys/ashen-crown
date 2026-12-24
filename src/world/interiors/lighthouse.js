@@ -48,7 +48,7 @@ RR.interiors.lighthouse = {
     // the drowned cellar: kelp, seawater and a pale light that should not be there
     { key: X('kelp_floor'), tx: 8.5, ty: 5, flat: true }, { key: X('kelp_floor'), tx: 11.5, ty: 5, flat: true },
     { key: X('puddle'), tx: 9.5, ty: 4, flat: true },
-    { key: X('sea_chest'), tx: 8.5, ty: 3, solid: true, w: 2, sh: 8 },
+    { key: X('sea_chest'), tx: 8.5, ty: 3, solid: true, w: 2, sh: 8, label: 'Open the sea chest', onUse: (s) => RR.Trident.chest(s), light: { radius: 40, color: 0x60e8d0, intensity: 0.7, flicker: 'magic', oy: 6 } }, // Earthshaker (src/legendaries/trident.js)
     { key: X('crab_trap'), tx: 13, ty: 5, solid: true },
     { key: 'interior/bones', tx: 7, ty: 5 },
     { key: X('grave_lantern'), tx: 13, ty: 3, light: { radius: 52, color: SOUL, intensity: 0.8, flicker: 'magic', oy: 22 } },

@@ -164,7 +164,8 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     const w = this.stats.weapon;
     let key = w?.icon || 'items/swords/iron_sword';
     if (!this.scene.textures.exists(key)) key = 'items/swords/iron_sword';
-    if (key !== this.weaponKey) { this.weaponKey = key; this.weapon.setTexture(key); }
+    if (w?.held && this.scene.textures.exists(w.held)) key = w.held; // a larger picture for the hand
+    if (key !== this.weaponKey) { this.weaponKey = key; this.weapon.setTexture(key).setOrigin(...(key === w?.held ? [0.36, 0.64] : [0.2, 0.8])); }
     this.weaponTint = RR.WEAPON_TINT[w?.id] ?? RR.WEAPON_TINT[w?.effect] ?? 0xe8e4f0;
   }
 
@@ -497,6 +498,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
         break;
       }
       case 'dead': this.setVelocity(0, 0); break;
+      case 'surge': if (!scene._trident?.ride) this.setState('idle'); break; // riding the trident's wave
       default: // states set by other systems (MAGIC's 'cast'): slow down, and never get stuck
         this.body.velocity.scale(0.8);
         if (this._extState !== this.state || this._extAt > time) { this._extState = this.state; this._extAt = time; }
@@ -504,7 +506,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     }
 
     // Blink while invulnerable after a hit.
-    if (this.state !== 'dead' && this.state !== 'roll') this.setAlpha(time < this.iframesUntil && Math.floor(time / 60) % 2 ? 0.45 : 1);
+    if (this.state !== 'dead' && this.state !== 'roll' && this.state !== 'surge') this.setAlpha(time < this.iframesUntil && Math.floor(time / 60) % 2 ? 0.45 : 1);
     this.playBody(false);
     this.syncAttachments();
   }
@@ -556,6 +558,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     this.comboMax = perks?.comboMax() ?? 3;
     this.chargeFx?.destroy(); this.chargeFx = null; this.chargeReady = false;
     this.chargeRing?.destroy(); this.chargeRing = null;
+    if (RR.Trident?.takes(this, heavy)) return; // thrown, or not in the hand (src/legendaries/trident.js)
     const C = this.wclass();
     if (heavy) {
       this.useStamina(this.heavyCfg().stamina);

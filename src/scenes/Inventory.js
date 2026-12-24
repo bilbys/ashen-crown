@@ -60,8 +60,11 @@ RR.Screens = {
   },
   fmtDelta(k, d) { const info = RR.STAT_INFO?.[k]; return (d > 0 ? '▲' : '▼') + (info ? info.fmt(Math.abs(d)) : Math.abs(d)); },
 
-  // Item tooltip in the UIKit style (iron frame, gold double frame for legendaries), with affixes and powers.
-  // -> {show(slotOrId, x, y, {compare: bool|{stat:delta}, hints: [str], price: {value, label, ok}, anchorW, side: 'left'|'right'}), hide(), container}
+  // Item tooltip: a small, quiet card that takes no input. What you need to decide, nothing more: name, stats with the
+  // change against what is worn, the power, the next set bonus. Lore only on things that have nothing else to say.
+  // -> {show(slotOrId, x, y, {compare: bool|{stat:delta}, hints: [str], price: {value, label}, anchorW, side: 'left'|'right', bottom}), hide(), container}
+  // It stands beside x..x+anchorW, its top at y (or its foot at `bottom`): pass a column edge as x to keep it off the slots.
+  TIP_W: 116,
   tooltip(scene) {
     const K = RR.UIKit, C = K.colors, S = this;
     const c = scene.add.container(0, 0).setDepth(8000).setVisible(false);
@@ -72,94 +75,66 @@ RR.Screens = {
         const item = RR.Inventory?.itemOf?.(slotObj) || K.itemOf(src);
         c.removeAll(true);
         if (!item) { c.setVisible(false); return; }
-        const W = 148, pad = 9, iw = W - pad * 2;
-        const R = K.rarity(item.rarity);
-        const legendary = item.rarity === 'legendary' || item.legendary;
+        const W = S.TIP_W, pad = 6, iw = W - pad * 2, R = K.rarity(item.rarity);
         const parts = [];
         const add = (o2) => { parts.push(o2); return o2; };
         let yy = pad - 1;
+        const small = (s, color) => { const t = add(K.text(scene, pad, yy, s, { font: 'small', color, maxWidth: iw })); yy += t.height + 3; };
         const nm = add(K.text(scene, pad, yy, item.name, { color: R.color, maxWidth: iw })); yy += nm.height + 1;
-        add(K.text(scene, pad, yy, `${R.name} ${RR.ITEM_TYPES?.[item.type] || item.type || ''}`.toUpperCase(), { font: 'small', color: C.muted }));
         if (slotObj.qty > 1) add(K.text(scene, W - pad, yy, 'X' + slotObj.qty, { font: 'small', color: C.muted, align: 'right' }));
-        yy += 9;
-        add(K.nine(scene, pad - 2, yy, iw + 4, 5, 'ui/rule')); yy += 8;
-        // stats (+ rows for stats the equipped item has and this one lacks)
+        small(`${R.name} ${RR.ITEM_TYPES?.[item.type] || item.type || ''}`.toUpperCase(), C.muted);
+        yy += 1;
+        // stats, affixes included (+ rows for stats the equipped item has and this one lacks)
         let cmp = o.compare === true ? RR.Inventory?.compare?.(slotObj) : o.compare;
         if (!cmp || typeof cmp !== 'object') cmp = {};
-        const stats = item.stats || {};
+        const stats = item.stats || {}, body = parts.length;
         (RR.STAT_KEYS || Object.keys(stats)).forEach((k) => {
           const v = stats[k] || 0, d = cmp[k] || 0;
           if (!v && !d) return;
-          add(K.text(scene, pad, yy, RR.STAT_INFO?.[k]?.label || k, { color: v ? C.boneDim : C.muted }));
-          let right = W - pad;
-          if (d) { const dt = add(K.text(scene, right, yy, S.fmtDelta(k, d), { color: d > 0 ? C.up : C.down, align: 'right' })); right -= dt.width + 4; }
-          add(K.text(scene, right, yy, v ? S.fmtStat(k, v, item) : '-', { color: v ? C.bone : C.muted, align: 'right' }));
-          yy += 11;
+          add(K.text(scene, pad, yy, RR.STAT_INFO?.[k]?.short || k, { color: v ? C.boneDim : C.muted }));
+          const dt = d && add(K.text(scene, W - pad, yy, S.fmtDelta(k, d).replace('/s', ''), { color: d > 0 ? C.up : C.down, align: 'right' }));
+          add(K.text(scene, dt ? W - pad - Math.max(31, dt.width + 4) : W - pad, yy, v ? S.fmtStat(k, v, item).replace('/s', '') : '-', { color: v ? C.bone : C.muted, align: 'right' }));
+          yy += 10;
         });
-        // affixes
-        (item.affixes || []).forEach((a) => {
-          const af = RR.AFFIXES?.[a.id];
-          if (!af) return;
-          const what = Object.entries(a.stats || {}).map(([k, v]) => `${S.fmtStat(k, v)} ${RR.STAT_INFO?.[k]?.label || k}`).join(', ');
-          const t = add(K.text(scene, pad + 7, yy, `${af.name}: ${what}`, { font: 'small', color: 0x8fa8c8, maxWidth: iw - 7 }));
-          add(K.text(scene, pad, yy - 1, '◆', { font: 'small', color: K.rarity('rare').color }));
-          yy += t.height + 2;
-        });
+        if (parts.length > body) yy += 2;
         // use effects
-        const u = item.use || {};
-        [u.heal && `Restores ${u.heal} health`, u.stamina && `Restores ${u.stamina} stamina`,
-          u.buff?.regen && `+${u.buff.regen} health/s for ${u.buff.duration / 1000}s`,
-          ...Object.entries(u.buff?.stats || {}).map(([k, v]) => `${S.fmtStat(k, v)} ${RR.STAT_INFO?.[k]?.label || k} for ${u.buff.duration / 1000}s`),
-          u.teleport && 'Returns you to your last bonfire'].filter(Boolean)
-          .forEach((s) => { const t = add(K.text(scene, pad, yy, s, { color: C.goldHi, maxWidth: iw })); yy += t.height + 1; });
+        const u = item.use || {}, secs = (u.buff?.duration || 0) / 1000;
+        (u.desc ? [u.desc] : [u.heal && `Restores ${u.heal} health`, u.mana && `Restores ${u.mana} mana`, u.stamina && `Restores ${u.stamina} stamina`,
+          u.buff?.regen && `+${u.buff.regen} health/s for ${secs}s`,
+          ...Object.entries(u.buff?.stats || {}).map(([k, v]) => `${S.fmtStat(k, v)} ${RR.STAT_INFO?.[k]?.label || k} for ${secs}s`),
+          u.teleport && 'Returns you to your last bonfire']).filter(Boolean).forEach((s) => small(s, C.goldHi));
         const pw = S.power(item);
-        if (pw) {
-          yy += 2;
-          add(K.text(scene, pad, yy, '✦', { color: R.color }));
-          const t = add(K.text(scene, pad + 8, yy, pw, { color: R.color, maxWidth: iw - 8 })); yy += t.height + 1;
-        }
-        // armor set: pieces (equipped bright, owned dim, missing dark) and bonuses (active lit, inactive grey)
+        if (pw) { yy += 1; small(pw, R.color); }
+        // armor set: how many are worn, and the next bonus (or the last, once all are lit)
         const si = RR.Sets?.info?.(item.id);
         if (si) {
-          const col = si.set.legendary ? K.rarity('legendary').color : si.set.color;
-          yy += 2; add(K.nine(scene, pad - 2, yy, iw + 4, 5, 'ui/rule')); yy += 7;
-          add(K.text(scene, pad, yy, si.set.name, { color: col }));
-          add(K.text(scene, W - pad, yy + 1, `${si.count}/${si.pieces.length}`, { font: 'small', color: si.count >= 2 ? col : C.muted, align: 'right' }));
-          yy += 11;
-          si.pieces.forEach((pc) => {
-            const c2 = pc.equipped ? C.bone : pc.owned ? C.muted : 0x4e4852;
-            add(K.text(scene, pad + 2, yy, `${pc.equipped ? '◆' : '•'} ${pc.name}`, { font: 'small', color: c2, maxWidth: iw - 2 }));
-            yy += 8;
-          });
-          yy += 2;
-          si.bonuses.forEach((b) => {
-            const t = add(K.text(scene, pad, yy, `(${b.need}) ${b.text}`, { font: 'small', color: b.active ? col : 0x5a5458, maxWidth: iw }));
-            yy += t.height + 2;
-          });
+          const col = si.set.legendary ? K.rarity('legendary').color : si.set.color, next = si.bonuses.find((b) => !b.active), b = next || si.bonuses[si.bonuses.length - 1];
+          yy += 1;
+          small(`${si.set.name}  ${si.count}/${si.pieces.length}`, col);
+          if (b) small(`(${b.need}) ${b.text}`, b.active ? col : C.muted);
         }
-        if (item.lore) {
-          yy += 3;
-          const t = add(K.text(scene, pad, yy, `"${item.lore}"`, { color: C.lore, maxWidth: iw })); yy += t.height + 1;
-        }
-        if (o.price || (o.hints && o.hints.length)) { yy += 2; add(K.nine(scene, pad - 2, yy, iw + 4, 5, 'ui/rule')); yy += 7; }
+        if (parts.length === body && item.lore) small(item.lore.length > 110 ? item.lore.match(/^.*?[.!?](?=\s|$)/)?.[0] || item.lore : item.lore, C.lore);
+        (o.hints || []).forEach((h) => small(h, C.muted));
         if (o.price) {
-          add(K.text(scene, pad, yy, o.price.label, { font: 'small', color: C.muted }));
-          const pt = add(K.text(scene, W - pad, yy, String(o.price.value), { font: 'small', color: o.price.ok === false ? C.danger : C.goldHi, align: 'right' }));
+          const pt = add(K.text(scene, W - pad, yy, String(o.price.value), { font: 'small', color: C.goldHi, align: 'right' }));
           add(scene.add.image(W - pad - pt.width - 6, yy + 2, 'ui/icon_coin'));
-          yy += 9;
+          small(o.price.label, C.muted);
         }
-        (o.hints || []).forEach((h) => { add(K.text(scene, pad, yy, h, { font: 'small', color: C.muted })); yy += 8; });
-        const H = Math.max(30, yy + pad - 2);
-        const bg = K.panel(scene, 0, 0, W, H, { style: legendary ? 'gold' : 'iron' });
+        const H = yy + pad - 4;
+        const bg = scene.add.graphics();
+        bg.fillStyle(C.ink, 1).fillRect(0, 0, W, H);
+        bg.fillStyle(C.iron, 1).fillRect(1, 1, W - 2, H - 2);
+        bg.fillStyle(0x110e14, 1).fillRect(2, 2, W - 4, H - 4);
+        bg.fillStyle(R.color, 0.8).fillRect(2, 1, W - 4, 1); // the rarity, as one thin line
         c.add([bg, ...parts]);
-        // to the right of the anchor, or to its left when there is no room
-        const aw = o.anchorW ?? 0;
-        const right = Math.round(x + aw + 4), left = Math.round(x - W - 4);
+        c.setSize(W, H);
+        // to the asked side of the anchor, or to the other when there is no room; above the key hints at the foot of the screen
+        const right = Math.round(x + (o.anchorW ?? 0) + 4), left = Math.round(x - W - 4);
         let vx = o.side === 'left' ? left : right;
         if (vx < 2) vx = right;
         if (vx + W > RR.VIEW_W - 2) vx = left;
-        const vy = Math.min(Math.max(2, Math.round(y)), RR.VIEW_H - H - 2);
-        c.setPosition(Math.max(2, vx), vy).setVisible(true);
+        const top = o.bottom ? o.bottom - H : Math.round(y);
+        c.setPosition(Math.max(2, vx), Math.max(2, Math.min(top, (H < 230 ? 238 : RR.VIEW_H - 2) - H))).setVisible(true);
       },
       hide() { c.setVisible(false); },
     };
@@ -844,13 +819,10 @@ RR.InventoryScreen = RR.registerScene(class Inventory extends Phaser.Scene {
   showTipFor(s) {
     const obj = s && RR.Inventory?.get(s.ref);
     if (!obj || this.drag) { this.tip.hide(); return; }
-    const item = RR.Inventory.itemOf(obj);
-    const gear = !!RR.EQUIP_SLOT_TYPE?.[RR.Inventory.slotFor(item)];
-    const hints = s.ref.area === 'equip' ? ['RMB  UNEQUIP'] : s.ref.area === 'hotbar' ? ['RMB  CLEAR BELT SLOT']
-      : item.type === 'consumable' ? ['RMB  USE    1-4  PUT ON BELT'] : gear ? ['RMB  EQUIP    SHIFT-CLICK  EQUIP'] : [];
-    if (s.ref.area === 'grid' && (obj.lock || obj.junk)) hints.push(obj.lock ? 'LOCKED: NEVER SOLD OR DROPPED' : 'JUNK: A VENDOR TAKES IT ALL');
-    const sv = s.ref.area === 'grid' ? RR.Inventory.sellValue(obj) : 0;
-    this.tip.show(s.ref.area === 'hotbar' ? obj.id : obj, s.ui.x, s.ui.y, { compare: s.ref.area === 'grid', hints, anchorW: s.ui.size, side: s.ref.area === 'grid' ? 'left' : 'right', price: sv ? { label: 'SELLS FOR', value: sv } : null });
+    const bag = s.ref.area === 'grid', sv = bag ? RR.Inventory.sellValue(obj) : 0;
+    const hints = bag && obj.lock ? ['LOCKED'] : bag && obj.junk ? ['JUNK'] : [];
+    // always at the foot of the attribute column: no bag, belt or equipment slot is ever under it
+    this.tip.show(s.ref.area === 'hotbar' ? obj.id : obj, 345, 0, { compare: bag, hints, bottom: 236, price: sv ? { label: 'SELLS FOR', value: sv } : null });
   }
 
   // Right-click / double-click / shift-click: use, equip or unequip.

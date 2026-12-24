@@ -135,7 +135,8 @@ RR.Loot = {
       const pid = this.setPiece(idOrTable.slice(4), scene) || this.rollSet(scene, tier) || '@gear';
       return this.drop(scene, x, y, pid.startsWith('@') ? this.resolve(pid, tier, {}, scene) : pid, opts);
     }
-    const table = typeof idOrTable === 'string' ? this.TABLES[idOrTable] : idOrTable && typeof idOrTable === 'object' ? idOrTable : null;
+    let table = typeof idOrTable === 'string' ? this.TABLES[idOrTable] : idOrTable && typeof idOrTable === 'object' ? idOrTable : null;
+    if (table && opts.bonus) table = { ...table, rarityBonus: (table.rarityBonus || 0) + opts.bonus }; // elites with a trait
     if (!table) {
       if (idOrTable === 'gold') return this.dropGold(scene, x, y, opts.qty || 10, opts);
       const pk = this.spawn(scene, x, y, idOrTable, { ...opts, tier });
@@ -337,7 +338,7 @@ RR.bus.on('enemy:killed', ({ enemy, type, x, y, scene, elite, noLoot }) => {
   const tier = RR.Loot.tierOf(scene, x, y);
   RR.Loot.drop(scene, x, y, RR.Loot.TABLES[type] ? type : 'default', { tier });
   if (!RR.Loot.TABLES[type]) RR.Loot.dropMats(scene, x, y, type, tier);
-  if (elite || enemy?.elite) RR.Loot.drop(scene, x, y, 'elite', { tier });
+  if (elite || enemy?.elite) RR.Loot.drop(scene, x, y, 'elite', { tier, bonus: enemy?.traits ? 1 : 0 });
   // The Sigil of the Crown: COMBAT drops it on the Ash Knight's first kill; this is the safety net.
   if (type === 'boss_ash_knight') {
     scene.time.delayedCall(1500, () => {

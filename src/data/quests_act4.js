@@ -1,6 +1,8 @@
 // Act IV, "The Long Morning" (ACT4 team): the main story after Isildur's fall. Dialogue: dialogue_act4.js. Runtime: src/npcs/act4.js.
 // Starts by itself once flags.dawn_returned is set and the player next walks through a door or into a region.
-//   mq4_embers -> four chapters in any order (mq4_pale, mq4_sea, mq4_wyrm, mq4_drowned) -> mq4_crown (the choice)
+//   mq4_embers -> mq4_pale and mq4_sea -> once either is done, mq4_wyrm and mq4_drowned -> all four: mq4_crown (the choice)
+// A chapter that has begun stays begun (saves from when all four opened at once). RR.ACT4_SECOND says when the second pair opens;
+// the Wyrmspine's pass (RR.PASS_RULES) and the ferry (src/world/drowned_ferry.js) follow it.
 // RR.Act4.sync() sets the flags below, also for anything the player did before the chapter began.
 //   act4_<key>_met   spoke with the land's keeper     act4_sea_end   reached floor 5 of the Endless Crypt
 //   act4_choice      the last shard's fate is decided; act4_ending = 'quench' | 'guard' | 'wear'; act4_done = the act is over
@@ -16,6 +18,7 @@ RR.ACT4_CHAPTERS = {
   drowned: { quest: 'mq4_drowned', region: 'drowned_city', npc: 'harbour_elder', dungeon: 'drowned_cathedral', boss: 'drowned_queen' },
 };
 const C = RR.ACT4_CHAPTERS;
+RR.ACT4_SECOND = { any: [done('mq4_pale'), done('mq4_sea')] };
 const npcAt = (key) => (RR.npcTarget && RR.npcTarget(C[key].npc)) || { region: C[key].region };
 // The way into a land: its own ground, except the Drowned City, which only the ferry at the lighthouse reaches.
 const wayIn = (key) => {
@@ -33,7 +36,7 @@ const doorOf = (key) => {
   return ty >= 0 ? { region, tx: rows[ty].indexOf('D'), ty } : { region };
 };
 const chapter = (key, o) => ({
-  main: true, act: 4, auto: true, giver: 'reeve', turnIn: null, region: C[key].region, requires: done('mq4_embers'), title: o.title,
+  main: true, act: 4, auto: true, giver: 'reeve', turnIn: null, region: C[key].region, requires: o.second ? { all: [done('mq4_embers'), RR.ACT4_SECOND] } : done('mq4_embers'), title: o.title,
   summary: o.summary, journal: o.journal, journalDone: o.journalDone, rewards: o.rewards,
   steps: [
     { type: 'reach', region: C[key].region, text: o.reach, get target() { return wayIn(key); } },
@@ -73,6 +76,7 @@ Object.assign(RR.QUEST_DEFS, {
     rewards: { gold: 600, items: { potion_soul: 1, 'rune_stone|soul_essence': 3 } },
   }),
   mq4_wyrm: chapter('wyrm', {
+    second: true,
     title: 'The Colour of the Fire',
     summary: 'A splinter lodged in the Wyrmspine, and the old fire under it has turned blue.',
     reach: 'Climb into the Wyrmspine (east of the Elder Downs)', meet: 'Find the hermit of the Wyrmspine', end: 'Slay the Wyrm of Blue Fire in the Lava Forge',
@@ -81,6 +85,7 @@ Object.assign(RR.QUEST_DEFS, {
     rewards: { gold: 800, items: { potion_soul: 2, 'ember_shard|soul_essence': 5 } },
   }),
   mq4_drowned: chapter('drowned', {
+    second: true,
     title: 'The Queen Below',
     summary: 'A splinter sank off the Sunken Coast. At low tide you can hear bells.',
     reach: 'Take the ferry from the lighthouse to the Drowned City (Sunken Coast)', meet: 'Find the elder of the drowned harbour', end: 'Lay the Drowned Queen to rest in the Drowned Cathedral',

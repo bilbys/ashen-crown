@@ -5,7 +5,7 @@ RR.KeyGuide = {
   show() { return RR.openScreen('KeyGuide'); },
   // left column, then right column: [name, actions or fixed text]
   ROWS: [
-    [['Move', ['up', 'left', 'down', 'right']], ['Attack', 'L-Mouse'], ['Heavy, block, bow', 'R-Mouse'], ['Roll', ['roll']], ['Talk, open, use', ['interact']], ['Spells', ['spell1', 'spell2']], ['Potions and items', ['hot1', 'hot2', 'hot3', 'hot4']]],
+    [['Move', ['up', 'left', 'down', 'right']], ['Attack', 'L-Mouse'], ['Heavy, block, bow', 'R-Mouse'], ['Roll', ['roll']], ['Weapon art', ['art']], ['Talk, open, use', ['interact']], ['Spells', ['spell1', 'spell2']], ['Potions and items', ['hot1', 'hot2', 'hot3', 'hot4']]],
     [['Satchel', ['inventory']], ['Atlas', ['atlas']], ['Quest book', ['quests']], ['Skills', ['skills']], ['Companion', ['companion']], ['Quest tracker', ['tracker']], ['Pause and settings', 'Esc']],
   ],
 };
@@ -17,7 +17,7 @@ RR.KeyGuideScreen = RR.registerScene(class KeyGuide extends Phaser.Scene {
     K.init(this);
     RR.Screens.holdWorld(this);
     RR.Screens.backdrop(this, 0.5);
-    const W = 340, H = 188, x = Math.round((RR.VIEW_W - W) / 2), y = Math.round((RR.VIEW_H - H) / 2) - 4;
+    const W = 340, H = 204, x = Math.round((RR.VIEW_W - W) / 2), y = Math.round((RR.VIEW_H - H) / 2) - 4;
     K.panel(this, x, y, W, H, { style: 'gold' });
     this.add.image(x + W / 2, y - 2, 'ui/ornament').setOrigin(0.5, 0.5);
     K.text(this, x + W / 2, y + 11, 'The Ways of the Road', { font: 'title', color: C.goldHi, align: 'center', fx: 'outline' });

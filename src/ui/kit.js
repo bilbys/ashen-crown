@@ -387,69 +387,10 @@
       return img;
     },
 
-    // tooltip(scene) -> {show(itemOrSlot, x, y, compare), hide(), container}
-    //   compare: true (asks RR.Inventory.compare) or a {stat: delta} object.
+    // tooltip(scene) -> {show(itemOrSlot, x, y, compare), hide(), container}: the one item tooltip (RR.Screens.tooltip)
     tooltip(scene) {
-      const c = scene.add.container(0, 0).setDepth(5000).setVisible(false);
-      const LABEL = { damage: 'Damage', speed: 'Speed', reach: 'Reach', armor: 'Armor', maxHp: 'Max HP', maxStamina: 'Stamina', crit: 'Crit chance', critMult: 'Crit damage', moveSpeed: 'Move speed' };
-      const fmt = (k, v) => {
-        if (k === 'crit') return (v <= 1 ? Math.round(v * 100) : v) + '%';
-        if (k === 'critMult') return 'x' + (+v).toFixed(1).replace(/\.0$/, '');
-        return Number.isInteger(v) ? String(v) : (+v).toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
-      };
-      const signed = (k, d) => (d > 0 ? '▲' : '▼') + fmt(k, Math.abs(d));
-      return {
-        container: c,
-        show(src, x, y, compare) {
-          const item = UIKit.itemOf(src);
-          c.removeAll(true);
-          if (!item) { c.setVisible(false); return; }
-          const W = 136, pad = 9, iw = W - pad * 2;
-          const R = rarity(item.rarity);
-          const legendary = item.rarity === 'legendary' || item.legendary;
-          const parts = [];
-          let yy = pad - 1;
-          parts.push(UIKit.text(scene, pad, yy, item.name, { color: R.color, maxWidth: iw })); yy += parts[0].height + 2;
-          const typeLine = `${R.name} ${item.type || ''}`.toUpperCase();
-          parts.push(UIKit.text(scene, pad, yy, typeLine, { font: 'small', color: C.muted })); yy += 9;
-          parts.push(UIKit.nine(scene, pad - 2, yy, iw + 4, 5, 'ui/rule')); yy += 8;
-          let cmp = compare === true ? RR.Inventory?.compare?.(src) : compare;
-          if (typeof cmp !== 'object' || !cmp) cmp = null;
-          const stats = item.stats || {};
-          Object.keys(stats).forEach((k) => {
-            if (!stats[k]) return;
-            parts.push(UIKit.text(scene, pad, yy, LABEL[k] || k, { color: C.boneDim }));
-            const d = cmp && cmp[k];
-            let right = W - pad;
-            if (d) {
-              const dt = UIKit.text(scene, right, yy, signed(k, d), { color: d > 0 ? C.up : C.down, align: 'right' });
-              parts.push(dt); right -= dt.width + 4;
-            }
-            parts.push(UIKit.text(scene, right, yy, fmt(k, stats[k]), { color: C.bone, align: 'right' }));
-            yy += 11;
-          });
-          const use = item.use || {};
-          const uses = [use.heal && `Restores ${use.heal} HP`, use.stamina && `Restores ${use.stamina} stamina`, use.desc].filter(Boolean);
-          uses.forEach((u) => { const t = UIKit.text(scene, pad, yy, u, { color: C.goldHi, maxWidth: iw }); parts.push(t); yy += t.height + 1; });
-          if (item.lore) {
-            yy += 3;
-            const t = UIKit.text(scene, pad, yy, `"${item.lore}"`, { color: C.lore, maxWidth: iw });
-            parts.push(t); yy += t.height + 1;
-          }
-          if (item.price) {
-            yy += 2;
-            const pt = UIKit.text(scene, W - pad, yy, String(item.price), { font: 'small', color: C.gold, align: 'right' });
-            parts.push(pt, scene.add.image(W - pad - pt.width - 5, yy + 2, 'ui/icon_coin'));
-            yy += 8;
-          }
-          const H = Math.max(32, yy + pad - 2);
-          const bg = UIKit.panel(scene, 0, 0, W, H, { style: legendary ? 'gold' : 'iron' });
-          c.add([bg, ...parts]);
-          const vx = Math.min(Math.max(2, Math.round(x)), RR.VIEW_W - W - 2), vy = Math.min(Math.max(2, Math.round(y)), RR.VIEW_H - H - 2);
-          c.setPosition(vx, vy).setVisible(true);
-        },
-        hide() { c.setVisible(false); },
-      };
+      const tip = RR.Screens.tooltip(scene);
+      return { container: tip.container, hide: tip.hide, show: (src, x, y, compare) => tip.show(src, x, y, { compare }) };
     },
 
     // Vertical text menu with keyboard (W/S/arrows, Enter/Space/E) and mouse. items: [{label, onSelect, disabled}]
@@ -659,7 +600,7 @@
       c.add(UIKit.text(scene, W / 2 - 16, ky + 14 * 9 + 1, 'Click a key to change it', { font: 'small', color: C.muted, align: 'right' }));
       // Each row: a name, then keys (RR.Keys actions) or fixed text. Clicking a key waits for the next key press (Esc cancels).
       const rows = [['Move', ['up', 'left', 'down', 'right']], ['Attack', 'Left mouse'], ['Heavy', 'Hold right mouse'], ['Roll', ['roll']], ['Interact', ['interact']],
-        ['Inventory', ['inventory']], ['Hotbar', ['hot1', 'hot2', 'hot3', 'hot4']], ['Spells', ['spell1', 'spell2']], ['Atlas', ['atlas']], ['Quest book', ['quests']],
+        ['Inventory', ['inventory']], ['Hotbar', ['hot1', 'hot2', 'hot3', 'hot4']], ['Spells', ['spell1', 'spell2']], ['Atlas, quest book', ['atlas', 'quests']], ['Weapon art', ['art']],
         ['Quest tracker', ['tracker']], ['Skills', ['skills']], ['Companion', ['companion']], ['Pause', 'Esc']];
       const keyRow = c.keyRow = scene.add.container(0, 0); c.add(keyRow);
       let waiting = null;

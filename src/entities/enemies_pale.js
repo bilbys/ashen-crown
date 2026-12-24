@@ -29,8 +29,9 @@ RR.PaleAnim = (Base) => class extends Base {
 };
 // `peace`: name of a flag that makes this kind leave you alone in the Pale Wood, until you strike first.
 RR.PaleEnemy = class extends RR.PaleAnim(RR.Enemy) {
+  peaceful() { return !this.ally && !this.provoked && !!this.def.peace && !!RR.Cond.flags()[this.def.peace] && this.scene.currentRegion === 'pale_wood'; }
   findTarget() {
-    if (!this.ally && !this.provoked && this.def.peace && RR.Cond.flags()[this.def.peace] && this.scene.currentRegion === 'pale_wood') return null;
+    if (this.peaceful()) return null;
     return super.findTarget();
   }
   onDamaged(dmg, ctx) { this.provoked = true; super.onDamaged(dmg, ctx); }
@@ -75,7 +76,7 @@ const shieldSlam = A.slam({ name: 'shield_slam', range: 26, r: 24, offset: 8, wi
 // ---------------------------------------------------------------- rime dancer
 const whirl = A.charge({ name: 'whirl', range: 90, minRange: 18, windup: 520, recover: 700, cooldown: 2600, weight: 3, speed: 190, time: 420, width: 18, hitR: 13, knock: 140, tint: ICE });
 const vanish = { // gone for a breath, then back behind you: the circle shows where
-  name: 'vanish', range: 130, windup: 480, recover: 800, cooldown: 5200, weight: 2, lock: true,
+  melee: true, name: 'vanish', range: 130, windup: 480, recover: 800, cooldown: 5200, weight: 2, lock: true,
   tell(e) { e.scene.tweens.add({ targets: e, alpha: 0.1, duration: e.curAttack.windupMs }); RR.FX.burst(e.scene, e.x, e.y - 6, 'fx/snow', { count: 8, speed: 20, life: 500, tint: MOON }); },
   start(e) {
     const t = e.target || e, a = (t.aimAngle ?? e.atkAngle) + Math.PI, spot = [[a, 24], [a + 1.2, 24], [a - 1.2, 24], [a, 10]].map(([g, d]) => ({ x: t.x + Math.cos(g) * d, y: t.y + Math.sin(g) * d })).find((p) => RR.openAt(e.scene, p.x, p.y)) || { x: e.x, y: e.y };

@@ -56,7 +56,8 @@ RR.Atmos = {
       const h = this.HOURS[k];
       [...h.gain, h.sat, ...h.lift, h.con].forEach((n, i) => { v[i] += n * a; });
     });
-    const t = RR.regions[id]?.grade || RR.dungeons[id]?.grade || this.TINTS[id] || (scene.isInterior ? { gain: [1.06, 1.0, 0.92], sat: 1.1 } : {});
+    const t0 = RR.regions[id]?.grade || RR.dungeons[id]?.grade || this.TINTS[id] || (scene.isInterior ? { gain: [1.06, 1.0, 0.92], sat: 1.1 } : {});
+    const t = !inside && !scene.dungeonId && RR.Beacons ? RR.Beacons.warm(id, t0) : t0; // a lit beacon warms its land (v1.4)
     (t.gain || []).forEach((g, i) => { v[i] *= g; });
     v[3] *= t.sat ?? 1;
     if (this.dawnReturned()) { v[0] *= 1.08; v[1] *= 1.03; v[2] *= 0.95; v[3] += 0.14; }

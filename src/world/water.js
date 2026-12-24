@@ -10,7 +10,7 @@ RR.Water = {
   REGION_KIND: { ashen_wood: { water: 'cinder' }, blackspire: { bog: 'blight', water: 'blight' }, drowned_crypt: { water: 'fen' }, blackspire_keep: { water: 'blight' } },
   WADE: new Set(['surf', 'flooded_floor']),
   // ground that stays square at the water's edge; any other land gets a ragged bank
-  HARD: /^(path|cobble|floor|wall|roof|door|keep_wall|crypt_|pillar|carpet|pew|flooded_floor|in_|missing)/,
+  HARD: /^(path|cobble|floor|wall|roof|door|keep_wall|crypt_|pillar|carpet|pew|flooded_floor|in_|missing|ledge)/,
   cache: {},
 
   low: () => RR.LOW_FX || !!RR.Settings?.get?.().lowFx,
@@ -52,9 +52,10 @@ RR.Water = {
     if (old && old.text === text && old.nf >= nf) return old.keys ? old : null;
     const done = (o) => { this.cache[id] = { text, nf, ...o }; return o.keys ? this.cache[id] : null; };
 
-    const kind = rows.map((_, y) => Array.from({ length: W }, (_v, x) => this.kindAt(scene, x, y)));
-    const body = (k) => (k === 'surf' ? 'sea' : k);
-    const used = new Set(kind.flat().filter(Boolean)), sheets = {};
+    // mist (v1.4) lies over the sea: no water is drawn there, and it makes no shore
+    const kind = rows.map((_, y) => Array.from({ length: W }, (_v, x) => this.kindAt(scene, x, y) || (rows[y][x] === 'Ɱ' ? 'mist' : null)));
+    const body = (k) => (k === 'surf' || k === 'mist' ? 'sea' : k);
+    const used = new Set(kind.flat().filter((k) => k && k !== 'mist')), sheets = {};
     if (used.has('sea')) used.add('surf');
     for (const k of used) if (scene.textures.exists(`nature/water/${k}`)) sheets[k] = this.pixels(scene.textures.get(`nature/water/${k}`).getSourceImage());
     if (!used.size || [...used].some((k) => !sheets[k]) || !scene.textures.exists('nature/water/depth') || !scene.textures.exists('nature/water/foam')) return done({ keys: null });
@@ -70,7 +71,7 @@ RR.Water = {
       data.push(line);
       for (let x = 0; x < W; x++) {
         const k = kind[y][x];
-        if (!k) { line.push(-1); continue; }
+        if (!k || k === 'mist') { line.push(-1); continue; }
         const land = [], surf = [];
         for (let yy = Math.max(0, y - R); yy <= Math.min(H - 1, y + R); yy++) for (let xx = Math.max(0, x - R); xx <= Math.min(W - 1, x + R); xx++) {
           const o = kind[yy][xx], gap = gapTo(xx - x, yy - y);

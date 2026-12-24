@@ -52,7 +52,7 @@ RR.QUEST_DEFS = {
     requires: { any: [done('mq_keeper'), begun('six_blades')] },
     summary: 'A blade that burns blue sleeps on an altar in the Ashen Wood.',
     journal: 'West of Hollowmere the forest burned and never stopped smouldering. Somewhere in the Ashen Wood an altar still burns blue, and Brisingr lies upon it. The dead keep away from its light. Ysolde says it is the first of the six, and the one that will recognise me. She also says it is chained: three braziers once burned around it, at Emberfall, by the Cinder Pool and in Wraith Hollow, and until they burn blue again the altar will not open. Lighting them will wake whatever was left to guard it.',
-    journalDone: 'Brisingr woke in my hand with a sound like a held breath let go. One blade of six. Ysolde wept when she saw the blue light.',
+    journalDone: 'Brisingr woke in my hand with a sound like a held breath let go. One blade of six. Ysolde wept when she saw the blue light. She says its fire will burn the ash-thorns that choke the roads south, to the Fen and the Coast.',
     steps: [
       { type: 'reach', region: 'ashen_wood', text: 'Enter the Ashen Wood (west of Hollowmere)' },
       { type: 'flag', flag: 'trial_brisingr_parts', get text() { const c = RR.Trials.count('brisingr'); return `Light the blue braziers of the Ashen Wood (${c.have}/${c.need})`; }, get target() { return RR.Trials.next('brisingr'); } },
@@ -66,7 +66,7 @@ RR.QUEST_DEFS = {
   six_blades: {
     title: 'The Six Blades', main: true, act: 2, auto: true, giver: 'priest', turnIn: 'priest',
     requires: done('blue_fire'),
-    summary: 'Reclaim the six legendary blades scattered by the Sundering.',
+    summary: 'Reclaim the six legendary blades scattered by the Sundering. Each one opens roads that were shut.',
     journal: 'Six champions held the old realm of Arnhollow, and six blades outlived them: Brisingr, Rimeheart, Grave Oath, Soulthirst, Stormbrand and Duskreaver. The Sundering flung them to every corner of the ash. Ysolde believes that when all six come home, the flame will stand tall enough to face the king who broke the sky.',
     journalDone: 'All six blades rest in Hollowmere. The flame in the chapel burns white now. Ysolde says it is not enough. It is only enough to begin.',
     steps: [{ type: 'blades', count: 6, text: 'Reclaim the legendary blades' }],
@@ -80,16 +80,16 @@ RR.QUEST_DEFS = {
     journalDone: 'Aldric pulled the knives out of his map one by one as I spoke. "So there is still a realm," he said. "Then it is worth defending."',
     steps: [
       { type: 'reach', region: 'elder_downs', text: 'Scout the Elder Downs (north)' },
-      { type: 'reach', region: 'frostfang', text: 'Scout the Frostfang Peaks (far north)' },
-      { type: 'reach', region: 'weeping_fen', text: 'Scout the Weeping Fen (south)' },
-      { type: 'reach', region: 'bone_fields', text: 'Scout the Bone Fields (east)' },
+      { type: 'reach', region: 'weeping_fen', text: 'Scout the Weeping Fen (south, past the ash-thorns)' },
       { type: 'reach', region: 'sunken_coast', text: 'Scout the Sunken Coast (south-west)' },
+      { type: 'reach', region: 'bone_fields', text: 'Scout the Bone Fields (east; the dead part for two blades)' },
+      { type: 'reach', region: 'frostfang', text: 'Scout the Frostfang Peaks (far north)' },
     ],
     rewards: { gold: 150, items: { scroll_return: 2, ring_sapphire: 1 } },
   },
   frozen_heart: {
     title: 'The Frozen Heart', main: true, act: 2, giver: 'witch', turnIn: null, region: 'frostfang',
-    requires: begun('six_blades'),
+    requires: { all: [begun('six_blades'), { any: [{ blades: 2 }, begun('frozen_heart')] }] }, // v1.4: the passes north and east want two blades
     summary: 'Old Nettle dreamed of a heart of rime beating beneath Frostfang snow.',
     journal: 'Old Nettle dreamed it three nights running: a heart of rime, still beating, under the Frostfang snow. A blade wearing the shape of a heart. Kaela the huntress keeps a lodge on the peaks; if anyone knows the paths, she does. Three sigils of old ice hold the altar shut. Break one and the cold starts mending it, so all three must fall in one run: the Glass Mere, the western drifts, the road to the lodge. Then the altar will send something out to meet me.',
     journalDone: 'Rimeheart is so cold it burns. The snow on the altar did not melt when I lifted it. Nothing about it will ever melt.',
@@ -103,7 +103,7 @@ RR.QUEST_DEFS = {
   },
   oath_beneath: {
     title: 'Oath Beneath the Barrow', main: true, act: 2, giver: 'gravekeeper', turnIn: null, region: 'bone_fields',
-    requires: begun('six_blades'),
+    requires: { all: [begun('six_blades'), { any: [{ blades: 2 }, begun('oath_beneath')] }] },
     summary: 'The sexton speaks of a blade sworn to the dead, buried in the Bone Fields.',
     journal: 'East lie the Bone Fields, where Arnhollow buried its armies and the armies did not stay buried. Sexton Hale says a blade called Grave Oath rests on an altar among the graves, and that the dead obey whoever holds it. They do not give it up for the asking. Speak the oath at the altar and the buried companies will rise to hear it, rank after rank, and their champion last.',
     journalDone: 'When I took Grave Oath the whole field went still, as if a thousand soldiers had come to attention.',

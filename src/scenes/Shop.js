@@ -105,7 +105,7 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     c.add(zone);
     const row = { c, bg, slot, name, type, price, coin, zone, w, x, y, entry: null, hover: false };
     zone.on('pointerover', () => { row.hover = true; this.paintRow(row); if (row.entry) { RR.bus.emit('ui:hover'); K.setCursor('hand'); this.tipRow(row); } });
-    zone.on('pointerout', () => { row.hover = false; this.paintRow(row); K.setCursor('default'); this.tip.hide(); });
+    zone.on('pointerout', () => { row.hover = false; this.paintRow(row); K.setCursor('default'); if (!this.hoverBag) this.tip.hide(); });
     zone.on('pointerup', (p) => { if (row.entry) this.buy(row, p.event?.shiftKey); });
     return row;
   }
@@ -184,12 +184,12 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
       const inv = RR.Inventory, obj = inv.get(e.ref);
       if (!obj) return;
       const max = (obj.up || 0) >= RR.MAX_UPGRADE, cost = inv.upgradeCost(obj);
-      this.tip.show(obj, row.x, row.y, { anchorW: row.w + 2, price: max ? null : { label: `REFORGE TO +${(obj.up || 0) + 1}`, value: cost, ok: inv.gold >= cost },
-        hints: [max ? 'ALREADY A MASTERWORK' : inv.gold >= cost ? 'CLICK  REFORGE' : 'NOT ENOUGH GOLD'] });
+      this.tip.show(obj, row.x, row.y, { anchorW: 248,
+        hints: max || inv.gold >= cost ? [] : ['NOT ENOUGH GOLD'] });
       return;
     }
     const ok = (RR.Inventory?.gold ?? 0) >= e.price;
-    this.tip.show({ id: e.id, qty: 1 }, row.x, row.y, { compare: true, anchorW: row.w + 2, price: { label: 'PRICE', value: e.price, ok }, hints: [!ok ? 'NOT ENOUGH GOLD' : RR.Inventory.stackMax(e.id) > 1 ? 'CLICK  BUY    SHIFT  BUY 5' : 'CLICK  BUY'] });
+    this.tip.show({ id: e.id, qty: 1 }, row.x, row.y, { compare: true, anchorW: 248, hints: ok ? [] : ['NOT ENOUGH GOLD'] });
   }
 
   refresh() {
@@ -282,8 +282,9 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
     const obj = RR.Inventory?.grid[b.index];
     if (!obj) { this.tip.hide(); return; }
     const v = RR.Inventory.sellValue({ ...obj, qty: 1 }), many = obj.qty > 1;
-    this.tip.show(obj, b.ui.x, b.ui.y, { compare: true, anchorW: 22, side: 'left', price: v ? { label: many ? 'SELLS FOR, EACH' : 'SELLS FOR', value: v } : null,
-      hints: [!v ? 'CANNOT BE SOLD' : obj.lock ? 'LOCKED    F  UNLOCK' : many ? `CLICK  SELL    SHIFT  ALL FOR ${v * obj.qty}` : 'CLICK  SELL'] });
+    // left of the whole satchel, never over its slots
+    this.tip.show(obj, 286, b.ui.y, { compare: true, side: 'left', price: v ? { label: many ? 'SELLS FOR, EACH' : 'SELLS FOR', value: v } : null,
+      hints: !v ? ['CANNOT BE SOLD'] : obj.lock ? ['LOCKED'] : many ? [`ALL ${obj.qty} FOR ${v * obj.qty}`] : [] });
   }
 
   sell(b, all) {

@@ -52,6 +52,7 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
       { label: 'Testing', sub: () => this.testRows() },
       { label: 'Difficulty', sub: () => Object.entries(RR.DIFFICULTIES).map(([id, d]) => ({ label: `${d.name} (${d.tag})`, run: () => { RR.Difficulty.set(id); A.say(`Difficulty: ${d.name}. Foes made from now on use it`); }, hint: () => (RR.Difficulty.id === id ? 'Now' : '') })) },
       { label: 'Spawn a foe', sub: () => Object.entries(RR.ENEMY_TYPES).filter(([, d]) => !d.boss && d.name).map(([id, d]) => ({ label: d.name, run: () => act.spawn(id) })).sort((a, b) => (a.label < b.label ? -1 : 1)) },
+      { label: 'Groups and elites', sub: () => this.foeRows() },
       { label: 'Spawn a boss', sub: () => Object.entries(RR.ENEMY_TYPES).filter(([, d]) => d.boss && d.name).map(([id, d]) => ({ label: d.name, run: () => act.spawnBoss(id), hint: 'Next to you' })).sort((a, b) => (a.label < b.label ? -1 : 1)) },
       { label: 'World', sub: () => this.worldRows() },
       { label: 'Companions', sub: () => [
@@ -79,9 +80,33 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
   combatRows() {
     return [
       { label: 'One-hit kills', cheat: 'oneHit', hint: 'Bosses take a few hits' },
+      { label: 'Give and hold Earthshaker', hint: 'The trident; F rides the wave', run: () => { const I = RR.Inventory; if (!I.count('earthshaker')) I.add('earthshaker'); const i = I.grid.findIndex((x) => x?.id === 'earthshaker'); if (i >= 0) I.equip(i); } },
+      { label: 'No wait for the riptide', hint: () => (RR.Trident.T.cooldown ? 'Off' : 'On'), change: () => { RR.Trident.T.cooldown = RR.Trident.T.cooldown ? 0 : 4500; } },
       { label: 'Damage', cheat: 'damage', values: [1, 2, 5, 10, 50], show: (v) => `x${v}` },
       { label: 'Freeze foes', cheat: 'freeze' },
       { label: 'Slay all nearby', run: () => RR.Admin.say(`Slain: ${RR.Admin.act.killNear()}`), hint: 'Not bosses' },
+    ];
+  }
+
+  // v1.4: foes that fight together (RR.Packs) and elite traits (RR.ELITE_TRAITS)
+  foeRows() {
+    const A = RR.Admin, near = () => {
+      const p = A.player(), s = A.scene();
+      if (!p) return null;
+      return [[60, 0], [-60, 0], [0, 56], [0, -56]].map(([x, y]) => ({ x: p.x + x, y: p.y + y })).find((q) => { const t = s.solids?.getTileAtWorldXY(q.x, q.y); return t && !t.collides; }) || RR.Respawn.openTileNear(s, p.x, p.y);
+    };
+    const name = (id) => RR.ENEMY_TYPES[id]?.name || id;
+    const group = (type, o) => { const at = near(); if (at) { const g = RR.Packs.spawnAt(A.scene(), type, at.x, at.y, o) || []; A.say(`${g.length} came: ${name(type)} leads`); } };
+    const leaders = Object.keys(RR.Packs.RECIPES).filter((id) => RR.ENEMY_TYPES[id]).sort((a, b) => (name(a) < name(b) ? -1 : 1));
+    return [
+      { label: 'Spawn a group', hint: 'The leader comes first', sub: () => leaders.map((id) => ({ label: name(id), run: () => group(id, {}) })) },
+      { label: 'Spawn a group with an elite leader', sub: () => leaders.map((id) => ({ label: name(id), run: () => group(id, { elite: true }) })) },
+      { label: 'Spawn an elite with one trait', hint: () => `A ${name(this.traitType || 'skeleton')}`, sub: () => Object.entries(RR.ELITE_TRAITS).map(([id, t]) => ({ label: t.name, hint: t.text,
+        run: () => { const at = near(); if (at) RR.spawnEnemy(A.scene(), this.traitType || 'skeleton', at.x, at.y, { elite: true, traits: [id] }); } })) },
+      { label: 'Which foe carries the trait', hint: () => name(this.traitType || 'skeleton'), sub: () => Object.entries(RR.ENEMY_TYPES).filter(([, d]) => !d.boss && d.name).sort((a, b) => (a[1].name < b[1].name ? -1 : 1))
+        .map(([id, d]) => ({ label: d.name, run: () => { this.traitType = id; A.say(`Traits go on: ${d.name}`); }, hint: () => (id === (this.traitType || 'skeleton') ? 'Chosen' : '') })) },
+      { label: 'Lone foes that become groups', hint: () => `${Math.round(RR.Packs.CHANCE * 100)}% (rest or reload the area)`, change: (d) => { const v = [0, 0.3, 0.6, 1]; RR.Packs.CHANCE = v[(v.indexOf(RR.Packs.CHANCE) + d + v.length) % v.length]; } },
+      { label: 'Chance of an elite', hint: () => `${Math.round((RR.ELITE_CHANCE ?? 0.08) * 100)}%`, change: (d) => { const v = [0, 0.08, 0.25, 1]; RR.ELITE_CHANCE = v[(Math.max(0, v.indexOf(RR.ELITE_CHANCE ?? 0.08)) + d + v.length) % v.length]; } },
     ];
   }
 
@@ -132,6 +157,24 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
   storyRows() {
     const act = RR.Admin.act;
     return [
+      { label: 'Passes between the lands', hint: 'What shuts each road, open or shut', sub: () => [
+        { label: 'Open every pass', run: () => RR.Passes.openAll() },
+        { label: 'Shut every pass', run: () => { RR.Passes.S().open = {}; RR.Passes.rebuild(); }, hint: 'As in a new game' },
+        ...RR.Passes.order.map((id) => ({ label: RR.regions[id].name, hint: () => (RR.Passes.isOpen(id) ? 'Open' : RR.Passes.ready(id) ? 'Shut, would open for you' : 'Shut'),
+          run: () => { if (RR.Passes.isOpen(id)) RR.Passes.shut(id); else RR.Passes.open(id); } })),
+      ] },
+      { label: 'Wardens of the roads', hint: 'Who steps out at each pass', sub: () => Object.entries(RR.PASS_WARDENS).flatMap(([id, d]) => [
+        { label: `Call ${d.name}`, hint: () => `${RR.regions[id].name}: ${RR.Wardens.S().slain[id] ? 'slain' : 'alive'}`, run: () => { if (!RR.Wardens.call(id)) RR.Admin.say('Only outdoors, on open ground, one at a time'); } },
+        { label: `  ${d.name}: slay or restore`, hint: () => (RR.Wardens.S().slain[id] ? 'Restoring shuts the pass' : 'The pass opens when you come near'), run: () => (RR.Wardens.S().slain[id] ? RR.Wardens.restore(id) : RR.Wardens.slay(id)) },
+      ]) },
+      { label: 'Danger where you stand', hint: () => { const p = RR.Admin.player(); if (!p || RR.Admin.scene().scene.key !== 'World') return 'Outdoors only'; const d = RR.Depth.info(p.x, p.y); return `${d.zone}, danger ${d.danger.toFixed(2)}, foe health x${d.hp.toFixed(2)}`; }, run: () => {} },
+      { label: 'Beacons of the lands', hint: () => { const c = RR.Beacons.count(); return `${c.lit} of ${c.of} burn`; }, sub: () => [
+        { label: 'Light every beacon', run: () => Object.keys(RR.BEACONS).forEach((id) => RR.Beacons.light(id, true)) },
+        { label: 'Douse every beacon', run: () => Object.keys(RR.BEACONS).forEach((id) => RR.Beacons.douse(id)) },
+        ...Object.keys(RR.BEACONS).map((id) => ({ label: RR.regions[id].name, hint: () => (RR.Beacons.isLit(id) ? 'Burning' : RR.Beacons.ready(id) ? 'Cold, deed done' : 'Cold'),
+          run: () => { if (RR.Beacons.isLit(id)) RR.Beacons.douse(id); else RR.Beacons.light(id); } })),
+        { label: 'Go to a beacon', sub: () => Object.keys(RR.BEACONS).map((id) => ({ label: RR.regions[id].name, run: () => { const s = RR.Admin.scene(), b = s._beacons?.[id]; if (b) s.player.body.reset(b.x, b.y + 20); else RR.Admin.say('Only in the open world'); } })) },
+      ] },
       { label: 'Open the Underworld', run: () => act.story(1), hint: 'As if Act IV were over' },
       { label: 'Break every soul chain', run: () => act.chains() },
       { label: 'Open the Empyrean', run: () => act.story(2), hint: 'As if Vael were dead' },

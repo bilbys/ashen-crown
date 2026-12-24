@@ -27,7 +27,8 @@
   // how far the way is open from (x, y) toward a, up to `max` px (walls, water, open sky and shut gates end it)
   const clear = (scene, x, y, a, max) => {
     const gates = (scene._passes?.gates || []).flatMap((g) => g.parts.map((q) => q.wall)).filter((w) => Math.hypot(w.x - x, w.y - y) < max + 24);
-    for (let d = 6; d <= max; d += 6) for (const s of [-4, 4]) {
+    for (let d = 6; d <= max; d += 6) for (const s of [-4, 0, 4]) {
+      if (!s && !RR.openAt(scene, x + Math.cos(a) * d, y + Math.sin(a) * d)) return d - 6;
       const px = x + Math.cos(a) * (d + 5) - Math.sin(a) * s, py = y + Math.sin(a) * (d + 5) + Math.cos(a) * s;
       if (!RR.openAt(scene, px, py) || gates.some((w) => Math.abs(w.x - px) < 9 && Math.abs(w.y - py) < 9)) return d - 6;
     }

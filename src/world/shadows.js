@@ -63,7 +63,7 @@ RR.addWorldPlugin({
     const p = scene.player;
     if (p?.active) { if (p.shadow) adopt(p); else put(p.x, p.y + 3, 13, 0.9); }
     scene.enemies?.getChildren().forEach((e) => {
-      if (!e.active || e.dead) return;
+      if (!e.active || e.dead || e.x < x0 - 60 || e.x > x1 + 60 || e.y < y0 - 60 || e.y > y1 + 60) return;
       if (e.shadow) { adopt(e); return; }
       if (!e.visible || e.alpha < 0.2 || !e.body) return;
       put(e.body.center.x, e.body.bottom, Math.max(10, e.body.width * 1.5), Math.min(1, e.alpha));

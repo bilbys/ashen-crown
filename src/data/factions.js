@@ -34,7 +34,7 @@ RR.REP_GIVERS = {
 RR.REP_KILLS = {
   gainCap: 40, lossCap: -60,
   types: {
-    cultist: { hollowmere: 1, ashen_cult: -1 }, wolf: { hunters: 1 },
+    cultist: { hollowmere: 1, ashen_cult: -1 }, censer_bearer: { hollowmere: 1, ashen_cult: -1 }, cult_hunter: { ashen_cult: -3 }, wolf: { hunters: 1 }, pack_mother: { hunters: 2 },
     boss_bone_colossus: { hollowmere: 5 }, boss_ash_knight: { hollowmere: 5 },
   },
 };

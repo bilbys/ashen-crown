@@ -39,9 +39,11 @@ RR.Interact = {
     let best = null, bestD = Infinity;
     if (!this.locked && player && player.active && player.state !== 'dead') {
       for (const e of this.list) {
-        if (e.scene !== scene || !e.target.active || !e.enabled()) continue;
-        const d = Phaser.Math.Distance.Between(player.x, player.y, e.target.x, e.target.y);
-        if (d < e.range && d < bestD) { best = e; bestD = d; }
+        if (e.scene !== scene || !e.target.active) continue;
+        const dx = e.target.x - player.x, dy = e.target.y - player.y; // far ones are out before anything is asked of them
+        if (dx > e.range || dx < -e.range || dy > e.range || dy < -e.range) continue;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d < e.range && d < bestD && e.enabled()) { best = e; bestD = d; }
       }
     }
     this.setFocus(best);

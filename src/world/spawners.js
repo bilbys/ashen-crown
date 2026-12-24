@@ -55,7 +55,8 @@ RR.Weather = {
   kind: 'clear', cur: { rain: 0, snow: 0, ash: 0, ember: 0, spore: 0, firefly: 0, fog: 0, gloom: 0, wind: 0, bolts: 0 }, wind: 0,
   now: {}, // region id -> {kind, until}: a short visit indoors does not change the weather
   climate(id, region) {
-    return region.climate || this.CLIMATES[id] || [[this.KINDS[region.weather] ? region.weather : 'clear', 1]];
+    const list = region.climate || this.CLIMATES[id] || [[this.KINDS[region.weather] ? region.weather : 'clear', 1]];
+    return RR.Shards ? RR.Shards.climate(id, list) : list; // clear skies once its crown-shards are broken
   },
   pick(id, region, avoid) {
     let list = this.climate(id, region).filter(([k]) => k !== avoid && this.KINDS[k]);

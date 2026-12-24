@@ -335,6 +335,7 @@ RR.Loot = {
 // Enemies drop loot from the table named after their type.
 RR.bus.on('enemy:killed', ({ enemy, type, x, y, scene, elite, noLoot }) => {
   if (!scene || !scene.sys || enemy?.ally || noLoot) return; // summons/splits/allies drop nothing
+  if (Math.random() >= (RR.Packs?.share(enemy) ?? 1)) return; // bigger groups, not more loot (v1.4)
   const tier = RR.Loot.tierOf(scene, x, y);
   RR.Loot.drop(scene, x, y, RR.Loot.TABLES[type] ? type : 'default', { tier });
   if (!RR.Loot.TABLES[type]) RR.Loot.dropMats(scene, x, y, type, tier);

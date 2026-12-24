@@ -103,6 +103,32 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
       { label: 'Spawn a group with an elite leader', sub: () => leaders.map((id) => ({ label: name(id), run: () => group(id, { elite: true }) })) },
       { label: 'Spawn an elite with one trait', hint: () => `A ${name(this.traitType || 'skeleton')}`, sub: () => Object.entries(RR.ELITE_TRAITS).map(([id, t]) => ({ label: t.name, hint: t.text,
         run: () => { const at = near(); if (at) RR.spawnEnemy(A.scene(), this.traitType || 'skeleton', at.x, at.y, { elite: true, traits: [id] }); } })) },
+      { label: 'Crown-splinters: take ten', run: () => RR.Inventory.add('crown_splinter', 10) },
+      { label: 'Open the enchanting screen', run: () => { RR.closeScreen('ModMenu'); setTimeout(() => RR.openScreen('Enchant'), 200); } },
+      { label: 'Foes with a job', sub: () => Object.entries(RR.JOB_FOES).map(([id, t]) => ({ label: RR.ENEMY_TYPES[t].name, hint: RR.regions[id].name, run: () => { const at = near(); if (at) RR.Packs.spawnAt(A.scene(), t, at.x, at.y); } })) },
+      { label: 'The cult\'s hunter', hint: () => { const s = RR.Nemesis.S(), w = RR.Nemesis.who(); return w ? `${w.name}, got away ${s.runs} times` : 'All four dead'; }, sub: () => [
+        { label: 'Send the hunter now', run: () => RR.Nemesis.send(A.scene()) },
+        { label: 'Make the cult distrust me', run: () => RR.Rep.add('ashen_cult', -30 - RR.Rep.get('ashen_cult')) },
+        { label: 'Start again with the first', run: () => RR.Nemesis.reset() },
+      ] },
+      { label: 'Named foes', hint: () => `${Object.keys(RR.HEROES).filter((id) => RR.Heroes.slain(id)).length} of ${Object.keys(RR.HEROES).length} slain`, sub: () => [
+        { label: 'Bring them all back', run: () => { RR.Heroes.S().slain = {}; if (A.scene()._heroes) A.scene()._heroes = {}; } },
+        ...Object.values(RR.HEROES).map((h) => ({ label: `Call ${h.name}`, hint: () => `${RR.regions[h.region].name}: ${RR.Heroes.slain(h.id) ? 'slain' : 'alive'}`, run: () => { const at = near(); if (at) RR.Heroes.call(A.scene(), h.id, at.x, at.y); } })),
+        { label: 'Go to a named foe', sub: () => Object.values(RR.HEROES).map((h) => ({ label: h.name, run: () => { const s = RR.Heroes.spot(h.id); if (s && A.scene().scene.key === 'World') A.scene().player.body.reset(s.x, s.y + 40); } })) },
+      ] },
+      { label: 'Wayside', sub: () => [
+        { label: 'A traveller by the road', hint: 'Near a road', run: () => { const s = A.scene(); if (s.scene.key === 'World') { RR.Wayside.leave(s); RR.Wayside.visit(s); } } },
+        { label: 'Go to a sight', sub: () => RR.Wilds.spots('sight').map((c) => ({ label: `${RR.regions[c.region].name} ${Number(c.id.split(':')[2]) + 1}`, run: () => { if (A.scene().scene.key === 'World') A.scene().player.body.reset(c.x, c.y + 18); } })) },
+        { label: 'Forget every sight', run: () => { RR.Wayside.S().seen = {}; } },
+      ] },
+      { label: 'Quiet wilds', hint: () => (RR.Wilds.off ? 'On: nothing wakes by itself' : 'Off'), run: () => { RR.Wilds.off = !RR.Wilds.off; } },
+      { label: 'Ambushes and cursed chests', sub: () => [
+        { label: 'Spring an ambush here', run: () => { const s = A.scene(), p = A.player(); if (!p || RR.Ambush.active(s)) return; const r = RR.regionAt(p.x, p.y) || 'elder_downs'; RR.Ambush.start(s, { x: p.x, y: p.y, waves: RR.Ambush.waves(r), kind: RR.Ambush.KIND[r], title: 'Ambush' }); } },
+        { label: 'End the ambush', run: () => RR.Ambush.active(A.scene())?.stop(true), hint: 'As if won' },
+        { label: 'Reset every ambush', run: () => { RR.Ambush.S().sprung = {}; } },
+        { label: 'Seal every cursed chest again', run: () => RR.Cursed.reset() },
+        { label: 'Go to a cursed chest', sub: () => RR.Wilds.spots('cursed').map((c) => ({ label: `${RR.regions[c.region].name} ${Number(c.id.split(':')[2]) + 1}`, hint: () => (RR.Cursed.S().open[c.id] ? 'Open' : 'Sealed'), run: () => { if (A.scene().scene.key === 'World') A.scene().player.body.reset(c.x, c.y + 20); } })) },
+      ] },
       { label: 'Which foe carries the trait', hint: () => name(this.traitType || 'skeleton'), sub: () => Object.entries(RR.ENEMY_TYPES).filter(([, d]) => !d.boss && d.name).sort((a, b) => (a[1].name < b[1].name ? -1 : 1))
         .map(([id, d]) => ({ label: d.name, run: () => { this.traitType = id; A.say(`Traits go on: ${d.name}`); }, hint: () => (id === (this.traitType || 'skeleton') ? 'Chosen' : '') })) },
       { label: 'Lone foes that become groups', hint: () => `${Math.round(RR.Packs.CHANCE * 100)}% (rest or reload the area)`, change: (d) => { const v = [0, 0.3, 0.6, 1]; RR.Packs.CHANCE = v[(v.indexOf(RR.Packs.CHANCE) + d + v.length) % v.length]; } },
@@ -155,6 +181,7 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
   }
 
   storyRows() {
+    const A = RR.Admin;
     const act = RR.Admin.act;
     return [
       { label: 'Passes between the lands', hint: 'What shuts each road, open or shut', sub: () => [
@@ -168,6 +195,18 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
         { label: `  ${d.name}: slay or restore`, hint: () => (RR.Wardens.S().slain[id] ? 'Restoring shuts the pass' : 'The pass opens when you come near'), run: () => (RR.Wardens.S().slain[id] ? RR.Wardens.restore(id) : RR.Wardens.slay(id)) },
       ]) },
       { label: 'Danger where you stand', hint: () => { const p = RR.Admin.player(); if (!p || RR.Admin.scene().scene.key !== 'World') return 'Outdoors only'; const d = RR.Depth.info(p.x, p.y); return `${d.zone}, danger ${d.danger.toFixed(2)}, foe health x${d.hp.toFixed(2)}`; }, run: () => {} },
+      { label: 'Crown-shards', hint: () => `${Object.keys(RR.Shards.S().broken).length} of ${RR.Wilds.spots('shard').length} broken`, sub: () => [
+        { label: 'Break them all', run: () => RR.Wilds.spots('shard').forEach((q) => { RR.Shards.S().broken[q.id] = true; }) },
+        { label: 'Bring them all back', run: () => RR.Shards.reset() },
+        { label: 'Go to a crown-shard', sub: () => RR.Wilds.spots('shard').map((q) => ({ label: `${RR.regions[q.region].name} ${Number(q.id.split(':')[2]) + 1}`, hint: () => (RR.Shards.S().broken[q.id] ? 'Broken' : 'Whole'), run: () => { if (A.scene().scene.key === 'World') A.scene().player.body.reset(q.x, q.y + 24); } })) },
+      ] },
+      { label: 'Make a loose floor fall', hint: 'In a dungeon: the nearest', run: () => { const sc = A.scene(), p = A.player(), f = (sc._loose || []).filter((q) => q.state === 'firm').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]; if (f) RR.LooseFloors.shake(sc, f); } },
+      { label: 'Strongholds', hint: () => `${Object.keys(RR.STRONGHOLDS).filter((id) => RR.Strongholds.won(id)).length} of ${Object.keys(RR.STRONGHOLDS).length} won`, sub: () => [
+        { label: 'Win them all', run: () => Object.keys(RR.STRONGHOLDS).forEach((id) => RR.Strongholds.win(id, true)) },
+        { label: 'Give them all back', run: () => Object.keys(RR.STRONGHOLDS).forEach((id) => RR.Strongholds.lose(id)) },
+        ...Object.keys(RR.STRONGHOLDS).map((id) => ({ label: RR.STRONGHOLDS[id].place, hint: () => `${RR.regions[id].name}: ${RR.Strongholds.state(id)}`, run: () => { if (RR.Strongholds.won(id)) RR.Strongholds.lose(id); else RR.Strongholds.win(id, true); } })),
+        { label: 'Go to a stronghold', sub: () => Object.keys(RR.STRONGHOLDS).map((id) => ({ label: RR.STRONGHOLDS[id].place, run: () => { const q = RR.Strongholds.spot(id); if (q && A.scene().scene.key === 'World') A.scene().player.body.reset(q.x, q.y + 24); } })) },
+      ] },
       { label: 'Beacons of the lands', hint: () => { const c = RR.Beacons.count(); return `${c.lit} of ${c.of} burn`; }, sub: () => [
         { label: 'Light every beacon', run: () => Object.keys(RR.BEACONS).forEach((id) => RR.Beacons.light(id, true)) },
         { label: 'Douse every beacon', run: () => Object.keys(RR.BEACONS).forEach((id) => RR.Beacons.douse(id)) },

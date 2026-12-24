@@ -366,9 +366,10 @@ RR.Perks = {
   on('enemy:killed', (e) => {
     const en = e?.enemy, p = e?.scene?.player;
     if (!en || en.ally || e.noLoot) return;
-    // allies' kills near the player teach a little less
-    if (e.byPlayer) { P.addXp(P.killXp(en), 'kill'); RR.Loot?.xpMotes?.(e.scene, e.x, e.y, P.killXp(en)); }
-    else if (p && p.state !== 'dead' && Phaser.Math.Distance.Between(p.x, p.y, e.x, e.y) < 220) P.addXp(P.killXp(en) * 0.6, 'kill');
+    // allies' kills near the player teach a little less, and so do the mates of a group (v1.4)
+    const xp = P.killXp(en) * (RR.Packs?.share(en) ?? 1);
+    if (e.byPlayer) { P.addXp(xp, 'kill'); RR.Loot?.xpMotes?.(e.scene, e.x, e.y, xp); }
+    else if (p && p.state !== 'dead' && Phaser.Math.Distance.Between(p.x, p.y, e.x, e.y) < 220) P.addXp(xp * 0.6, 'kill');
     K.onKill(e);
   });
   on('quest:completed', (e) => e?.id && P.addXp(P.questXp(e.id), 'quest'));

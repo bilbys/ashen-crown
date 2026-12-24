@@ -195,12 +195,18 @@ RR.Traits = {
       if (near !== tr.near) { tr.near = near; if (near) this.show(e, tr); else this.hide(tr); }
     }
     for (let i = 0; i < tr.list.length; i++) tr.list[i].tick?.(e, tr, now, delta);
-    if (tr.label) tr.label.setPosition(Math.round(e.x), Math.round(e.y - e.displayHeight * e.originY - 7)).setDepth(e.y + 71);
+    if (tr.label) { // names of elites close together stand one over the other
+      const up = this.shown = (this.shown || []).filter((o) => o.active && o.tr?.label && o.scene === e.scene);
+      let y = Math.round(e.y - e.displayHeight * e.originY - 7);
+      for (let i = 0; i < up.length && up[i] !== e; i++) { const o = up[i].tr.label; if (Math.abs(o.x - e.x) < (o.width + tr.label.width) / 2 + 2 && y > o.y - o.height - 1 && y - tr.label.height < o.y + 1) y = o.y - o.height - 2; }
+      tr.label.setPosition(Math.round(e.x), y).setDepth(e.y + 71);
+    }
   },
   show(e, tr) {
     this.hide(tr);
     const T = tr.list.find((k) => k.mote) || tr.list[0], color = tr.list[0].color;
     if (RR.UIKit?.text) tr.label = RR.UIKit.text(e.scene, e.x, e.y - 24, e.displayName, { font: 'small', color, fx: 'outline', align: 'center' }).setOrigin(0.5, 1);
+    if (tr.label && !(this.shown = this.shown || []).includes(e)) this.shown.push(e);
     if (T.mote && !RR.FX.lowFx()) {
       tr.motes = e.scene.add.particles(0, 0, RR.FX.key(e.scene, T.mote), {
         follow: e, followOffset: { x: 0, y: -6 }, x: { min: -7, max: 7 }, y: { min: -6, max: 6 }, speedY: { min: -18, max: -6 }, lifespan: 700, frequency: 190,

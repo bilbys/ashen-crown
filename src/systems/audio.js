@@ -1450,6 +1450,19 @@
   on('questbook:close', () => A.play('book_close', { throttle: 0.1 }));
   on('questbook:page', () => A.play('page_turn', { throttle: 0.08, vol: 0.8 }));
   on('story:epilogue', () => A.play('dawn_sting', { throttle: 2 }));
+  // v1.4: the guided world
+  on('ambush:start', (d) => { combat(); A.play('gate_thud', at(d, { throttle: 0.5 })); A.play('enemy_windup', { vol: 0.6, pitch: 0.6 }); });
+  on('ambush:wave', (d) => { if (d.n > 1) { combat(); A.play('bell', { vol: 0.35, pitch: 1.3 }); } });
+  on('ambush:done', (d) => { if (d.won) { A.play('stone_crumble', at(d)); A.play('discover_chime', { vol: 0.5, delay: 0.2 }); } });
+  on('hero:slain', () => { A.play('soul_whoosh', { pitch: 0.8 }); A.play('bell', { delay: 0.4, vol: 0.45, pitch: 0.9 }); });
+  on('stronghold:won', () => A.play('quest_complete', { throttle: 1, vol: 0.7 }));
+  on('beacon:lit', () => A.play('bonfire_kindle', { throttle: 0.5, pitch: 0.8 }));
+  on('shard:broken', (d) => { A.play('shatter', { throttle: 0.3 }); if (!d.left) A.play('dawn_sting', { delay: 0.5, vol: 0.5 }); });
+  on('floor:fall', (d) => A.play('stone_crumble', at(d, { throttle: 0.2 })));
+  on('enchant:changed', (d) => { A.play('anvil', { throttle: 0.15, vol: 0.8 }); if (d.what !== 'scrape') A.play('soul_whoosh', { vol: 0.4, pitch: 1.5, delay: 0.1 }); });
+  on('nemesis:come', () => { combat(); A.play('bell', { vol: 0.6, pitch: 0.5 }); });
+  on('nemesis:flee', () => A.play('soul_whoosh', { pitch: 0.7 }));
+  on('wildlife:flush', (d) => A.play('roll', at(d, { vol: 0.25, pitch: 1.6, throttle: 0.4 })));
   on('settings:changed', () => applyVolumes());
 
   // ---------- ?sfx: a DOM page of buttons to audition every sound ----------

@@ -78,7 +78,11 @@ The crown is broken and the sun went out with it. Hollowmere is the last town wi
   </tr>
   <tr>
     <td align="center"><img src="media/icons/skeleton.png" width="36" alt=""> <img src="media/icons/wraith.png" width="36" alt=""></td>
-    <td><b>Foes that fight together.</b> Groups share one alarm, keep a front and a back, and lose heart when their leader falls; elites carry traits you have to answer. Foes are as strong as the place they live in, never scaled to your level. Ash storms, blood moons, a wandering peddler and a bounty board keep the world moving, and every beacon you light makes its land warmer and its roads safer.</td>
+    <td><b>Foes that fight together.</b> Groups share one alarm, keep a front and a back, and lose heart when their leader falls; elites carry traits you have to answer. Foes are as strong as the place they live in, never scaled to your level. Ash storms, blood moons, a wandering peddler and a bounty board keep the world moving, and the cult keeps four hunters, who learn from every fight they walk away from.</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="assets/ui/icon_quest.png" width="28" alt=""></td>
+    <td><b>Lands to win back.</b> Every land has a stronghold to storm and a beacon to light, and then settlers, a fire and quiet roads. Look out for ambushes, chests in chains, twenty foes with names of their own, and the shards of the Broken Crown, whose splinters Brann can set into your gear.</td>
   </tr>
   <tr>
     <td align="center"><img src="media/icons/card_warrior.png" width="62" alt=""></td>

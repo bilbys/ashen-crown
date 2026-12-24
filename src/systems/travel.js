@@ -29,6 +29,10 @@
       const s = RR.Camp.site();
       out.push({ id: 'camp:fire', scene: 'World', region: 'hollowmere', interior: null, x: s.tx * T + T / 2, y: s.ty * T + T / 2, wx: s.tx, wy: s.ty, name: 'Your Camp', sub: 'Hollowmere' });
     }
+    Object.keys(RR.STRONGHOLDS || {}).filter((id) => RR.Strongholds.state(id) === 'outpost').forEach((id) => { // strongholds won back (v1.4)
+      const s = RR.Strongholds.spot(id);
+      if (s) out.push({ id: `outpost:${id}`, scene: 'World', region: id, interior: null, x: s.x, y: s.y, wx: s.tx, wy: s.ty, name: RR.STRONGHOLDS[id].place, sub: RR.regions[id].name });
+    });
     Object.entries(RR.interiors).forEach(([id, def]) => {
       if (id === 'camp') return; // the old camp interior is not used since v0.35
       const o = def.exitTo && RR.regionOrigin(def.exitTo.region);
@@ -62,7 +66,7 @@
       return !!gs.enemies?.getChildren().some((e) => e.active && !e.ally && !e.dead && e.target === gs.player && ANGRY.includes(e.state) && Math.hypot(e.x - gs.player.x, e.y - gs.player.y) < 240);
     },
     inBossFight(gs) {
-      return !!(boss?.active && boss.scene === gs) || !!gs.enemies?.getChildren().some((e) => e.active && e.boss && e.engaged && !e.dead);
+      return !!RR.Ambush?.active(gs) || !!(boss?.active && boss.scene === gs) || !!gs.enemies?.getChildren().some((e) => e.active && e.boss && e.engaged && !e.dead);
     },
     check(id) {
       const gs = RR.UIKit.gameScene(), p = gs?.player, fire = this.find(id), cost = fire ? this.cost(fire) : 0;
@@ -139,7 +143,7 @@
   RR.bus.on('boss:start', (e = {}) => { boss = e.enemy || null; });
   RR.bus.on('boss:end', () => { boss = null; });
   RR.bus.on('world:ready', () => { boss = null; fight = null; });
-  ['camp:built', 'game:loaded', 'game:new'].forEach((e) => RR.bus.on(e, () => { catalog = null; }));
+  ['camp:built', 'beacon:lit', 'beacon:doused', 'stronghold:won', 'stronghold:lost', 'game:loaded', 'game:new'].forEach((e) => RR.bus.on(e, () => { catalog = null; }));
   RR.bus.on('bonfire:rest', ({ x, y, scene } = {}) => {
     const f = scene && fireAt(scene.scene.key, scene.isInterior ? scene.interiorId : null, x, y);
     if (!f || f.lit) return;

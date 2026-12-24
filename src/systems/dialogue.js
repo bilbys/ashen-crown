@@ -77,6 +77,7 @@ RR.Dialogue = {
       if (done) return;
       done = true;
       RR.bus.off('ui:close', onClose);
+      if (shopId === 'enchant') { RR.openScreen('Enchant'); return; } // Brann's other counter (v1.4)
       RR.bus.emit('shop:open', { shopId });
       if (RR.game?.scene?.keys?.Shop && RR.openScreen) RR.openScreen('Shop', { shopId });
       else RR.shopFallback?.(shopId);

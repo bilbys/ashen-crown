@@ -82,6 +82,17 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 | Mending | heals the foes around it | kill it first |
 | Chained | a burning chain runs to a mate | do not stand between them |
 
+14. **Deal with the one who has a job.** Six lands have a foe that makes its group harder until you stop it:
+
+| Foe | Land | What it does | What to do |
+|---|---|---|---|
+| Barrow Piper | Elder Downs | heals the others and quickens them | go for it first |
+| Pitch-burner | Ashen Wood | throws burning pitch where you stand | keep moving |
+| Net-caster | Sunken Coast | a net that slows you, then a harpoon | roll as it throws |
+| Pavise-bearer | Bone Fields | a bone wall that stops blows from the front | go round it, or strike heavy |
+| Pack-mother | Frostfang Peaks | calls wolves and drives them on | strike her while she howls |
+| Censer-bearer | Blackspire | foes in its smoke take half damage | kill it, and the smoke is gone |
+
 > **Tip:** Burning, frost, poison and bleeding all work on foes, and on you. Fire slowly burns, frost slows or freezes, poison wears you down, and bleeding hurts more when you move.
 
 > **Tip:** Each kind of foe gets a page in the bestiary (in the quest book). Kill more of them to fill the page: first their story, then their attacks, then their weak points. A finished page gives you +5% damage against that foe.
@@ -157,6 +168,12 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Earthshaker**, the sea god's trident: the hardest hitting weapon there is. It lies in a sea chest in the hidden cellar of the lighthouse on the Sunken Coast (one stone in the north wall is no wall at all). It fights as a spear. Hold the right mouse button and let go to **throw** it: it goes through every foe in its lane, shakes the ground and comes back. Press **F** to **ride the riptide** toward the cursor: nothing can hurt you on the wave, and it sweeps foes along. The tide needs a few seconds to return.
    - **Andúril, Flame of the West**: dropped only by Corrupted Isildur. It marks foes, bursts on the third hit, and is deadly against the undead.
 
+5. **Enchant your gear.** Bring crown-splinters to Brann and ask him to set them.
+   - Common and uncommon pieces hold one enchantment, rare ones two, epic and legendary ones three.
+   - Each place offers three to choose from, for 1 splinter. Raising it to rank II costs 2 more, and to rank III 3 more.
+   - Scraping one off gives back all its splinters but one.
+   - Splinters come from crown-shards, named foes, captains, wardens, the cult's hunters, cursed chests opened in time, and now and then elites with a trait.
+
 > **Tip:** Story rewards never appear as random loot, so you can never get a duplicate.
 
 ---
@@ -217,7 +234,10 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    Except at the Ashen Wood, a **warden** steps out of the barrier when you come with what it asks for. The way shuts behind you until it falls; then the land is open for good. A land you have already visited in an older save stays open.
 3. **Mind the depth.** A land is gentlest where its road comes in and hardest at its heart, near its dungeon or its blade.
 4. **Climb.** Frostfang, the Pale Wood, the Wyrmspine and Blackspire lie high: steps and broken paths lead up their ledges, and from up there you see mist, not the sea. You cannot jump off a ledge.
-5. **Light the beacons.** By the first bonfire of each land stands a cold beacon. Do that land's great deed (its boss, its blade or its first errand) and press E to light it. The land grows warmer, foes keep off its roads, and a lamp-keeper comes to sell you supplies.
+5. **Win the lands back.**
+   1. **Storm the stronghold.** Each land has one place its foes hold, behind stakes and a war banner. Tear the banner down (E) and beat three waves; a captain leads the last.
+   2. **Light the beacon.** By the first bonfire of each land stands a cold beacon. It catches once you have won the stronghold and done the land's great deed (its boss, its blade or its first errand). Press E at a cold one to hear what is missing. Then the land grows warmer, foes keep off its roads, and a lamp-keeper comes to sell you supplies.
+   3. **Visit the outpost.** With the beacon lit, settlers move into the stronghold. Its bonfire is a new place to rest and travel to.
 6. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is shown in a panel at the top left; hover a faction for its notes (the note opens beside the panel), and **H** hides it.
 7. **Maps of other places.** Inside a building, a dungeon or another realm, **M** opens a map of that place instead, drawn on the same burnt parchment as the Atlas, with the place's name across the top. Buildings are shown whole; dungeons and realms are charted as you walk them, and the map remembers what you have seen. It marks you, the way out, bonfires, bosses still alive and the people there by name. Drag, the wheel or WASD move around it.
 8. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
@@ -228,6 +248,14 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Ash Storm:** heavy ash for three minutes. Foes see only half as far, so you can slip past them, and glowing heaps of ash appear near you. Search them (E) for gold and an item.
    - **Blood Moon:** only at night, until dawn. The sky turns red, and foes have more health and hit harder, but they give more experience and better loot.
    - **Wandering Merchant:** Vesk stops on a road near you for five minutes with rare gear. The Atlas marks him with a small sack.
+13. **Expect company in the wilds.** Each land hides, away from its roads:
+   - **Ambushes** (two): a ring closes round you and two waves come. Win, and there is loot. You cannot fast travel out of one.
+   - **Cursed chests** (two): break the seal, then beat three waves. Inside 45 seconds the chest gives richer gear, more gold and a crown-splinter.
+   - **Named foes** (two): stronger, with company, and a sure piece of good gear. Each is killed only once and has a page in the bestiary.
+   - **Crown-shards** (three; none in the Weeping Fen): strike one until it breaks for two crown-splinters. Break a land's three and its sky clears.
+   - **Small sights**: press E to look closer. There is usually something left behind.
+14. **Talk to travellers.** Now and then somebody rests by the road. Ask what lies near, and they will point you to the closest thing you have not done.
+15. **Watch your back if the cult distrusts you.** It has four hunters and sends one at a time. A hunter who is badly hurt gets away, twice, and comes back stronger, with a new trait and used to whatever hurt most (your blade or your spells), so change how you fight. One who kills you takes a tenth of your gold; you get it all back when that hunter dies.
 
 > **Tip:** Time passes outdoors. Nights are darker, and lit windows and lamps matter more.
 
@@ -315,7 +343,8 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 1. **Find the dungeons.** The Drowned Crypt, Duskhold Cathedral, the Ice Palace, the Lava Forge, the Drowned Cathedral, Blackspire Keep and the Hollow Throne each have their own foes, traps and boss.
 2. **Rest when you can.** Many dungeons have a bonfire inside. Rest there, or a death sends you back to the entrance.
-3. **Try the Endless Crypt.** It is entered from the Buried Court in the Hollow Sea, and every run is different:
+3. **Watch for cracked floors.** They shake when you step on them and then fall away. Roll across, or walk on without stopping. If you fall you climb out again, hurt. Common foes do not, so lead them over.
+4. **Try the Endless Crypt.** It is entered from the Buried Court in the Hollow Sea, and every run is different:
    1. Go down floor by floor. Every fifth floor, the Crypt Warden blocks the stairs.
    2. One marked elite on each ordinary floor carries a grave seal. The reliquaries on floors 5 and 10 take these seals and hold set pieces.
    3. Leave by any stairs to keep everything. Dying ends the run, but you keep the loot.
@@ -385,7 +414,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ## Part 19: Compendium
 
-**In numbers:** 272 items (53 of them legendary), 38 kinds of foe, 17 bosses, 70 quests, 33 recipes, 72 pages of lore and 10 shops.
+**In numbers:** 273 items (53 of them legendary), 45 kinds of foe, 20 named ones, 17 bosses, 70 quests, 33 recipes, 22 enchantments, 72 pages of lore and 10 shops.
 
 ### The lands and how dangerous they are
 
@@ -431,7 +460,7 @@ Standing runs from -100 to 100, in five steps: *Hated*, *Distrusted*, *Neutral*,
 |---|---|---|
 | **Hollowmere** | the town and its Reeve | prices and extra stock at the town's shops, how people greet you |
 | **The Hunters** | Kaela's lodge and the wild folk | prices and stock at the hunters' traders |
-| **The Ashen Cult** | those who worship the burned crown | prices and stock at the cult's traders, and their greetings |
+| **The Ashen Cult** | those who worship the burned crown | prices and stock at the cult's traders, and their greetings. Distrusted or worse, it sends hunters after you |
 
 ### Healing and other help
 

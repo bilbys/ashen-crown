@@ -48,13 +48,14 @@ RR.Craft = {
         const at = inv.grid.map((x, j) => [x, j]).filter(([x]) => x && x.id === i)
           .sort(([a], [b]) => !!a.lock - !!b.lock || (a.up || 0) - (b.up || 0) || (a.affixes?.length || 0) - (b.affixes?.length || 0))[0];
         const used = inv.removeAt(at[1], 1);
-        if (used && (used.up || used.affixes)) carry = used;
+        if (used && (used.up || used.affixes || used.ench)) carry = used;
       }
     });
     let ok;
     if (carry && RR.GEAR_TYPES.includes(item.type)) {
       const slot = inv.newSlot(r.out, 1, carry.affixes);
       if (carry.up) slot.up = carry.up;
+      if (carry.ench) slot.ench = carry.ench;
       ok = inv.firstEmpty() >= 0;
       if (ok) {
         inv.grid[inv.firstEmpty()] = slot;

@@ -10,7 +10,7 @@
 //   RR.Wardens.fight                    the fight going on: {id, foe, mates, ...} or null
 //   State: RR.ns('wardens', { slain: {region: true} }). Events: 'warden:rise' {region, enemy}, 'warden:slain' {region}.
 // A land that is open already never gets one, and the Ashen Wood has none (its stakes are only stakes).
-// The champion comes from RR.Heroes and the closed ring from RR.Ambush; without them the small stand-ins below serve.
+// The champion comes from RR.Heroes (src/entities/heroes.js), the closed ring from RR.Ambush (src/systems/ambush.js).
 (() => {
   RR.PASS_WARDENS = {
     weeping_fen: {
@@ -61,69 +61,6 @@
       seen.add(k); q.push([tx, ty]);
     }
     return q.map(([tx, ty]) => ({ tx, ty, x: tx * T + T / 2, y: ty * T + T / 2 }));
-  };
-
-  // ---------------------------------------------------------------- stand-ins (only while the real ones are missing)
-  const Heroes = {
-    make(scene, o, x, y) {
-      const e = RR.spawnEnemy(scene, o.type, x, y, { elite: true, traits: o.traits });
-      if (!e) return null;
-      e.displayName = `${o.name}\n${o.title}`;
-      e.hero = o;
-      return e;
-    },
-    slain(e) {
-      const o = e.hero, tier = RR.Loot.tierOf(e.scene, e.x, e.y);
-      if (o.drop) RR.Loot.drop(e.scene, e.x, e.y, o.drop, { tier });
-      if (o.gold) RR.Loot.drop(e.scene, e.x, e.y, 'gold', { qty: o.gold });
-      if (o.xp) RR.Progress?.addXp?.(o.xp, 'warden');
-      RR.bus.emit('hero:slain', { id: o.id });
-    },
-  };
-  const Ambush = {
-    start(scene, o) {
-      const A = { scene, o, wave: -1, foes: [], imgs: [], over: false, group: scene.physics.add.staticGroup() };
-      const inside = flood(scene, o.x, o.y, o.r), set = new Set(inside.map((c) => `${c.tx},${c.ty}`)), shut = isShut(scene), key = `passes/${o.kind}`;
-      inside.forEach((c) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-        const tx = c.tx + i, ty = c.ty + j, k = `${tx},${ty}`;
-        if (set.has(k) || shut.has(k) || !open(scene, tx, ty)) continue;
-        set.add(k);
-        const w = scene.add.zone(tx * T + T / 2, ty * T + T / 2, T, T);
-        scene.physics.add.existing(w, true); A.group.add(w);
-        if (!scene.textures.exists(key)) continue;
-        const im = scene.add.image(w.x, ty * T + T, key).setOrigin(0.5, 1).setDepth(ty * T + T).setFlipX((tx + ty) % 2 === 0).setScale(1, 0.1);
-        scene.tweens.add({ targets: im, scaleY: 1, duration: 260, delay: 20 * ((tx * 7 + ty * 3) % 12), ease: 'Back.out' });
-        A.imgs.push(im);
-      } });
-      A.cols = [scene.physics.add.collider(scene.player, A.group), scene.physics.add.collider(scene.enemies, A.group)];
-      A.next = () => {
-        A.foes = (o.waves[++A.wave] || []).map((w, i) => {
-          const at = inside[Math.floor((i + 0.5) * inside.length / (o.waves[A.wave].length + 1))] || o;
-          if (typeof w === 'function') return w(scene, at.x, at.y);
-          const elite = w.endsWith('!');
-          return RR.spawnEnemy(scene, elite ? w.slice(0, -1) : w, at.x, at.y, { elite, tier: o.tier, summoned: true });
-        }).filter(Boolean);
-      };
-      A.end = (won) => {
-        if (A.over) return;
-        A.over = true;
-        scene.events.off('update', A.tick);
-        A.cols.forEach((c) => c.destroy());
-        A.group.destroy(true);
-        A.imgs.forEach((im) => scene.tweens.add({ targets: im, alpha: 0, scaleY: 0.2, duration: 380, onComplete: () => im.destroy() }));
-        o.onDone?.({ won });
-      };
-      A.stop = () => A.end(false);
-      A.tick = () => {
-        const p = scene.player;
-        if (!p?.active || p.state === 'dead' || dist(p.x, p.y, o.x, o.y) > o.r + 160) { A.end(false); return; }
-        if (A.foes.every((e) => !e.active || e.dead)) { if (A.wave + 1 < o.waves.length) A.next(); else A.end(true); }
-      };
-      A.next();
-      scene.events.on('update', A.tick);
-      scene.events.once('shutdown', () => { A.over = true; scene.events.off('update', A.tick); });
-      return A;
-    },
   };
 
   // ---------------------------------------------------------------- the wardens
@@ -182,13 +119,13 @@
       });
       const tier = land.tier || 1, danger = land.danger ?? tier;
       const make = () => {
-        const e = (RR.Heroes || Heroes).make(scene, { id: `warden_${id}`, type: d.type, name: d.name, title: d.title, traits: d.traits, hpMul: 1, dmgMul: 1, scale: d.scale, drop: d.drop, gold: 60 * tier, xp: 80 * tier }, spot.x, spot.y);
+        const e = RR.Heroes.make(scene, { id: `warden_${id}`, type: d.type, name: d.name, title: d.title, traits: d.traits, hpMul: 1, dmgMul: 1, scale: d.scale, drop: d.drop, gold: 60 * tier, xp: 80 * tier }, spot.x, spot.y);
         if (e) this.fit(e, d, tier, danger);
         F.foe = e;
         if (e) this.enter(scene, F, e, door, spot);
         return e;
       };
-      F.ring = (RR.Ambush || Ambush).start(scene, {
+      F.ring = RR.Ambush.start(scene, {
         x: mid.x, y: mid.y, r: R, waves: [[make, ...d.mates.filter((m) => RR.ENEMY_TYPES[m.replace('!', '')])]], tier, kind: g?.kind || RR.PASS_RULES[id].kind, title: `${d.name}, ${d.title}`,
         onDone: () => { if (this.fight === F && !F.won) this.end(false); },
       });
@@ -238,7 +175,6 @@
     won(F) {
       F.won = true;
       this.S().slain[F.id] = true;
-      if (!RR.Heroes) Heroes.slain(F.foe);
       RR.bus.emit('warden:slain', { region: F.id });
       const { scene, id } = F;
       scene.time.delayedCall(700, () => {
@@ -263,7 +199,7 @@
       if (F.foe?.active && !F.foe.dead) F.foe.destroy();
       this.stop(F);
     },
-    stop(F) { if (F.ring?.stop) F.ring.stop(); else RR.Ambush?.stop?.(F.scene); },
+    stop(F) { F.ring?.stop(); },
 
     update(scene) {
       const p = scene.player, F = this.fight;

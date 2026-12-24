@@ -78,19 +78,18 @@
           const wall = scene.add.zone(x, y - T / 2, T, T);
           scene.physics.add.existing(wall, true);
           P.group.add(wall);
+          wall.removeFromDisplayList(); // hundreds of them: nothing to draw, nothing to sort
           const img = scene.textures.exists(key) ? scene.add.image(x, y, key).setOrigin(0.5, 1).setDepth(y).setFlipX(RR.Realm.hash(tx, ty, 61) < 0.5) : null;
-          if (img && kind === 'pall') { img.setAlpha(0.85); scene.tweens.add({ targets: img, alpha: 0.6, duration: 1400 + RR.Realm.hash(tx, ty, 62) * 900, yoyo: true, repeat: -1 }); }
+          if (img && kind === 'pall') img.setAlpha(0.75);
           return { wall, img };
         });
         const gate = { lands: g.lands, kind, parts, x: sx / parts.length, y: sy / parts.length - T / 2 };
         gate.r = Math.max(...g.tiles.map(({ tx, ty }) => Math.hypot(tx * T + T / 2 - gate.x, ty * T + T / 2 - gate.y)));
-        // what it wants, for anyone who walks up and asks
-        gate.zones = g.tiles.filter((_, i) => i % 4 === 0).map(({ tx, ty }) => {
-          const z = scene.add.zone(tx * T + T / 2, ty * T + T / 2, T, T);
-          z.active = true;
-          RR.Interact.add(scene, z, { label: 'Look', range: 26, onUse: () => RR.worldMessage(scene, scene.player.x, scene.player.y - 26, this.look(g.lands.find((id) => !this.isOpen(id))), '#d8cdb4') });
-          return z;
-        });
+        // what it wants, for anyone who walks up and asks: one spot that keeps to the piece nearest the hero (update)
+        const z = scene.add.zone(gate.x, gate.y, T, T).removeFromDisplayList();
+        z.active = true;
+        RR.Interact.add(scene, z, { label: 'Look', range: 26, onUse: () => RR.worldMessage(scene, scene.player.x, scene.player.y - 26, this.look(g.lands.find((id) => !this.isOpen(id))), '#d8cdb4') });
+        gate.zone = z;
         P.gates.push(gate);
       });
       P.cols = [scene.physics.add.collider(scene.player, P.group), scene.enemies && scene.physics.add.collider(scene.enemies, P.group)].filter(Boolean);
@@ -120,7 +119,7 @@
       const P = scene._passes;
       P.gates = P.gates.filter((g) => {
         if (g.lands.some((l) => !this.isOpen(l))) return true;
-        g.zones.forEach((z) => { RR.Interact.remove(z); z.destroy(); });
+        RR.Interact.remove(g.zone); g.zone.destroy();
         g.parts.forEach(({ wall, img }, n) => {
           P.group.remove(wall, true, true);
           if (!img) return;
@@ -142,14 +141,23 @@
       const P = scene._passes;
       if (!P) return;
       P.cols.forEach((c) => c.destroy());
-      P.gates.forEach((g) => { g.zones.forEach((z) => { RR.Interact.remove(z); z.destroy(); }); g.parts.forEach(({ img }) => img?.destroy()); });
+      P.gates.forEach((g) => { RR.Interact.remove(g.zone); g.zone.destroy(); g.parts.forEach(({ img }) => img?.destroy()); });
       P.group.clear(true, true);
       scene._passes = null;
     },
 
     update(scene, time) {
       const P = scene._passes, p = scene.player;
-      if (!P || !p?.active || time < P.at) return;
+      if (!P || !p?.active) return;
+      if (time > (P.zoneAt || 0)) {
+        P.zoneAt = time + 80;
+        for (const g of P.gates) {
+          if (Math.abs(g.x - p.x) > g.r + 60 || Math.abs(g.y - p.y) > g.r + 60) continue;
+          let bd = Infinity;
+          for (const q of g.parts) { const d = Math.hypot(q.wall.x - p.x, q.wall.y - p.y); if (d < bd) { bd = d; g.zone.x = q.wall.x; g.zone.y = q.wall.y; } }
+        }
+      }
+      if (time < P.at) return;
       P.at = time + 300;
       // on a land's own ground: it is open (fast travel, a return scroll, the console)
       const R = RR.Realm.get(RR.USE_DRAFTS), tx = Math.floor(p.x / T), ty = Math.floor(p.y / T), i = ty * RR.Realm.SIZE + tx;

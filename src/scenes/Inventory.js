@@ -105,6 +105,7 @@ RR.Screens = {
           u.teleport && 'Returns you to your last bonfire']).filter(Boolean).forEach((s) => small(s, C.goldHi));
         const pw = S.power(item);
         if (pw) { yy += 1; small(pw, R.color); }
+        RR.Enchant?.list(slotObj).forEach((e) => small(RR.Enchant.line(e), 0xc890ff));
         // armor set: how many are worn, and the next bonus (or the last, once all are lit)
         const si = RR.Sets?.info?.(item.id);
         if (si) {

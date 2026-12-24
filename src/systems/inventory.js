@@ -92,6 +92,7 @@ RR.Inventory = {
       if (af) (af.prefix ? pre : suf).push(af.name);
     });
     if (pre.length || suf.length) name = [...pre, base.name, ...suf].join(' ');
+    RR.Enchant?.addStats(slotObj, stats);
     const up = slotObj.up || 0;
     if (up) {
       Object.entries(this.upgradeStats(base, up)).forEach(([k, v]) => { stats[k] = Math.round(((stats[k] || 0) + v) * 1000) / 1000; });
@@ -127,6 +128,7 @@ RR.Inventory = {
     if (u.teleport) lines.push({ text: 'Returns you to your last bonfire', color: '#c8c0b4', kind: 'use' });
     if (it.legendary) lines.push({ text: 'Legendary power awakens when wielded', color: r.css, kind: 'effect' });
     if (it.set && RR.SETS?.[it.set]) lines.push({ text: `Set: ${RR.SETS[it.set].name}`, color: r.css, kind: 'set' });
+    RR.Enchant?.list(slotObj).forEach((e) => lines.push({ text: RR.Enchant.line(e), color: '#c890ff', kind: 'enchant' }));
     if (it.lore) lines.push({ text: it.lore, color: '#8a7f70', kind: 'lore', italic: true });
     if (slotObj.qty > 1) lines.push({ text: `x${slotObj.qty}`, color: '#8a8290', kind: 'qty' });
     const sv = this.sellValue(slotObj);

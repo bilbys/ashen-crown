@@ -462,6 +462,8 @@ Object.assign(D, {
     text: ['Forge is hot. Talk fast.', "Hammer's waiting. What do you need?", "Mind the sparks. They're the only warm thing left in this town."],
     choices: [
       { text: 'Show me your steel.', do: { shop: 'blacksmith' }, kind: 'shop' },
+      { text: 'Set crown-splinters in my gear.', if: () => RR.Inventory.count('crown_splinter') > 0 || RR.EQUIP_SLOTS.some((k) => RR.Inventory.equipment[k]?.ench), do: { shop: 'enchant' }, kind: 'shop' },
+      { text: 'What are these purple splinters?', if: () => RR.Inventory.count('crown_splinter') > 0, to: 'smith.splinters' },
       { text: "What's that broken blade on the wall?", if: avail('storms_edge'), to: 'smith.storm', kind: 'quest' },
       { text: 'About Stormbrand...', if: isA('storms_edge', 'active'), to: 'smith.storm_wait' },
       ...asks(SMITH_Q),
@@ -469,6 +471,7 @@ Object.assign(D, {
       farewell(),
     ],
   },
+  'smith.splinters': { text: 'Crown. The real one. Bits of it stand about the wilds like bad teeth, and the dead sit round them. Bring me what falls off and I will set it in your steel.', next: 'smith.hub' },
   'smith.storm': {
     text: 'Stormbrand, cracked in three. I can bind it again: two frost shards, two ember shards, a rune stone, and a storm\'s heart.',
     choices: [

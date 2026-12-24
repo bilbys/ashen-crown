@@ -11,6 +11,9 @@
 
 RR.Packs = {
   CHANCE: 0.6,    // of the lone spawns
+  JOB: 0.4,       // of the groups have one foe with a job among them
+  SHARE: 0.55,    // the XP, and the chance of loot, of a foe that is only there as a mate or in an ambush
+  share: (e) => (e && !e.elite && !e.hero && (e.opts?.mate || e.ambushed) ? RR.Packs.SHARE : 1),
   LONE: 6,        // tiles without another foe around: alone
   JOIN: 5,        // tiles between spawns that fight together anyway
   MAX: 6,
@@ -18,6 +21,7 @@ RR.Packs = {
   // front: walks straight in, others keep behind it. back: keeps the front between itself and you. flank: comes round the sides.
   // Everything else is `line`: walks in like the front, but does not count as cover while a front foe lives.
   ROLE: {
+    bone_pavise: 'front', barrow_piper: 'back', pitch_burner: 'back', net_caster: 'back', censer_bearer: 'back', pack_mother: 'line',
     blight_knight: 'front', glass_sentinel: 'front', slag_golem: 'front', anchor_husk: 'front', uw_brute: 'front', sky_golem: 'front', sky_warden: 'front', bog_slime: 'front',
     cultist: 'back', barrow_wight: 'back', chorister: 'back', uw_imp: 'back', uw_weeper: 'back', sky_harpy: 'back',
     wolf: 'flank', ghoul: 'flank', bat: 'flank', spider: 'flank', wraith: 'flank', ash_wraith: 'flank', pale_hound: 'flank', rime_dancer: 'flank', cinder_whelp: 'flank', uw_hound: 'flank',
@@ -27,6 +31,9 @@ RR.Packs = {
   // By leader: {w weight, tier (from this tier on), mates (in this order, as many as the group's size asks for)}
   RECIPES: {
     skeleton: [{ w: 3, mates: ['skeleton', 'skeleton', 'skeleton'] }, { w: 2, mates: ['skeleton', 'cultist', 'skeleton', 'skeleton'] }, { w: 1, tier: 2, mates: ['cultist', 'skeleton', 'ghoul', 'cultist'] }],
+    barrow_piper: [{ w: 1, mates: ['skeleton', 'skeleton', 'barrow_wight', 'skeleton'] }], pitch_burner: [{ w: 1, mates: ['skeleton', 'skeleton', 'wraith', 'skeleton'] }],
+    net_caster: [{ w: 1, mates: ['drowned_sailor', 'drowned_sailor', 'drowned_sailor'] }], bone_pavise: [{ w: 1, mates: ['skeleton', 'cultist', 'skeleton', 'skeleton'] }],
+    pack_mother: [{ w: 1, mates: ['wolf', 'wolf', 'wolf'] }], censer_bearer: [{ w: 1, mates: ['blight_knight', 'skeleton', 'cultist'] }],
     ghoul: [{ w: 3, mates: ['ghoul', 'ghoul', 'ghoul', 'ghoul'] }, { w: 1, mates: ['skeleton', 'ghoul', 'ghoul'] }],
     wolf: [{ w: 1, mates: ['wolf', 'wolf', 'wolf', 'wolf'] }],
     bat: [{ w: 1, mates: ['bat', 'bat', 'bat', 'bat'] }],
@@ -101,7 +108,9 @@ RR.Packs = {
     const tx = Math.floor(s.x / T), ty = Math.floor(s.y / T), r = (n) => this.hash(tx, ty, n);
     if (best <= this.LONE * T || r(0) >= this.CHANCE) return plan;
     const spots = this.spots(scene, s.x, s.y);
-    this.mates(rec.type, RR.tierAt(scene, s.x, s.y), 0, r).forEach((type, i) => { if (spots[i]) plan.mates.push({ type, x: spots[i].x, y: spots[i].y }); });
+    const mates = this.mates(rec.type, RR.tierAt(scene, s.x, s.y), 0, r), job = RR.JOB_FOES[RR.regionAt(s.x, s.y)];
+    if (job && mates.length && r(5) < this.JOB) mates[mates.length - 1] = job; // the land's own kind takes one place (enemies_jobs.js)
+    mates.forEach((type, i) => { if (spots[i]) plan.mates.push({ type, x: spots[i].x, y: spots[i].y }); });
     return plan;
   },
 

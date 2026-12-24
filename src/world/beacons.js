@@ -1,5 +1,5 @@
 // RR.Beacons (v1.4): light returns. Every land has a cold beacon beside its first bonfire. Win that land's great deed and
-// you may light it (E). A lit beacon changes its land for good:
+// its stronghold back (src/world/strongholds.js), and you may light it (E). A lit beacon changes its land for good:
 //   - the picture there turns a little warmer (src/world/atmosphere.js asks RR.Beacons.warm; the Weeping Fen keeps its look)
 //   - foes no longer gather within QUIET tiles of its roads (src/npcs/lampwright.js wraps RR.spawnFromRecord)
 //   - a lamp-keeper comes to tend it and sells travelling wares (npc 'lampwright')
@@ -30,12 +30,14 @@
     QUIET: 5, // tiles from a road that a lit beacon keeps clear of foes
     S: () => RR.ns('beacons', { lit: {} }),
     isLit(id) { return !!this.S().lit[id]; },
-    ready(id) { return !!RR.BEACONS[id] && test(RR.BEACONS[id].deed); },
+    deed(id) { return !!RR.BEACONS[id] && test(RR.BEACONS[id].deed); },
+    ready(id) { return this.deed(id) && RR.Strongholds.won(id); }, // the great deed, and the stronghold won back
+    need(id, x, y) { return this.deed(id) ? `${RR.STRONGHOLDS[id].place}, to the ${RR.Strongholds.where(id, x, y)}, is still held against you` : RR.BEACONS[id].need; },
     count() { return { lit: Object.keys(RR.BEACONS).filter((id) => this.isLit(id)).length, of: Object.keys(RR.BEACONS).length }; },
 
     // Where a land's beacon stands: beside its first bonfire in the open world. {x, y, fire} in pixels, or null.
     spot(scene, id) {
-      const fire = RR.Travel?.all?.().find((f) => f.scene === 'World' && f.region === id && !f.id.startsWith('camp:'));
+      const fire = RR.Travel?.all?.().find((f) => f.scene === 'World' && f.region === id && !/^(camp|outpost):/.test(f.id));
       if (!fire) return null;
       const free = (dx, dy) => { const t = scene.solids?.getTileAtWorldXY(fire.x + dx, fire.y + dy); return t && !t.collides ? { x: Math.floor((fire.x + dx) / T) * T + T / 2, y: Math.floor((fire.y + dy) / T) * T + T / 2 } : null; };
       const at = free(2 * T, 0) || free(-2 * T, 0) || free(0, 2 * T) || free(2 * T, 2 * T) || free(-2 * T, 2 * T) || free(0, -2 * T);
@@ -52,7 +54,7 @@
         const name = (RR.regions[id]?.name || id).replace(/^The /, 'the ');
         RR.bus.emit('toast', { text: `The beacon of ${name} burns. Its roads grow quiet, and a lamp-keeper will come.`, color: 0xffc24a, icon: 'ui/icon_quest' });
         RR.Progress?.addXp?.(60 + 40 * (RR.regions[id]?.tier || 1), 'beacon');
-        RR.Reputation?.add?.('hollowmere', 5);
+        RR.Rep?.add('hollowmere', 5);
         RR.Audio?.play?.('quest_note');
         if (b && scene) { RR.FX?.ring?.(scene, b.x, b.y - 26, { r0: 6, r1: 60, color: 0xffc24a, ms: 600 }); RR.FX?.burst?.(scene, b.x, b.y - 28, 'fx/spark', { count: 12, speed: 50, life: 600, tint: 0xffc24a }); }
       }
@@ -60,7 +62,7 @@
       RR.bus.emit('beacon:lit', { region: id });
       return true;
     },
-    douse(id) { delete this.S().lit[id]; this.stamp++; const s = RR.UIKit?.gameScene?.(); if (s?._beacons?.[id]) this.dress(s, s._beacons[id]); },
+    douse(id) { delete this.S().lit[id]; this.stamp++; RR.bus.emit('beacon:doused', { region: id }); const s = RR.UIKit?.gameScene?.(); if (s?._beacons?.[id]) this.dress(s, s._beacons[id]); },
 
     // Foes of the map (and the mates of their packs) that stand near a lit land's road leave, unless they are in a fight.
     // Each foe is looked at once per change of the beacons.
@@ -78,6 +80,7 @@
 
     // Is this spot kept clear by a lit beacon? (near a road of a land whose beacon burns)
     quietAt(px, py) {
+      if (RR.Strongholds.quietAt(px, py)) return true;
       const R = RR.Realm.get(RR.USE_DRAFTS), n = RR.Realm.SIZE, tx = Math.floor(px / T), ty = Math.floor(py / T), id = RR.Realm.ownerAt(tx, ty);
       if (!id || !this.isLit(id)) return false;
       const q = this.QUIET;
@@ -122,7 +125,7 @@
         RR.Interact.add(scene, zone, {
           range: 26, enabled: () => !this.isLit(id),
           label: () => (this.ready(id) ? 'Light the beacon' : 'Cold beacon'),
-          onUse: () => { if (this.ready(id)) this.light(id); else RR.worldMessage(scene, at.x, at.y - 40, `It will not catch yet. ${RR.BEACONS[id].need}.`, '#d8cdb4'); },
+          onUse: () => { if (this.ready(id)) this.light(id); else RR.worldMessage(scene, at.x, at.y - 40, `It will not catch yet. ${this.need(id, at.x, at.y)}.`, '#d8cdb4'); },
         });
         this.dress(scene, b);
       });

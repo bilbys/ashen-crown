@@ -66,7 +66,7 @@ RR.Player = class extends Phaser.Physics.Arcade.Sprite {
     scene.physics.add.existing(this);
     this.isPlayer = true;
     // Scenes are reused on restart: reset per-run combat bookkeeping (the player is created before map spawns).
-    Object.assign(scene, { _enemySpawns: [], _projectiles: [], _hazards: [], _decals: [], _dmgNums: [], _burstAlive: 0, _hitstop: null, _dying: false });
+    Object.assign(scene, { _enemySpawns: [], _foePlaces: null, _projectiles: [], _hazards: [], _decals: [], _dmgNums: [], _burstAlive: 0, _hitstop: null, _dying: false });
     RR.FX.endSlowmo(scene);
     this.fitFrame();
     this.setCollideWorldBounds(true);

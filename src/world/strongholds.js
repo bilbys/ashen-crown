@@ -1,7 +1,7 @@
 // RR.Strongholds (v1.4): one place in each land that its foes hold (RR.Wilds 'stronghold'), behind stakes and a war banner.
 //   held     guards stand there; tearing down the banner (E) starts a siege of three waves, the last led by the captain
 //   won      the ground is quiet, the fire ring lies cold. The land's beacon only catches once its stronghold is won.
-//   outpost  won and the beacon lit: a bonfire (rest, fast travel), tents, a settler who talks
+//   outpost  won and the beacon lit: a bonfire (rest, fast travel), tents, a settler who talks. It grows: src/systems/outposts.js
 //   RR.STRONGHOLDS[region] = {place, name, title, type, traits, lore}
 //   RR.Strongholds.state(id) 'held' | 'won' | 'outpost'  .won(id)  .siege(scene, id)  .win(id)  .lose(id)  .where(id, x, y) -> 'north-east'
 //   State: RR.ns('strongholds').won. Event: stronghold:won {region}.
@@ -84,10 +84,24 @@
       const fire = RR.spawners.bonfire(scene, { x: s.x, y: s.y, tx: s.tx, ty: s.ty, type: 'bonfire', ch: 'B' });
       if (fire) b.objs.push(fire);
       b.objs.push(RR.Lights.add(scene, { x: s.x, y: s.y - 4 }, { radius: 80, color: 0xff9a40, intensity: 0.9, flicker: 'fire' }));
-      NEAR.tents.forEach(([x, y], i) => put(i ? 'camp/tent_b' : 'camp/tent', x, y, [30, 10]));
+      const lv = RR.Outposts.level(id);
+      NEAR.tents.forEach(([x, y], i) => (i && lv > 1 ? put('camp/camp_outside', x + 0.2, y, [44, 14]) : put(i ? 'camp/tent_b' : 'camp/tent', x, y, [30, 10])));
       put('camp/banner', -1.6, -2, [6, 4]);
       const kind = Object.keys(RR.STRONGHOLDS).indexOf(id) % 2 ? 'settler_b' : 'settler_a';
       if (RR.NPCS[kind]) { const n = new RR.NPC(scene, s.x + 2 * T, s.y + T, kind); n.outpost = id; (scene.npcs = scene.npcs || []).push(n); b.objs.push(n); }
+      if (lv > 0) { // a post: the trader behind a stall
+        put('town/market_stall', -3, 2.2, [30, 8]);
+        put('town/barrel', -1.4, 2.2, [12, 6]);
+        const n = new RR.NPC(scene, s.x - 3 * T, s.y + 1.3 * T, 'outpost_trader');
+        scene.npcs.push(n); b.objs.push(n);
+      }
+      if (lv > 1) { // a hamlet: a hut for the second tent, a well, flowers, guards
+        put('town/well', 0.4, -3, [14, 8]);
+        put('town/planter', 1, -1.7);
+        const glow = { x: s.x + 3.9 * T, y: s.y - 2 * T };
+        b.objs.push(RR.Lights.add(scene, glow, { radius: 34, color: 0xffb860, intensity: 0.6, flicker: 'fire' }));
+        [-1.6, 1.6].forEach((x) => { const g = RR.spawnEnemy(scene, 'outpost_guard', s.x + x * T, s.y + 3.4 * T, { ally: true, noLoot: true, elite: false, tier: RR.regions[id]?.tier || 1 }); if (g) { g.outpost = id; b.objs.push(g); } });
+      }
     },
   };
 
@@ -116,6 +130,8 @@
     },
     shutdown(scene) { scene._strongholds = null; },
   });
+  // resting brings back guards who fell
+  RR.bus.on('bonfire:rest', ({ scene } = {}) => { for (const id in scene?._strongholds || {}) if (H.state(id) === 'outpost' && scene._strongholds[id].objs.some((o) => o.type === 'outpost_guard' && (o.dead || !o.active))) H.dress(scene, id); });
   RR.bus.on('beacon:lit', ({ region }) => H.redress(region));
   RR.bus.on('beacon:doused', ({ region }) => H.redress(region));
 })();

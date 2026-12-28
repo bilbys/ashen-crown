@@ -68,7 +68,8 @@ const K = RR.Sky = {
     // you may step off; foes may not
     const col = scene.physics.world.colliders.getActive().find((c) => c.object1 === p && c.object2 === scene.world.layer);
     if (col) col.processCallback = (pl, tile) => rows[tile.y]?.[tile.x] !== 'ѵ';
-    m.foes.forEach((f) => RR.mapSpawner(f.type)(scene, { ...f, ...at([f.tx, f.ty]) }));
+    scene._foePlaces = m.foes.map((f) => ({ ...f, ...at([f.tx, f.ty]) })); // all of them first: groups form where a foe stands alone (RR.Packs)
+    scene._foePlaces.forEach((f) => RR.mapSpawner(f.type)(scene, f));
     m.rods.forEach(([tx, ty]) => {
       const q = at([tx, ty]), s = scene.add.sprite(q.x, q.y + 6, 'sky/rod', 0).setOrigin(0.5, 1).setDepth(q.y + 6);
       L.rods.push({ ...q, s });
@@ -260,7 +261,7 @@ const K = RR.Sky = {
 
 // The three lands as dungeons. They are left by the stairs at the start, back to the light in Lantern Square.
 const land = (id, o) => {
-  RR.dungeons[id] = { tier: 4, exit: { region: K.BEAM.region, x: K.BEAM.tx, y: K.BEAM.ty + 1 }, get map() { return MAPS.get(id).map; }, ...o };
+  RR.dungeons[id] = { tier: 4, packs: { chance: 0.45, max: 4, lone: 4 }, exit: { region: K.BEAM.region, x: K.BEAM.tx, y: K.BEAM.ty + 1 }, get map() { return MAPS.get(id).map; }, ...o };
 };
 land('sky_isles', { name: 'The Hanging Isles', danger: 5, ambient: 'snow', darkness: 0.02, grade: { gain: [1.04, 1.03, 1], sat: 1.05 } });
 land('sky_citadel', { name: 'The Storm Citadel', danger: 5.5, ambient: 'snow', darkness: 0.1, grade: { gain: [1, 1, 1.04], sat: 1 } });

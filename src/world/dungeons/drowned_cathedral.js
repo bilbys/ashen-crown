@@ -11,6 +11,7 @@
 RR.dungeons.drowned_cathedral = {
   name: 'The Drowned Cathedral',
   tier: 4,
+  packs: { chance: 0.5, max: 3, lone: 3.5, job: 'net_caster' }, // foes in groups (RR.Packs.planFor)
   ambient: 'spore',
   darkness: 0.7,
   grade: { gain: [0.86, 1, 1.06], sat: 0.86 },

@@ -11,8 +11,8 @@
   const PAGE = { y: 31, h: 221, lx: 22, rx: 239, w: 219 };
   const LEFT = { x: 42, w: 180, y: 64, h: 168 };    // scrolling list
   const RIGHT = { x: 258, w: 180, y: 40, h: 182 };  // scrolling detail
-  const TAB_W = 72, TAB_STEP = 73; // ribbons sit side by side, centred on the book
-  const tabX = (i, n) => Math.round(GUT - (n * TAB_STEP - 1) / 2) + i * TAB_STEP;
+  const TAB_W = 72, TAB_STEP = 65; // ribbons lap over each other a little, centred on the book; the open one lies on top
+  const tabX = (i, n) => Math.round(GUT - ((n - 1) * TAB_STEP + TAB_W) / 2) + i * TAB_STEP;
   const FLIP_MS = 120;
 
   RR.QuestBookScene = RR.registerScene(class QuestBook extends Phaser.Scene {
@@ -113,7 +113,7 @@
             const g = this.add.graphics().fillStyle(FAINT, 1).fillRect(X + t.width + 4, y + 6, Math.max(0, W - t.width - 6 - (c.length ? c[0].width + 4 : 0)), 1);
             return [t, g, ...c];
           } });
-        } else if (['quest', 'lore', 'beast', 'fish', 'note'].includes(e.kind)) {
+        } else if (['quest', 'lore', 'beast', 'fish', 'note', 'land'].includes(e.kind)) {
           rows.push({ h: 12, sel: true, entry: e, draw: (y) => this.entryRow(e, X, y, W) });
         } else if (e.kind === 'empty') {
           rows.push({ h: 8, draw: () => [] });
@@ -189,12 +189,12 @@
         rows.push({ h: 6, draw: () => [] });
         d.facts.forEach(([k, v]) => this.wrap(v, 'body', W - 44).forEach((ln, i) => rows.push({ h: 11, draw: (y) => [...(i ? [] : [this.ink(X, y, k, { color: RED })]), this.ink(X + 44, y, ln)] })));
       }
-      if (d.kind !== 'quest') return rows;
+      if (d.kind !== 'quest' && d.kind !== 'land') return rows;
 
       const steps = d.steps || [];
       if (steps.length) {
         rows.push({ h: 6, draw: () => [] });
-        rows.push({ h: 13, draw: (y) => [this.ink(X, y, 'Objectives', { font: 'script', color: RED })] });
+        rows.push({ h: 13, draw: (y) => [this.ink(X, y, d.stepsTitle || 'Objectives', { font: 'script', color: RED })] });
         steps.forEach((s) => {
           const pw = s.progress ? K.textWidth(this, s.progress, 'body') + 4 : 0;
           this.wrap(s.text, 'body', W - 11 - pw).forEach((ln, i) => rows.push({ h: 10, draw: (y) => {

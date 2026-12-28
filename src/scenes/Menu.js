@@ -24,7 +24,7 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     this.logo = add(this.add.image(MX, 22, 'ui/logo').setOrigin(0.5, 0));
     this.press = add(K.text(this, MX, 186, 'PRESS ANY KEY', { color: C.bone, align: 'center', fx: 'outline', letterSpacing: 1 }));
     this.tweens.add({ targets: this.press, alpha: 0.25, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v1.4.0', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
+    add(K.text(this, RR.VIEW_W - 5, RR.VIEW_H - 10, 'v1.5.0', { font: 'small', color: C.muted, align: 'right', fx: 'outline' }));
     this.buildSeal(add);
     this.menuBox = null;
     this.settings = null;
@@ -187,16 +187,20 @@ RR.Menu = RR.registerScene(class extends Phaser.Scene {
     const K = RR.UIKit, C = K.colors, W = 456, H = 256, list = RR.Feats.list(), n = RR.Feats.count();
     this.menu.setActive(false);
     this.tweens.add({ targets: [this.menuBox, this.logo, this.glow], alpha: 0, duration: 120 });
-    const c = this.page = this.add.container(RR.VIEW_W / 2, RR.VIEW_H / 2), rows = Math.ceil(list.length / 3);
+    const c = this.page = this.add.container(RR.VIEW_W / 2, RR.VIEW_H / 2), rows = 9, per = rows * 2, pages = Math.ceil(list.length / per); // two columns of nine to a page
     c.add([K.panel(this, -W / 2, -H / 2, W, H), ...K.header(this, 0, -H / 2 + 8, 'FEATS')]);
-    list.forEach((f, i) => {
-      const x = -W / 2 + 12 + Math.floor(i / rows) * 146, y = -H / 2 + 33 + (i % rows) * 21;
-      c.add(this.add.image(x + 8, y + 8, f.earned ? 'growth/feat_medal' : 'growth/feat_locked'));
-      c.add(K.text(this, x + 20, y, f.name, { color: f.earned ? C.goldHi : C.muted }));
+    const sheets = Array.from({ length: pages }, (_, k) => c.add(this.add.container(0, 0).setVisible(!k)).last);
+    list.forEach((f, n0) => {
+      const i = n0 % per, on = sheets[Math.floor(n0 / per)];
+      const x = -W / 2 + 12 + Math.floor(i / rows) * 218, y = -H / 2 + 33 + (i % rows) * 21;
+      on.add(this.add.image(x + 8, y + 8, f.earned ? 'growth/feat_medal' : 'growth/feat_locked'));
+      on.add(K.text(this, x + 20, y, f.name, { color: f.earned ? C.goldHi : C.muted }));
       const more = !f.earned && f.need > 1 ? ` ${f.have}/${f.need}` : '';
-      c.add(K.text(this, x + 20, y + 10, f.text + more, { font: 'small', color: f.earned ? C.boneDim : 0x5b5864 }));
+      on.add(K.text(this, x + 20, y + 10, f.text + more, { font: 'small', color: f.earned ? C.boneDim : 0x5b5864 }));
     });
     c.add(K.button(this, -36, H / 2 - 24, 'Back', () => this.back(), { w: 72, h: 17 }));
+    let at = 0;
+    if (pages > 1) c.add(K.button(this, W / 2 - 84, H / 2 - 24, 'More', () => { at = (at + 1) % pages; sheets.forEach((s, k) => s.setVisible(k === at)); }, { w: 72, h: 17 }));
     this.hud.add(c);
     K.popIn(this, c);
   }

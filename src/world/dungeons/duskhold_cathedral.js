@@ -8,6 +8,7 @@ RR.dungeons.duskhold_cathedral = {
   ambient: 'ash',
   darkness: 0.84,
   tier: 3,
+  packs: { chance: 0.5, max: 3, lone: 3.5, job: 'bone_pavise' }, // foes in groups (RR.Packs.planFor)
   secrets: [
     { id: 'hidden_chantry', name: 'Hidden Chantry', tx: 6, ty: 11, loot: ['bonewright_chest'], gold: 150 },
     { id: 'bell_ossuary', name: 'Bell Ossuary', tx: 36, ty: 24, loot: ['bonewright_gloves'], gold: 90 },

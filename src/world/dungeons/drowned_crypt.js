@@ -9,6 +9,7 @@ RR.dungeons.drowned_crypt = {
   weather: 'fog',
   darkness: 0.88,
   tier: 2,
+  packs: { chance: 0.5, max: 3, lone: 3.5 }, // foes in groups (RR.Packs.planFor)
   secrets: [
     { id: 'flooded_ossuary', name: 'Flooded Ossuary', tx: 4, ty: 25, loot: ['fenwarden_helm'], gold: 60 },
     { id: 'drowned_reliquary', name: 'Drowned Reliquary', tx: 41, ty: 5, loot: ['fenwarden_boots'], gold: 45 },

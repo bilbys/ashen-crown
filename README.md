@@ -82,7 +82,7 @@ The crown is broken and the sun went out with it. Hollowmere is the last town wi
   </tr>
   <tr>
     <td align="center"><img src="assets/ui/icon_quest.png" width="28" alt=""></td>
-    <td><b>Lands to win back.</b> Every land has a stronghold to storm and a beacon to light, and then settlers, a fire and quiet roads. Look out for ambushes, chests in chains, twenty foes with names of their own, and the shards of the Broken Crown, whose splinters Brann can set into your gear.</td>
+    <td><b>Lands to win back.</b> Every land has a stronghold to storm and a beacon to light, and then settlers whose camp you can raise to a hamlet with a trader and guards. Below ground, marked rooms shut behind you until the last wave falls. The quest book keeps count of what each land still hides. Look out for ambushes, chests in chains, twenty foes with names of their own, and the shards of the Broken Crown, whose splinters Brann can set into your gear.</td>
   </tr>
   <tr>
     <td align="center"><img src="media/icons/card_warrior.png" width="62" alt=""></td>

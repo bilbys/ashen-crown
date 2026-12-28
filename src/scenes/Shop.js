@@ -233,9 +233,10 @@ RR.ShopScreen = RR.registerScene(class Shop extends Phaser.Scene {
       return;
     }
     if (inv.gold < e.price) { RR.bus.emit('ui:hover'); RR.bus.emit('toast', { text: 'Not enough gold', color: RR.UIKit.colors.danger }); return; }
-    const n = many && inv.stackMax(e.id) > 1 ? Math.max(1, Math.min(5, Math.floor(inv.gold / Math.max(1, e.price)), inv.room(e.id))) : 1;
+    const n = many && !e.limit && inv.stackMax(e.id) > 1 ? Math.max(1, Math.min(5, Math.floor(inv.gold / Math.max(1, e.price)), inv.room(e.id))) : 1;
     if (inv.buy(e.id, e.price, n)) {
       RR.bus.emit('ui:click');
+      if (e.limit) { e.limit -= n; e.onBuy?.(n); if (e.limit <= 0) this.wares = this.wares.filter((w) => w !== e); this.refresh(); } // a ware of which there are only a few
       this.flash(`Bought ${n > 1 ? n + ' ' : ''}${RR.ITEMS[e.id].name}`, -e.price * n);
     }
   }

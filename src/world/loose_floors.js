@@ -49,7 +49,7 @@
     create(scene) {
       scene._loose = null;
       if (!scene.isDungeon || NOT.test(scene.dungeonId) || !scene.textures.exists('dungeon/loose/cracks')) return;
-      scene._loose = L.spots(scene.dungeonId, scene.world.rows, scene.world.spawns || []).map((s) => ({
+      scene._loose = L.spots(scene.dungeonId, scene.world.rows, scene.world.spawns || []).filter((s) => !(RR.LockedRooms?.of(scene.dungeonId) || []).some((id) => { const q = RR.LockedRooms.spot(id); return Math.hypot(q.x - s.x, q.y - s.y) < RR.LockedRooms.LIST[id].r + 20; })).map((s) => ({
         ...s, state: 'firm', img: scene.add.image(s.x, s.y, 'dungeon/loose/cracks').setDepth(3), hole: scene.add.image(s.x, s.y, 'dungeon/loose/hole').setDepth(3).setVisible(false) }));
       scene._firm = { x: scene.player.x, y: scene.player.y }; scene._firmAt = 0;
     },

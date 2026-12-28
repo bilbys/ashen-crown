@@ -30,6 +30,16 @@ RR.FEATS = {
   wealthy:       { name: 'Dragon\'s Share', text: 'Carry 2000 gold at once.' },
   spells_200:    { name: 'Well-Worn Words', text: 'Cast 200 spells.', stat: 'spells', need: 200 },
   old_friend:    { name: 'Old Friend of the Ash', text: 'Die 10 times.', stat: 'deaths', need: 10 },
+  // v1.5: read from the save (peaks below), so what was done before counts
+  first_hold:    { name: 'Won Back', text: 'Win a stronghold.', stat: 'holds', need: 1 },
+  all_holds:     { name: 'No Banner Left', text: 'Win all ten strongholds.', stat: 'holds', need: 10 },
+  all_beacons:   { name: 'The Lantern Road', text: 'Light every beacon.', stat: 'beacons', need: 10 },
+  first_hamlet:  { name: 'Somebody\'s Home', text: 'Raise an outpost to a hamlet.', stat: 'hamlets', need: 1 },
+  named_10:      { name: 'Known by Name', text: 'Slay 10 named foes.', stat: 'named', need: 10 },
+  named_20:      { name: 'Nobody Left to Name', text: 'Slay all 20 named foes.', stat: 'named', need: 20 },
+  hunter:        { name: 'Struck from the Ledger', text: 'Slay a cult hunter for good.', stat: 'hunters', need: 1 },
+  all_shards:    { name: 'Clear Skies', text: 'Break every crown-shard.', stat: 'shards', need: 27 },
+  all_rooms:     { name: 'The Door Opens Again', text: 'Win every marked room.', stat: 'rooms', need: 10 },
 };
 
 RR.Feats = {
@@ -62,6 +72,8 @@ RR.Feats = {
     Object.entries(RR.FEATS).forEach(([id, f]) => { if (f.stat === stat && v >= f.need) this.earn(id); });
     this.storeSoon();
   },
+  // The most ever reached in one journey, for things a save counts by itself.
+  peak(stat, v) { const have = this.s.stats[stat] || 0; if (v > have) this.bump(stat, v - have); },
   list() {
     return Object.entries(RR.FEATS).map(([id, f]) => ({ id, name: f.name, text: f.text, earned: this.has(id), need: f.need || 0, have: f.need ? Math.min(f.need, this.s.stats[f.stat] || 0) : 0 }));
   },
@@ -110,5 +122,11 @@ RR.Feats = {
   on('gold:changed', (e) => { if (e?.gold >= 2000) F.earn('wealthy'); });
   on('spell:cast', () => F.bump('spells'));
   on('player:died', () => F.bump('deaths'));
+  const wins = () => {
+    const n = (o) => Object.values(o).filter(Boolean).length;
+    F.peak('holds', n(RR.Strongholds.S().won)); F.peak('beacons', RR.Beacons.count().lit); F.peak('hamlets', Object.keys(RR.OUTPOSTS).filter((id) => RR.Outposts.level(id) >= RR.Outposts.MAX).length);
+    F.peak('named', Object.keys(RR.HEROES).filter((id) => RR.Heroes.slain(id)).length); F.peak('hunters', RR.Nemesis.S().i); F.peak('shards', n(RR.Shards.S().broken)); F.peak('rooms', RR.LockedRooms.count().won);
+  };
+  ['game:loaded', 'stronghold:won', 'beacon:lit', 'outpost:grown', 'hero:slain', 'nemesis:slain', 'shard:broken', 'room:won'].forEach((ev) => on(ev, wins));
   window.addEventListener('pagehide', () => { if (F._s) F.store(); });
 })();

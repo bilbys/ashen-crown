@@ -82,7 +82,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 | Mending | heals the foes around it | kill it first |
 | Chained | a burning chain runs to a mate | do not stand between them |
 
-14. **Deal with the one who has a job.** Six lands have a foe that makes its group harder until you stop it:
+14. **Deal with the one who has a job.** Nine lands have a foe that makes its group harder until you stop it:
 
 | Foe | Land | What it does | What to do |
 |---|---|---|---|
@@ -92,6 +92,9 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 | Pavise-bearer | Bone Fields | a bone wall that stops blows from the front | go round it, or strike heavy |
 | Pack-mother | Frostfang Peaks | calls wolves and drives them on | strike her while she howls |
 | Censer-bearer | Blackspire | foes in its smoke take half damage | kill it, and the smoke is gone |
+| Rime-weaver | The Pale Wood | wraps one of the others in ice, which stops most of the harm | break the ice with a heavy blow or fire, or kill the weaver |
+| Glass-caller | The Hollow Sea | raises two mirages of another foe | strike the caller, and they vanish |
+| Bellows-thrall | The Wyrmspine | stokes another foe until its blows burn | kill it, and the fire goes out |
 
 > **Tip:** Burning, frost, poison and bleeding all work on foes, and on you. Fire slowly burns, frost slows or freezes, poison wears you down, and bleeding hurts more when you move.
 
@@ -238,6 +241,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    1. **Storm the stronghold.** Each land has one place its foes hold, behind stakes and a war banner. Tear the banner down (E) and beat three waves; a captain leads the last.
    2. **Light the beacon.** By the first bonfire of each land stands a cold beacon. It catches once you have won the stronghold and done the land's great deed (its boss, its blade or its first errand). Press E at a cold one to hear what is missing. Then the land grows warmer, foes keep off its roads, and a lamp-keeper comes to sell you supplies.
    3. **Visit the outpost.** With the beacon lit, settlers move into the stronghold. Its bonfire is a new place to rest and travel to.
+   4. **Help it grow.** Ask the settler what the place needs. First they want a few materials of their land; hand them over and the camp becomes a **post** with a trader. Then they want the land made safer (foes slain, its named foes dead or its crown-shards broken), and it becomes a **hamlet**: two guards who fight whatever comes near, better wares, and one crown-splinter for sale after each rest.
 6. **Open the Atlas with M.** Drag to pan and use the wheel to zoom. Places you have visited get their names. Your standing with each faction is shown in a panel at the top left; hover a faction for its notes (the note opens beside the panel), and **H** hides it.
 7. **Maps of other places.** Inside a building, a dungeon or another realm, **M** opens a map of that place instead, drawn on the same burnt parchment as the Atlas, with the place's name across the top. Buildings are shown whole; dungeons and realms are charted as you walk them, and the map remembers what you have seen. It marks you, the way out, bonfires, bosses still alive and the people there by name. Drag, the wheel or WASD move around it.
 8. **Follow the red dashed line.** It leads along the roads to your tracked quest. If the way crosses water, it leads to the ferry.
@@ -263,7 +267,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ## Part 9: Quests and the Story
 
-1. **Open the quest book with J (or L).** It has the main story, side quests, lore and the bestiary.
+1. **Open the quest book with J (or L).** It has the main story, side quests, the lands, lore, the bestiary and your catches.
 2. **Track one quest at a time.** Pick it in the quest book (Enter or Space). Its next step shows in the top right, and the Atlas draws the way.
 3. **Talk to people.** Press E near anyone with something to say. Use the arrow keys or W/S to choose an answer, and E, Space or Enter to pick it. Hold E to show a line in full straight away.
 4. **Follow the story:**
@@ -273,8 +277,9 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
    - **Act IV:** the Pale Wood and the Hollow Sea first, then the Wyrmspine and the Drowned City, and what to do with the Crown itself. Your choice decides the ending.
    - **Act V, the Underworld:** see [Part 15](#part-15-the-underworld).
    - **Act VI, the Empyrean:** see [Part 15b](#part-15b-the-empyrean).
-5. **Do side quests.** Every region has its own, and they pay in gold, gear, standing and companions. Most are small stories rather than errands: a grave someone opens every night, a scarred wolf the hunters say cannot die, a hunter's partner who walks the ice after dark. Many end in a named foe that only appears while the quest is open, and the quest line on the screen leads you to it.
-6. **Listen at Old Nettle's shelf.** Once the first act is over, ask Nettle about the whispering jar. Her errands lead somewhere darker than her potions, and the last of them is done at night, standing in the green circle in her back room. Bring your best gear, and do not expect to come back the same way you went in.
+5. **Look at the Lands page.** The grey-green ribbon lists every land you have walked and counts what is left there: stronghold, beacon, outpost, named foes, crown-shards, cursed chests, ambushes, sights and marked rooms. It says how many, never where.
+6. **Do side quests.** Every region has its own, and they pay in gold, gear, standing and companions. Most are small stories rather than errands: a grave someone opens every night, a scarred wolf the hunters say cannot die, a hunter's partner who walks the ice after dark. Many end in a named foe that only appears while the quest is open, and the quest line on the screen leads you to it.
+7. **Listen at Old Nettle's shelf.** Once the first act is over, ask Nettle about the whispering jar. Her errands lead somewhere darker than her potions, and the last of them is done at night, standing in the green circle in her back room. Bring your best gear, and do not expect to come back the same way you went in.
 
 ---
 
@@ -344,7 +349,9 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 1. **Find the dungeons.** The Drowned Crypt, Duskhold Cathedral, the Ice Palace, the Lava Forge, the Drowned Cathedral, Blackspire Keep and the Hollow Throne each have their own foes, traps and boss.
 2. **Rest when you can.** Many dungeons have a bonfire inside. Rest there, or a death sends you back to the entrance.
 3. **Watch for cracked floors.** They shake when you step on them and then fall away. Roll across, or walk on without stopping. If you fall you climb out again, hurt. Common foes do not, so lead them over.
-4. **Try the Endless Crypt.** It is entered from the Buried Court in the Hollow Sea, and every run is different:
+4. **Expect groups.** Foes below ground, in the Underworld and in the Empyrean walk in groups too, smaller than those outdoors. Fight them from a doorway.
+5. **Step on a red mark when you are ready.** Most dungeons have one marked room, and the Underworld and the Empyrean have two each. Once the room is clear and you stand on the mark, the ways out shut and three waves come; an elite leads the last. Win for a chest and a crown-splinter. Each is won once. If you fall, it waits for you.
+6. **Try the Endless Crypt.** It is entered from the Buried Court in the Hollow Sea, and every run is different:
    1. Go down floor by floor. Every fifth floor, the Crypt Warden blocks the stairs.
    2. One marked elite on each ordinary floor carries a grave seal. The reliquaries on floors 5 and 10 take these seals and hold set pieces.
    3. Leave by any stairs to keep everything. Dying ends the run, but you keep the loot.
@@ -389,7 +396,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 1. **Keep playing.** After the ending you can roam freely, finish side quests, hunt sets and find secrets.
 2. **Start New Game+.** From the title screen, start the story again with your level, skills and gear. Foes are tougher, and some bosses learn new attacks.
-3. **Chase the feats.** 27 achievements are kept across every game.
+3. **Chase the feats.** 37 achievements are kept across every game. Those for strongholds, beacons, named foes, shards and marked rooms also count what an older save has already done.
 
 ---
 
@@ -414,7 +421,7 @@ Ashen Crown is a dark fantasy action RPG. You wake in the last lit town of a bur
 
 ## Part 19: Compendium
 
-**In numbers:** 273 items (53 of them legendary), 45 kinds of foe, 20 named ones, 17 bosses, 70 quests, 33 recipes, 22 enchantments, 72 pages of lore and 10 shops.
+**In numbers:** 273 items (53 of them legendary), 46 kinds of foe, 20 named ones, 17 bosses, 70 quests, 33 recipes, 22 enchantments, 72 pages of lore and 12 shops.
 
 ### The lands and how dangerous they are
 

@@ -7,6 +7,7 @@
 RR.dungeons.lava_forge = {
   name: 'The Lava Forge',
   tier: 4,
+  packs: { chance: 0.5, max: 3, lone: 3.5, job: 'bellows_thrall' }, // foes in groups (RR.Packs.planFor)
   ambient: 'ember',
   darkness: 0.72,
   grade: { gain: [1.1, 0.94, 0.9], sat: 0.95 },

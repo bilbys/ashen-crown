@@ -73,7 +73,8 @@ const U = RR.Under = {
     if (!scene.isDungeon || !this.isLand(scene.dungeonId)) return;
     const m = MAPS.get(ID), at = ([tx, ty]) => ({ x: tx * T + 8, y: ty * T + 8 });
     const L = scene._under = { id: ID, wards: [], vents: [], keepers: null, mourners: null, gates: [], nextReap: 0, bar: null };
-    m.foes.forEach((f) => RR.mapSpawner(f.type)(scene, { ...f, ...at([f.tx, f.ty]) })); // dead bosses stay dead, the rest come back at a bonfire
+    scene._foePlaces = m.foes.map((f) => ({ ...f, ...at([f.tx, f.ty]) })); // all of them first: groups form where a foe stands alone (RR.Packs)
+    scene._foePlaces.forEach((f) => RR.mapSpawner(f.type)(scene, f)); // dead bosses stay dead, the rest come back at a bonfire
     m.vents.forEach((v, i) => {
       const p = at(v), s = scene.add.sprite(p.x, p.y, 'under/vent', 0).setDepth(1);
       s.noShadow = true;
@@ -322,7 +323,7 @@ const U = RR.Under = {
 // The land is painted in chunks round the player (chunked: true, src/world/dungeon_dressing.js), each biome with its own sheets.
 const EXIT = { region: U.PORTAL.region, x: U.PORTAL.tx, y: U.PORTAL.ty + 1 };
 RR.dungeons[ID] = {
-  name: 'The Underworld', tier: 4, danger: 4.25, exit: EXIT, lava: true, chunked: true, theme: 'uw_shelf', ambient: 'ember', darkness: 0.62,
+  name: 'The Underworld', tier: 4, danger: 4.25, exit: EXIT, lava: true, chunked: true, packs: { chance: 0.5, max: 4, lone: 5 }, theme: 'uw_shelf', ambient: 'ember', darkness: 0.62,
   get map() { return MAPS.get(ID).map; },
   sheetAt: (x, y) => MAPS.biomeAt(ID, x, y, 5), // a ragged seam where two biomes meet
   biomeAt: (tx) => MAPS.biomeAt(ID, tx),

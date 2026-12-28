@@ -1,5 +1,6 @@
-// RR.Packs: foes that live and fight in groups. Only in the open world: dungeons, bosses, summons, allies and trial waves
-// come through RR.spawnEnemy and never join a pack (use RR.Packs.make to opt some in).
+// RR.Packs: foes that live and fight in groups: in the open world, and (v1.5) in the dungeons and lands that say so with
+// `packs: {chance, max, lone, job}` in RR.dungeons. Bosses, summons, allies and trial waves come through RR.spawnEnemy and never
+// join a pack (use RR.Packs.make to opt some in). RR.Packs.DEEP = false turns the ones below and above off (console).
 //   planFor(scene, rec)   who stands with a map spawn: a hash of its place decides, so it is the same after every rest.
 //                         A lone spawn often gets mates; spawns that already stand close together fight as one group.
 //   settle(scene, e, plan)      places the mates and forms the pack
@@ -15,13 +16,16 @@ RR.Packs = {
   SHARE: 0.55,    // the XP, and the chance of loot, of a foe that is only there as a mate or in an ambush
   share: (e) => (e && !e.elite && !e.hero && (e.opts?.mate || e.ambushed) ? RR.Packs.SHARE : 1),
   LONE: 6,        // tiles without another foe around: alone
+  DEEP: true,
+  CLEAR: 7,       // tiles kept free of mates round a bonfire and a boss (dungeons)
+  DOOR: 12,       // and round the way in: nobody new comes for a hero who has just arrived
   JOIN: 5,        // tiles between spawns that fight together anyway
   MAX: 6,
   STRIKERS: 2,
   // front: walks straight in, others keep behind it. back: keeps the front between itself and you. flank: comes round the sides.
   // Everything else is `line`: walks in like the front, but does not count as cover while a front foe lives.
   ROLE: {
-    bone_pavise: 'front', barrow_piper: 'back', pitch_burner: 'back', net_caster: 'back', censer_bearer: 'back', pack_mother: 'line',
+    bone_pavise: 'front', barrow_piper: 'back', pitch_burner: 'back', net_caster: 'back', censer_bearer: 'back', pack_mother: 'line', rime_weaver: 'back', glass_caller: 'back', bellows_thrall: 'back',
     blight_knight: 'front', glass_sentinel: 'front', slag_golem: 'front', anchor_husk: 'front', uw_brute: 'front', sky_golem: 'front', sky_warden: 'front', bog_slime: 'front',
     cultist: 'back', barrow_wight: 'back', chorister: 'back', uw_imp: 'back', uw_weeper: 'back', sky_harpy: 'back',
     wolf: 'flank', ghoul: 'flank', bat: 'flank', spider: 'flank', wraith: 'flank', ash_wraith: 'flank', pale_hound: 'flank', rime_dancer: 'flank', cinder_whelp: 'flank', uw_hound: 'flank',
@@ -34,6 +38,7 @@ RR.Packs = {
     barrow_piper: [{ w: 1, mates: ['skeleton', 'skeleton', 'barrow_wight', 'skeleton'] }], pitch_burner: [{ w: 1, mates: ['skeleton', 'skeleton', 'wraith', 'skeleton'] }],
     net_caster: [{ w: 1, mates: ['drowned_sailor', 'drowned_sailor', 'drowned_sailor'] }], bone_pavise: [{ w: 1, mates: ['skeleton', 'cultist', 'skeleton', 'skeleton'] }],
     pack_mother: [{ w: 1, mates: ['wolf', 'wolf', 'wolf'] }], censer_bearer: [{ w: 1, mates: ['blight_knight', 'skeleton', 'cultist'] }],
+    rime_weaver: [{ w: 1, mates: ['rime_dancer', 'rime_dancer', 'pale_hound'] }], glass_caller: [{ w: 1, mates: ['sand_husk', 'sand_husk', 'sand_husk'] }], bellows_thrall: [{ w: 1, mates: ['cinder_whelp', 'forge_thrall', 'cinder_whelp'] }],
     ghoul: [{ w: 3, mates: ['ghoul', 'ghoul', 'ghoul', 'ghoul'] }, { w: 1, mates: ['skeleton', 'ghoul', 'ghoul'] }],
     wolf: [{ w: 1, mates: ['wolf', 'wolf', 'wolf', 'wolf'] }],
     bat: [{ w: 1, mates: ['bat', 'bat', 'bat', 'bat'] }],
@@ -98,20 +103,29 @@ RR.Packs = {
   // Null: no groups here. Else {mates: [{type, x, y}], near (other map foes stand close)}. Worked out once per record.
   planFor(scene, rec) {
     const def = RR.ENEMY_TYPES[rec.type];
-    if (!def || def.boss || scene.scene.key !== 'World' || scene.dungeonId || !scene.world?.spawns) return null;
+    const deep = scene.dungeonId ? this.DEEP && RR.dungeons[scene.dungeonId]?.packs : null; // {chance, max, lone, job}
+    if (!def || def.boss || !scene.world?.spawns || (scene.dungeonId ? !deep || !this.RECIPES[rec.type] : scene.scene.key !== 'World')) return null;
     if (rec.plan) return rec.plan;
     const T = RR.TILE, s = rec.s, all = scene._foeSpawns = scene._foeSpawns?.of === scene.world ? scene._foeSpawns
-      : Object.assign(scene.world.spawns.filter((o) => RR.ENEMY_TYPES[o.type]), { of: scene.world });
+      : Object.assign([...scene.world.spawns, ...(scene._foePlaces || [])].filter((o) => RR.ENEMY_TYPES[o.type]), { of: scene.world });
     let best = Infinity;
-    for (const o of all) if (o !== s) { const d = Math.hypot(o.x - s.x, o.y - s.y); if (d < best) best = d; }
+    for (const o of all) if (o !== s && (o.x !== s.x || o.y !== s.y)) { const d = Math.hypot(o.x - s.x, o.y - s.y); if (d < best) best = d; }
     const plan = rec.plan = { mates: [], near: best <= this.JOIN * T };
     const tx = Math.floor(s.x / T), ty = Math.floor(s.y / T), r = (n) => this.hash(tx, ty, n);
-    if (best <= this.LONE * T || r(0) >= this.CHANCE) return plan;
+    if (best <= (deep?.lone ?? this.LONE) * T || r(0) >= (deep?.chance ?? this.CHANCE)) return plan;
+    if (deep && this.quietSpot(scene, s)) return plan;
     const spots = this.spots(scene, s.x, s.y);
-    const mates = this.mates(rec.type, RR.tierAt(scene, s.x, s.y), 0, r), job = RR.JOB_FOES[RR.regionAt(s.x, s.y)];
+    const mates = this.mates(rec.type, RR.tierAt(scene, s.x, s.y), 0, r), job = deep ? deep.job : RR.JOB_FOES[RR.regionAt(s.x, s.y)];
+    if (deep) mates.length = Math.min(mates.length, (deep.max || 3) - 1);
     if (job && mates.length && r(5) < this.JOB) mates[mates.length - 1] = job; // the land's own kind takes one place (enemies_jobs.js)
     mates.forEach((type, i) => { if (spots[i]) plan.mates.push({ type, x: spots[i].x, y: spots[i].y }); });
     return plan;
+  },
+
+  // Below and above: no groups by the way in, at a fire or in a boss's hall.
+  quietSpot(scene, s) {
+    const T = RR.TILE, list = [...scene.world.spawns, ...(scene._foePlaces || [])];
+    return list.some((o) => (o.type === 'dungeon_exit' || o.type === 'bonfire' || RR.ENEMY_TYPES[o.type]?.boss) && Math.hypot(o.x - s.x, o.y - s.y) < (o.type === 'dungeon_exit' ? this.DOOR : this.CLEAR) * T);
   },
 
   settle(scene, e, plan) {

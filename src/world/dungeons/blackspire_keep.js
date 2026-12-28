@@ -8,6 +8,7 @@
 RR.dungeons.blackspire_keep = {
   name: 'Blackspire Keep',
   tier: 4,
+  packs: { chance: 0.5, max: 3, lone: 3.5, job: 'censer_bearer' }, // foes in groups (RR.Packs.planFor)
   ambient: 'ember',
   darkness: 0.9,
   windows: true,

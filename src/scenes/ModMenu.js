@@ -131,6 +131,7 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
       ] },
       { label: 'Which foe carries the trait', hint: () => name(this.traitType || 'skeleton'), sub: () => Object.entries(RR.ENEMY_TYPES).filter(([, d]) => !d.boss && d.name).sort((a, b) => (a[1].name < b[1].name ? -1 : 1))
         .map(([id, d]) => ({ label: d.name, run: () => { this.traitType = id; A.say(`Traits go on: ${d.name}`); }, hint: () => (id === (this.traitType || 'skeleton') ? 'Chosen' : '') })) },
+      { label: 'Groups below and above', hint: () => (RR.Packs.DEEP ? 'On' : 'Off') + ' (rest or reload the area)', run: () => { RR.Packs.DEEP = !RR.Packs.DEEP; } },
       { label: 'Lone foes that become groups', hint: () => `${Math.round(RR.Packs.CHANCE * 100)}% (rest or reload the area)`, change: (d) => { const v = [0, 0.3, 0.6, 1]; RR.Packs.CHANCE = v[(v.indexOf(RR.Packs.CHANCE) + d + v.length) % v.length]; } },
       { label: 'Chance of an elite', hint: () => `${Math.round((RR.ELITE_CHANCE ?? 0.08) * 100)}%`, change: (d) => { const v = [0, 0.08, 0.25, 1]; RR.ELITE_CHANCE = v[(Math.max(0, v.indexOf(RR.ELITE_CHANCE ?? 0.08)) + d + v.length) % v.length]; } },
     ];
@@ -207,6 +208,18 @@ RR.ModMenu = RR.registerScene(class ModMenu extends Phaser.Scene {
         ...Object.keys(RR.STRONGHOLDS).map((id) => ({ label: RR.STRONGHOLDS[id].place, hint: () => `${RR.regions[id].name}: ${RR.Strongholds.state(id)}`, run: () => { if (RR.Strongholds.won(id)) RR.Strongholds.lose(id); else RR.Strongholds.win(id, true); } })),
         { label: 'Go to a stronghold', sub: () => Object.keys(RR.STRONGHOLDS).map((id) => ({ label: RR.STRONGHOLDS[id].place, run: () => { const q = RR.Strongholds.spot(id); if (q && A.scene().scene.key === 'World') A.scene().player.body.reset(q.x, q.y + 24); } })) },
       ] },
+      { label: 'Outposts', hint: () => `${Object.keys(RR.OUTPOSTS).filter((id) => RR.Strongholds.state(id) === 'outpost').length} settled`, sub: () => [
+        { label: 'Settle every outpost', hint: 'Strongholds won, beacons lit', run: () => Object.keys(RR.OUTPOSTS).forEach((id) => { RR.Strongholds.win(id, true); RR.Beacons.light(id, true); }) },
+        ...Object.keys(RR.OUTPOSTS).map((id) => ({ label: RR.STRONGHOLDS[id].place, hint: () => (RR.Strongholds.state(id) === 'outpost' ? `A ${RR.Outposts.NAMES[RR.Outposts.level(id)]}: Enter or arrows change it` : 'Not settled yet'),
+          run: () => RR.Outposts.setLevel(id, (RR.Outposts.level(id) + 1) % 3), change: (d) => RR.Outposts.setLevel(id, RR.Outposts.level(id) + d) })),
+      ] },
+      { label: 'Marked rooms', hint: () => { const c = RR.LockedRooms.count(); return `${c.won} of ${c.of} won`; }, sub: () => [
+        { label: 'Win them all', run: () => Object.keys(RR.LockedRooms.LIST).forEach((id) => { RR.LockedRooms.S().won[id] = true; if (A.scene()._rooms) RR.LockedRooms.mark(A.scene(), id); }) },
+        { label: 'Mark them all again', run: () => Object.keys(RR.LockedRooms.LIST).forEach((id) => RR.LockedRooms.reset(id)) },
+        { label: 'Go to a marked room', sub: () => Object.entries(RR.LockedRooms.LIST).map(([id, d]) => ({ label: `${RR.dungeons[d.place].name}: ${d.title}`, hint: () => (A.scene().dungeonId === d.place ? 'Stand beside it' : 'Go to the place first, then again'),
+          run: () => { const p = RR.LockedRooms.spot(id); if (A.scene().dungeonId === d.place) A.scene().player.body.reset(p.x, p.y + 44); else act.toDungeon(d.place); } })) },
+      ] },
+      { label: 'Feats', hint: () => { const c = RR.Feats.count(); return `${c.have} of ${c.need}`; }, sub: () => Object.entries(RR.FEATS).map(([id, f]) => ({ label: f.name, hint: () => (RR.Feats.has(id) ? 'Earned' : f.text), run: () => RR.Feats.earn(id) })) },
       { label: 'Beacons of the lands', hint: () => { const c = RR.Beacons.count(); return `${c.lit} of ${c.of} burn`; }, sub: () => [
         { label: 'Light every beacon', run: () => Object.keys(RR.BEACONS).forEach((id) => RR.Beacons.light(id, true)) },
         { label: 'Douse every beacon', run: () => Object.keys(RR.BEACONS).forEach((id) => RR.Beacons.douse(id)) },

@@ -11,6 +11,7 @@
     { id: 'main', label: 'Main Story', ribbon: 'questbook/ribbon_red' },
     { id: 'side', label: 'Side Quests', ribbon: 'questbook/ribbon_green' },
     { id: 'done', label: 'Completed', ribbon: 'questbook/ribbon_gold' },
+    { id: 'lands', label: 'Lands', ribbon: 'questbook/ribbon_ash' }, // v1.5: what is left in each land
     { id: 'lore', label: 'Lore', ribbon: 'questbook/ribbon_blue' },
     { id: 'beasts', label: 'Bestiary', ribbon: 'codex/ribbon_violet' },
     { id: 'fish', label: 'Angling', ribbon: 'codex/ribbon_teal' },
@@ -42,6 +43,7 @@
 
     entries(tab) {
       if (tab === 'lore') return this.loreEntries();
+      if (tab === 'lands') return this.landEntries();
       if (tab === 'beasts') return this.beastEntries();
       if (tab === 'fish') return this.fishEntries();
       const qs = this.quests();
@@ -84,6 +86,51 @@
         });
       });
       return rows;
+    },
+
+    // ---- Lands (v1.5): counts of what is done and what is left, never where. Everything is read from the systems' own state.
+    // The two realms are known once entered.
+    REALMS: { under: { name: 'The Underworld', tier: 4, has: (id) => id.startsWith('uw_') }, sky: { name: 'The Empyrean', tier: 4, has: (id) => id.startsWith('sky_') } },
+    landsOf() {
+      const seen = RR.state.atlas?.visited || {}, deep = Object.keys(RR.Quests?.S?.().seen?.dungeons || {}), on = (has) => deep.some(has);
+      const lands = [...RR.Wilds.LANDS, 'drowned_city'].filter((id) => RR.regions[id]).map((id) => ({ id, name: RR.regions[id].name, known: !!seen[id] }));
+      return [...lands, ...Object.entries(this.REALMS).map(([id, d]) => ({ id, name: d.name, known: on(d.has) }))];
+    },
+    roomsOf(id) {
+      const real = this.REALMS[id], L = RR.LockedRooms.LIST;
+      return Object.keys(L).filter((r) => (real ? real.has(L[r].place) : !Object.values(this.REALMS).some((q) => q.has(L[r].place)) && RR.dungeons[L[r].place].exit?.region === id));
+    },
+    // [{text, done, have, need}] for one land
+    landSteps(id) {
+      const out = [], add = (text, have, need) => { if (need) out.push({ text, have, need, done: have >= need, progress: need > 1 ? `${have}/${need}` : '' }); };
+      const wild = (key, won) => { const l = RR.Wilds.spots(key).filter((s) => s.region === id); return [l.filter((s) => won(s.id)).length, l.length]; };
+      if (RR.STRONGHOLDS[id]) add(`Win back ${RR.STRONGHOLDS[id].place}`, RR.Strongholds.won(id) ? 1 : 0, 1);
+      if (RR.BEACONS[id]) add('Light the beacon', RR.Beacons.isLit(id) ? 1 : 0, 1);
+      if (RR.OUTPOSTS[id] && RR.Strongholds.state(id) === 'outpost') add('Raise the outpost', RR.Outposts.level(id), RR.Outposts.MAX);
+      if (RR.Wilds.LANDS.includes(id)) {
+        add('Named foes slain', ...((l) => [l.filter((h) => RR.Heroes.slain(h.id)).length, l.length])(Object.values(RR.HEROES).filter((h) => h.region === id)));
+        add('Crown-shards broken', ...wild('shard', (k) => RR.Shards.S().broken[k]));
+        add('Cursed chests opened', ...wild('cursed', (k) => RR.Cursed.S().open[k]));
+        add('Ambushes beaten', ...wild('ambush', (k) => RR.Ambush.S().sprung[k]));
+        add('Old sights found', ...wild('sight', (k) => RR.Wayside.S().seen[k]));
+      }
+      const rooms = this.roomsOf(id);
+      add('Marked rooms won below ground', rooms.filter((r) => RR.LockedRooms.won(r)).length, id === 'sky' ? 0 : rooms.length);
+      if (id === 'sky') add('Marked rooms won', rooms.filter((r) => RR.LockedRooms.won(r)).length, rooms.length);
+      return out;
+    },
+    landEntries() {
+      const row = (l) => { const s = l.known ? this.landSteps(l.id) : [], n = s.filter((q) => q.done).length; return { kind: 'land', id: l.id, title: l.known ? l.name : '???', locked: !l.known, right: l.known && s.length ? (n === s.length ? 'Done' : `${n}/${s.length}`) : '' }; };
+      const all = this.landsOf(), up = all.filter((l) => !this.REALMS[l.id]), deep = all.filter((l) => this.REALMS[l.id]);
+      return [{ kind: 'group', title: 'Arnhollow' }, ...up.map(row), { kind: 'group', title: 'Below and Above' }, ...deep.map(row)];
+    },
+    landDetail(row) {
+      if (row.locked) return { kind: 'land', locked: true, title: '???', group: 'Not yet walked', text: 'You have not set foot there. The roads will open in their own time.' };
+      const id = row.id, r = RR.regions[id], B = RR.BEACONS[id];
+      const lit = B && RR.Beacons.isLit(id), place = RR.STRONGHOLDS[id]?.place;
+      const text = !B ? 'No beacon was ever raised here.' : lit ? 'The beacon burns, and the roads are quiet.' : RR.Beacons.ready(id) ? 'The beacon would catch now. Go and light it.'
+        : !RR.Beacons.deed(id) ? `The beacon is cold. ${B.need}${RR.Strongholds.won(id) ? '' : `, and win back ${place}`}, and it will catch.` : `The beacon is cold. It will not catch while ${place} is held.`;
+      return { kind: 'land', title: row.title, group: `Danger ${['', 'I', 'II', 'III', 'IV'][r?.tier || this.REALMS[id]?.tier || 1]}`, text, steps: this.landSteps(id), stepsTitle: 'What is left' };
     },
 
     beastEntries() {
@@ -142,6 +189,7 @@
         ? { kind: 'beast', locked: true, title: '???', group: RR.Bestiary.group(row.id), text: 'You have not met this one yet. Others have. They did not write it down.' }
         : { kind: 'beast', title: row.title, ...RR.Bestiary.entry(row.id) };
       if (row.kind === 'fish') return this.fishDetail(row);
+      if (row.kind === 'land') return this.landDetail(row);
       if (row.kind === 'note') return { kind: 'note', title: 'A Message', group: 'Found in Bottles', icon: 'codex/bottle', text: row.text };
       if (row.kind !== 'quest') return null;
       let j = null;

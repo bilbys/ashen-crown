@@ -28,6 +28,7 @@ RR.dungeons.ice_palace = {
   ambient: 'snow',
   darkness: 0.78,
   tier: 3,
+  packs: { chance: 0.5, max: 3, lone: 3.5, job: 'rime_weaver' }, // foes in groups (RR.Packs.planFor)
   grade: { gain: [0.88, 0.97, 1.16], sat: 0.95 },
   secrets: [
     { id: 'palace_larder', kind: 'cracked', name: 'The Larder of Names', tx: 4, ty: 21, loot: ['ring_moonpetal', 'potion_soul'], gold: 120 },
